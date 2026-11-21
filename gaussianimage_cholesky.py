@@ -1,5 +1,4 @@
-from gsplat.project_gaussians_2d import project_gaussians_2d
-from gsplat.rasterize_sum import rasterize_gaussians_sum
+from gsplat.resident import render_2d
 from utils import loss_fn, psnr_from_mse
 import torch
 import torch.nn as nn
@@ -18,6 +17,8 @@ class GaussianImage_Cholesky(nn.Module):
         self.init_num_points = kwargs["num_points"]
         self.H, self.W = kwargs["H"], kwargs["W"]
         self.BLOCK_W, self.BLOCK_H = kwargs["BLOCK_W"], kwargs["BLOCK_H"]
+        if (self.BLOCK_H, self.BLOCK_W) != (16, 16):
+            raise ValueError("Gaussian projection and binning use 16×16 tiles")
         self.tile_bounds = (
             (self.W + self.BLOCK_W - 1) // self.BLOCK_W,
             (self.H + self.BLOCK_H - 1) // self.BLOCK_H,
@@ -68,9 +69,10 @@ class GaussianImage_Cholesky(nn.Module):
         return self._cholesky+self.cholesky_bound
 
     def forward(self):
-        self.xys, depths, self.radii, conics, num_tiles_hit = project_gaussians_2d(self.get_xyz, self.get_cholesky_elements, self.H, self.W, self.tile_bounds)
-        out_img = rasterize_gaussians_sum(self.xys, depths, self.radii, conics, num_tiles_hit,
-                self.get_features, self._opacity, self.H, self.W, self.BLOCK_H, self.BLOCK_W, background=self.background, return_alpha=False)
+        out_img, self.xys, self.radii = render_2d(
+            self.get_xyz, self.get_cholesky_elements, self.get_features, self._opacity,
+            self.H, self.W, self.background,
+        )
         out_img = torch.clamp(out_img, 0, 1) #[H, W, 3]
         out_img = out_img.view(-1, self.H, self.W, 3).permute(0, 3, 1, 2).contiguous()
         return {"render": out_img}
@@ -96,9 +98,10 @@ class GaussianImage_Cholesky(nn.Module):
         cholesky_elements = cholesky_elements + self.cholesky_bound
         l_vqr, r_bit = 0, 0
         colors, l_vqc, c_bit = self.features_dc_quantizer(self.get_features)
-        self.xys, depths, self.radii, conics, num_tiles_hit = project_gaussians_2d(means, cholesky_elements, self.H, self.W, self.tile_bounds)
-        out_img = rasterize_gaussians_sum(self.xys, depths, self.radii, conics, num_tiles_hit,
-                colors, self._opacity, self.H, self.W, self.BLOCK_H, self.BLOCK_W, background=self.background, return_alpha=False)
+        out_img, self.xys, self.radii = render_2d(
+            means, cholesky_elements, colors, self._opacity,
+            self.H, self.W, self.background,
+        )
         out_img = torch.clamp(out_img, 0, 1)
         out_img = out_img.view(-1, self.H, self.W, 3).permute(0, 3, 1, 2).contiguous()
         vq_loss = l_vqm + l_vqs + l_vqr + l_vqc
@@ -130,9 +133,10 @@ class GaussianImage_Cholesky(nn.Module):
         cholesky_elements = self.cholesky_quantizer.decompress(quant_cholesky_elements)
         cholesky_elements = cholesky_elements + self.cholesky_bound
         colors = self.features_dc_quantizer.decompress(feature_dc_index)
-        self.xys, depths, self.radii, conics, num_tiles_hit = project_gaussians_2d(means, cholesky_elements, self.H, self.W, self.tile_bounds)
-        out_img = rasterize_gaussians_sum(self.xys, depths, self.radii, conics, num_tiles_hit,
-                colors, self._opacity, self.H, self.W, self.BLOCK_H, self.BLOCK_W, background=self.background, return_alpha=False)
+        out_img, self.xys, self.radii = render_2d(
+            means, cholesky_elements, colors, self._opacity,
+            self.H, self.W, self.background,
+        )
         out_img = torch.clamp(out_img, 0, 1)
         out_img = out_img.view(-1, self.H, self.W, 3).permute(0, 3, 1, 2).contiguous()
         return {"render":out_img}
@@ -198,9 +202,10 @@ class GaussianImage_Cholesky(nn.Module):
         cholesky_elements = self.cholesky_quantizer.decompress(quant_cholesky_elements)
         cholesky_elements = cholesky_elements + self.cholesky_bound
         colors = self.features_dc_quantizer.decompress(feature_dc_index)
-        self.xys, depths, self.radii, conics, num_tiles_hit = project_gaussians_2d(means, cholesky_elements, self.H, self.W, self.tile_bounds)
-        out_img = rasterize_gaussians_sum(self.xys, depths, self.radii, conics, num_tiles_hit,
-                colors, self._opacity, self.H, self.W, self.BLOCK_H, self.BLOCK_W, background=self.background, return_alpha=False)
+        out_img, self.xys, self.radii = render_2d(
+            means, cholesky_elements, colors, self._opacity,
+            self.H, self.W, self.background,
+        )
         out_img = torch.clamp(out_img, 0, 1)
         out_img = out_img.view(-1, self.H, self.W, 3).permute(0, 3, 1, 2).contiguous()
         return {"render":out_img}

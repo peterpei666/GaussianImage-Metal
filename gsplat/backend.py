@@ -148,7 +148,7 @@ def _library(backend):
 
 @lru_cache
 def _metal_source():
-    sources = ("platform", "projection", "raster", "metal_raster", "metal_sort")
+    sources = ("platform", "projection", "raster", "metal_raster", "metal_sort", "metal_resident")
     return b"\n".join((_NATIVE / f"{name}.inc").read_bytes() for name in sources)
 
 

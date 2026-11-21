@@ -152,6 +152,16 @@ class Timings:
                 (sys.modules[type(model).__module__], "loss_fn", "loss.total"),
             ):
                 stack.enter_context(patch.object(obj, name, self.wrap(getattr(obj, name), label)))
+            resident = importlib.import_module("gsplat.resident")
+            model_module = sys.modules[type(model).__module__]
+            if hasattr(model_module, "render_2d"):
+                stack.enter_context(patch.object(
+                    model_module, "render_2d", self.wrap(model_module.render_2d, "resident.forward"),
+                ))
+                stack.enter_context(patch.object(
+                    resident._Render2d, "backward",
+                    staticmethod(self.wrap(resident._Render2d.backward, "resident.backward")),
+                ))
             stack.enter_context(backend.profile_kernels(self.kernel))
             yield
 
@@ -173,14 +183,22 @@ class Timings:
                 "self_per_iteration_ms": summarize(own),
             }
         kernels = {}
-        for name in sorted({event["name"] for event in self.kernels}):
+        for name in sorted({event["name"] for event in self.kernels if not event.get("stage_only")}):
             events = [event for event in self.kernels if event["name"] == name]
-            fields = [key for key in events[0] if key.endswith(("_seconds", "_bytes")) or key == "invocations"]
+            counters = ("invocations", "submissions", "production_submissions", "synchronizations", "capacity_retries")
+            fields = [key for key in events[0] if key.endswith(("_seconds", "_bytes")) or key in counters]
             kernels[name] = {
                 "calls": len(events),
                 **{field: summarize([event[field] for event in events]) for field in fields},
             }
-        return {"spans": rows, "kernels": kernels, "raw_spans": self.spans, "raw_kernels": self.kernels}
+        stages = {}
+        for event in self.kernels:
+            if event.get("stage_only"):
+                stages.setdefault(event["name"], []).append(event["gpu_seconds"])
+        return {
+            "spans": rows, "kernels": kernels, "raw_spans": self.spans, "raw_kernels": self.kernels,
+            "resident_stages": {name: summarize(values) for name, values in stages.items()},
+        }
 
 
 def torch_operators(action, output, iterations):

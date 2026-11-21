@@ -51,7 +51,7 @@ python -m gaussianimage evaluate ./photos --backend metal \
 
 ## 移植与验证
 
-- C++ 和 Metal 共享投影、分块、球谐、光栅化及其反向计算源码。Metal 执行原生计算内核，PyTorch 的模型参数、优化器、量化和交点排序仍在 CPU 上。当前 Metal 每次调用同步交换缓冲区。
+- C++ 和 Metal 共享投影、分块、球谐、光栅化及其反向计算源码。2D Metal 路径将投影、交点前缀和、排序和光栅化的中间数据保留在 GPU 缓冲区，常规前向和反向各提交一次、等待一次。PyTorch 的参数变换、损失、优化器和量化仍在 CPU 上执行。
 - 保留上游公式、阈值和分支，包括 RGB 求和光栅器每个 tile 只处理首批 256 个交点，以及原有的反向传播系数。GPU 梯度并行累加、设备数学函数和同深度交点排序可能造成浮点差异。
 - Python 中可通过 `with use_backend("metal"):` 选择后端，函数从 `gsplat.backend` 导入。原生算子接收 CPU 张量、使用 float32 数据，并按 16×16 分块。
 - 本项目在 Apple Silicon 上验证。运行 `python -m unittest discover -s tests` 检查 C++ 路径，或运行 `GI_TEST_METAL=1 python -m unittest discover -s tests` 对照同一输入在 CPU 和 Metal 上的渲染与梯度。
@@ -84,6 +84,18 @@ python -m gaussianimage evaluate ./photos --backend metal \
 .venv/bin/python benchmarks/suite.py --backends metal --output runs/performance/optimized
 .venv/bin/python benchmarks/compare_metal.py
 ```
+
+在提交 `7912ec3` 的基础上，2D 模型的普通训练、量化训练和解码均使用 GPU 驻留路径。计算图持有前向状态，反向结束后可复用缓冲区；交点容量不足和密集 tile 的兼容排序会增加同步。公开的 `xys`、`radii`、最终图像和参数梯度继续通过 CPU 张量接口返回。3DGS 保留上一轮路径。
+
+复制与同步次数、算子 GPU 耗时、RSS / Metal 资源占用和 1,000 步画质结果见 [中间数据驻留报告](reports/metal-residency.md)。驻留减少往返复制，同时增加需要保留到反向的 Metal 资源。普通测速每个方向只提交一次；分段诊断为了获取 GPU 时间戳，按阶段提交并在最后统一等待。
+
+```sh
+.venv/bin/python benchmarks/suite.py --backends metal --output runs/performance/resident
+.venv/bin/python benchmarks/validate_metal.py --output runs/performance/resident-validation.json
+.venv/bin/python benchmarks/compare_resident.py
+```
+
+交错复测由 `benchmarks/paired_resident.py --baseline-root /path/to/7912ec3-source` 执行，需要一份从基线提交导出的源码；每轮交换新旧版本的执行顺序。原始测量和训练文件保存在 `runs/performance/`，Git 中保存代码与汇总报告。
 
 ### 论文画质实验
 

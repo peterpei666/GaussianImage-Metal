@@ -1,0 +1,187 @@
+"""Fused 2D Metal rendering with graph-owned intermediate buffers."""
+
+import ctypes as c
+from functools import lru_cache
+from time import perf_counter
+
+import torch
+
+from . import backend
+
+
+_STAGE_NAMES = (
+    "project", "intersection_scan", "bin_and_sort", "raster_forward",
+    "raster_backward_partials", "raster_backward_reduce", "project_backward", "unused",
+)
+
+
+class _Profile(c.Structure):
+    _fields_ = [
+        ("summary", backend._KernelProfile),
+        ("stages", c.c_double * 8),
+        ("submissions", c.c_size_t), ("synchronizations", c.c_size_t), ("retries", c.c_size_t),
+    ]
+
+
+@lru_cache
+def _library():
+    lib = backend._library("metal")
+    pointer = c.POINTER(backend._Buffer)
+    signatures = {
+        "gi_resident_supported": [c.c_char_p, c.POINTER(c.c_int)],
+        "gi_resident_create": [c.c_char_p, c.c_uint, c.c_uint, c.c_uint, c.c_uint, c.POINTER(c.c_void_p)],
+        "gi_resident_forward": [c.c_void_p, pointer, pointer, c.c_int, c.POINTER(c.c_int)],
+        "gi_resident_intersections": [c.c_void_p, pointer],
+        "gi_resident_render_sorted": [c.c_void_p, pointer, pointer, c.c_int],
+        "gi_resident_backward": [c.c_void_p, pointer, pointer, c.c_int],
+    }
+    for name, types in signatures.items():
+        getattr(lib, name).argtypes = types
+        getattr(lib, name).restype = c.c_char_p
+    lib.gi_resident_release.argtypes = [c.c_void_p]
+    lib.gi_resident_release.restype = None
+    lib.gi_resident_profile.argtypes = [c.c_void_p, c.POINTER(_Profile), c.POINTER(c.c_uint)]
+    lib.gi_resident_profile.restype = None
+    return lib
+
+
+def _check(error):
+    if error:
+        raise RuntimeError(error.decode())
+
+
+@lru_cache
+def _supported():
+    supported = c.c_int()
+    _check(_library().gi_resident_supported(backend._metal_source(), c.byref(supported)))
+    return bool(supported.value)
+
+
+def _buffers(tensors):
+    return (backend._Buffer * len(tensors))(*(
+        backend._Buffer(tensor.data_ptr(), tensor.nbytes, 1) if tensor is not None
+        else backend._Buffer(None, 0, 1) for tensor in tensors
+    ))
+
+
+class _State:
+    def __init__(self, count, width, height, kind):
+        self.handle = c.c_void_p()
+        self.library = _library()
+        _check(self.library.gi_resident_create(
+            backend._metal_source(), count, width, height, kind, c.byref(self.handle),
+        ))
+
+    def __del__(self):
+        if self.handle:
+            self.library.gi_resident_release(self.handle)
+
+    def profile(self):
+        profile, count = _Profile(), c.c_uint()
+        self.library.gi_resident_profile(self.handle, c.byref(profile), c.byref(count))
+        return profile, count.value
+
+    def record(self, name, started, profile):
+        sink = backend._PROFILE_SINK.get()
+        if sink is None:
+            return
+        seconds = perf_counter() - started
+        event = {
+            "name": name, "backend": "metal", "invocations": 1,
+            "prepare_seconds": 0, "native_seconds": seconds, "total_seconds": seconds,
+            **{field: getattr(profile.summary, field) for field, _ in profile.summary._fields_},
+            "submissions": profile.submissions,
+            "production_submissions": profile.synchronizations,
+            "synchronizations": profile.synchronizations,
+            "capacity_retries": profile.retries,
+        }
+        sink(event)
+        for stage, seconds in zip(_STAGE_NAMES, profile.stages):
+            if seconds:
+                sink({
+                    "name": "resident_stage." + stage, "backend": "metal", "invocations": 1,
+                    "gpu_seconds": seconds, "stage_only": True,
+                })
+
+
+class _Render2d(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, means, shape, rotation, colors, opacity, background, kind, height, width):
+        ctx.set_materialize_grads(False)
+        state = _State(means.shape[0], width, height, kind)
+        ctx.state = state
+        outputs = (
+            torch.empty((height, width, 3)), torch.empty_like(means),
+            torch.empty(means.shape[0], dtype=torch.int32),
+        )
+        inputs = tuple(value.contiguous() for value in (means, shape, rotation, colors, opacity, background))
+        status = c.c_int()
+        detailed = int(backend._PROFILE_SINK.get() is not None)
+        started = perf_counter()
+        _check(state.library.gi_resident_forward(
+            state.handle, _buffers(inputs), _buffers(outputs), detailed, c.byref(status),
+        ))
+        if status.value:
+            _, count = state.profile()
+            keys = torch.empty(count, dtype=torch.int64)
+            ids = torch.empty(count, dtype=torch.int32)
+            _check(state.library.gi_resident_intersections(state.handle, _buffers((keys, ids))))
+            _, permutation = torch.sort(keys)
+            sorted_ids = ids[permutation].contiguous()
+            _check(state.library.gi_resident_render_sorted(
+                state.handle, _buffers((sorted_ids,)), _buffers(outputs), detailed,
+            ))
+        if detailed:
+            profile, _ = state.profile()
+            state.record("resident_forward", started, profile)
+        ctx.save_for_backward(means, shape, rotation, colors, opacity, background, outputs[1], outputs[2])
+        ctx.mark_non_differentiable(outputs[2])
+        return outputs
+
+    @staticmethod
+    def backward(ctx, grad_image, grad_xy, grad_radii):
+        means, shape, rotation, colors, opacity, _, _, _ = ctx.saved_tensors
+        inputs = tuple(value.contiguous() if value is not None else None for value in (grad_image, grad_xy))
+        outputs = tuple(torch.empty_like(value) for value in (means, shape, rotation, colors, opacity))
+        detailed = int(backend._PROFILE_SINK.get() is not None)
+        started = perf_counter()
+        _check(ctx.state.library.gi_resident_backward(
+            ctx.state.handle, _buffers(inputs), _buffers(outputs), detailed,
+        ))
+        if detailed:
+            profile, _ = ctx.state.profile()
+            ctx.state.record("resident_backward", started, profile)
+        return (*outputs, None, None, None, None)
+
+
+def render_2d(means, shape, colors, opacity, height, width, background, rotation=None):
+    """Render a Cholesky or scale/rotation image, returning image, centers and radii."""
+    kind = int(rotation is not None)
+    if rotation is None:
+        rotation = means.new_empty(0)
+    tensors = (means, shape, rotation, colors, opacity, background)
+    if any(value.device.type != "cpu" or value.dtype != torch.float32 for value in tensors):
+        raise TypeError("Resident rendering requires CPU float32 input tensors")
+    n = means.shape[0]
+    expected = ((n, 2), (n, 2 if kind else 3), (n, 3))
+    if (means.shape, shape.shape, colors.shape) != expected or opacity.numel() != n or background.shape != (3,):
+        raise ValueError("Invalid 2D Gaussian parameter shapes")
+    if kind and rotation.numel() != n:
+        raise ValueError("Each Gaussian requires one rotation angle")
+    if min(height, width) < 1:
+        raise ValueError("Image dimensions must be positive")
+    tiles = ((width + 15) // 16, (height + 15) // 16, 1)
+    if backend._BACKEND.get() != "metal" or n == 0 or not _supported():
+        from .project_gaussians_2d import project_gaussians_2d
+        from .project_gaussians_2d_scale_rot import project_gaussians_2d_scale_rot
+        from .rasterize_sum import rasterize_gaussians_sum
+
+        if kind:
+            projection = project_gaussians_2d_scale_rot(means, shape, rotation, height, width, tiles)
+        else:
+            projection = project_gaussians_2d(means, shape, height, width, tiles)
+        image = rasterize_gaussians_sum(
+            *projection, colors, opacity, height, width, background=background,
+        )
+        return image, projection[0], projection[2]
+    return _Render2d.apply(*tensors, kind, height, width)

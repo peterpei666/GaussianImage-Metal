@@ -1,6 +1,7 @@
 import os
 from concurrent.futures import ThreadPoolExecutor
 import unittest
+from unittest.mock import patch
 
 import torch
 
@@ -176,6 +177,107 @@ class NativeBackends(unittest.TestCase):
             if len(outputs) == 2:
                 with self.subTest(model=name):
                     torch.testing.assert_close(outputs[0], outputs[1], atol=2e-6, rtol=2e-4)
+
+    @unittest.skipUnless(os.environ.get("GI_TEST_METAL") == "1", "requires Metal")
+    def test_resident_graph_lifetime_and_repeated_backward(self):
+        from gsplat.resident import render_2d
+
+        torch.manual_seed(42)
+        original = (
+            torch.rand((270, 2)) * 1.8 - 0.9,
+            torch.rand((270, 3)) + torch.tensor([0.5, 0., 0.5]),
+            torch.rand((270, 3)) * 0.05, torch.full((270, 1), 0.7),
+        )
+        results = []
+        for backend in self.backends:
+            parameters = tuple(value.clone().requires_grad_() for value in original)
+            with use_backend(backend):
+                image, centers, _ = render_2d(*parameters, 19, 35, torch.ones(3))
+                # Keep another differently sized forward live across backward.
+                other, _, _ = render_2d(*parameters, 17, 23, torch.ones(3))
+            loss = image.square().mean() + centers.square().mean() * 1e-5
+            first = torch.autograd.grad(loss, parameters, retain_graph=True)
+            second = torch.autograd.grad(loss, parameters, retain_graph=True)
+            torch.testing.assert_close(first, second, atol=2e-6, rtol=2e-4)
+            center_gradients = torch.autograd.grad(
+                centers.square().mean(), parameters, allow_unused=True,
+            )
+            center_gradients = tuple(
+                torch.zeros_like(parameter) if gradient is None else gradient
+                for parameter, gradient in zip(parameters, center_gradients)
+            )
+            other_gradients = torch.autograd.grad(other.square().mean(), parameters)
+            results.append((image, first, center_gradients, other_gradients))
+        torch.testing.assert_close(*results, atol=2e-6, rtol=2e-4)
+
+    @unittest.skipUnless(os.environ.get("GI_TEST_METAL") == "1", "requires Metal")
+    def test_resident_dense_capacity_retry(self):
+        from gsplat.resident import render_2d
+
+        def run():
+            torch.manual_seed(9)
+            n = 257
+            parameters = (
+                torch.zeros((n, 2)), torch.tensor([[100., 0., 100.]]).repeat(n, 1),
+                torch.rand((n, 3)) * 0.001, torch.ones((n, 1)),
+            )
+            parameters = tuple(value.requires_grad_() for value in parameters)
+            with use_backend("cpu"):
+                expected = render_2d(*parameters, 96, 96, torch.ones(3))[0]
+            expected_gradients = torch.autograd.grad(expected.square().mean(), parameters)
+            events = []
+            with use_backend("metal"), profile_kernels(events.append):
+                actual = render_2d(*parameters, 96, 96, torch.ones(3))[0]
+            torch.testing.assert_close(actual, expected, rtol=2e-5, atol=2e-6)
+            forward = next(event for event in events if event["name"] == "resident_forward")
+            self.assertGreaterEqual(forward["capacity_retries"], 1)
+            self.assertEqual(forward["synchronizations"], 3)  # retry and dense-order continuation
+            actual_gradients = torch.autograd.grad(actual.square().mean(), parameters)
+            torch.testing.assert_close(actual_gradients, expected_gradients, rtol=2e-4, atol=2e-6)
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            executor.submit(run).result()
+
+    @unittest.skipUnless(os.environ.get("GI_TEST_METAL") == "1", "requires Metal")
+    def test_resident_empty_and_inplace_version_check(self):
+        from gsplat.resident import render_2d
+
+        for shape in (torch.zeros((1, 3)), torch.tensor([[1., 0., 1.]])):
+            values = (
+                torch.tensor([[100., 100.]], requires_grad=True), shape.requires_grad_(),
+                torch.ones((1, 3), requires_grad=True), torch.ones((1, 1), requires_grad=True),
+            )
+            with use_backend("metal"):
+                image, _, _ = render_2d(*values, 17, 19, torch.ones(3))
+            torch.testing.assert_close(image, torch.ones((17, 19, 3)))
+            gradients = torch.autograd.grad(image.sum(), values)
+            self.assertTrue(all(torch.count_nonzero(value) == 0 for value in gradients))
+        with use_backend("metal"):
+            image, _, _ = render_2d(*values, 17, 19, torch.ones(3))
+        with torch.no_grad():
+            values[0].add_(1)
+        with self.assertRaisesRegex(RuntimeError, "modified by an inplace"):
+            image.sum().backward()
+
+    @unittest.skipUnless(os.environ.get("GI_TEST_METAL") == "1", "requires Metal")
+    def test_resident_quantization_and_device_fallback(self):
+        from gaussianimage import _model, _reconstruct
+        from gsplat import resident
+
+        torch.manual_seed(5)
+        target = torch.rand((1, 3, 19, 35))
+        for name in ("cholesky", "rs"):
+            with self.subTest(model=name):
+                model = _model({"model": name, "points": 32, "quantized": True}, (35, 19))
+                model._init_data()
+                with use_backend("metal"):
+                    for _ in range(2):
+                        loss, _ = model.train_iter_quantize(target)
+                        self.assertTrue(torch.isfinite(loss))
+                    reference, _ = _reconstruct(model, True)
+                    with patch.object(resident, "_supported", return_value=False):
+                        fallback, _ = _reconstruct(model, True)
+                torch.testing.assert_close(reference, fallback, atol=2e-5, rtol=2e-4)
 
     def test_general_and_video_kernels(self):
         ids = torch.tensor([0], dtype=torch.int32)

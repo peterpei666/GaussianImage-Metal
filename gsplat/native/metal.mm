@@ -74,6 +74,11 @@ struct MetalContext {
         return result;
     }
 };
+
+MetalContext& metal_context() {
+    static MetalContext context;
+    return context;
+}
 }
 
 void run_metal(
@@ -81,7 +86,7 @@ void run_metal(
     KernelProfile* profile
 ) {
     @autoreleasepool {
-        static MetalContext context;
+        MetalContext& context = metal_context();
         static thread_local BufferPool pool;
         auto start = profile ? Clock::now() : Clock::time_point{};
         const bool sorting = std::strcmp(name, "bin_and_sort") == 0;
@@ -260,3 +265,5 @@ void run_metal(
         if (profile) profile->copy_out_seconds = seconds_since(start);
     }
 }
+
+#include "metal_resident_host.h"
