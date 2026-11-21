@@ -42,6 +42,7 @@ def environment_metadata():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "runs/performance/full")
+    parser.add_argument("--backends", nargs="+", choices=("cpu", "metal"), default=("cpu", "metal"))
     parser.add_argument("--repeats", type=int, default=20)
     parser.add_argument("--warmup", type=int, default=5)
     parser.add_argument("--threads", type=int, default=2)
@@ -56,7 +57,7 @@ def main():
             ("rs", "initial"), ("3dgs", "initial"),
         ):
             for phase in ("train", "render"):
-                for backend in ("cpu", "metal"):
+                for backend in args.backends:
                     name = f"{dataset}-{model}-{state}-{phase}-{backend}"
                     destination = args.output / (name + ".json")
                     command = [
@@ -70,7 +71,7 @@ def main():
                     if state == "trained1000":
                         command += ["--checkpoint", str(CHECKPOINTS[dataset])]
                     started = perf_counter()
-                    print(f"[{len(cases) + 1}/32] {name}", flush=True)
+                    print(f"[{len(cases) + 1}/{16 * len(args.backends)}] {name}", flush=True)
                     with destination.with_suffix(".log").open("w") as log:
                         completed = subprocess.run(
                             command, cwd=ROOT,

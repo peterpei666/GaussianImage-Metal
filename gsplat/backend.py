@@ -20,6 +20,7 @@ _NATIVE = Path(__file__).with_name("native")
 _BACKEND = ContextVar("gsplat_backend", default="cpu")
 _PROFILE_SINK = ContextVar("gsplat_profile_sink", default=None)
 _INT32_BUFFERS = {
+    "bin_and_sort": (3, 4, 9, 11, 12, 13),
     "project_gaussians_forward": (14, 16),
     "project_gaussians_backward": (10,),
     "project_gaussians_2d_forward": (8, 10),
@@ -31,7 +32,7 @@ _INT32_BUFFERS = {
     "raster_forward": (1, 2, 13),
     "raster_backward": (1, 2, 12),
 }
-_INT64_BUFFERS = {"map_gaussian_to_intersects": (7,), "get_tile_bin_edges": (1,)}
+_INT64_BUFFERS = {"bin_and_sort": (8, 10), "map_gaussian_to_intersects": (7,), "get_tile_bin_edges": (1,)}
 
 
 @contextmanager
@@ -147,9 +148,8 @@ def _library(backend):
 
 @lru_cache
 def _metal_source():
-    return b"\n".join(
-        (_NATIVE / f"{name}.inc").read_bytes() for name in ("platform", "projection", "raster")
-    )
+    sources = ("platform", "projection", "raster", "metal_raster", "metal_sort")
+    return b"\n".join((_NATIVE / f"{name}.inc").read_bytes() for name in sources)
 
 
 def _run(name, count, inputs, outputs):
@@ -312,6 +312,31 @@ def map_gaussian_to_intersects(n, intersections, centers, depths, radii, counts,
     return outputs
 
 
+def bin_and_sort(n, intersections, centers, depths, radii, counts, tiles):
+    """Metal histogram/scatter and tile sort, with an exact dense-tile fallback."""
+    if _BACKEND.get() != "metal":
+        return None
+    tile_count = tiles[0] * tiles[1]
+    keys = torch.zeros(intersections, dtype=torch.int64)
+    ids = torch.zeros(intersections, dtype=torch.int32)
+    sorted_keys = torch.zeros_like(keys)
+    sorted_ids = torch.zeros_like(ids)
+    bins = torch.zeros((tile_count, 2), dtype=torch.int32)
+    overflow = torch.zeros(1, dtype=torch.int32)
+    # At equal depths, all splats contribute to a sum except when the upstream
+    # first-256 cutoff is reached. Preserve torch.sort's selection in that case.
+    limit = 256 if torch.all(depths == 0).item() else 1024
+    if intersections:
+        _run("bin_and_sort", n, (
+            c.c_uint(n), centers, depths, radii, counts, _dims(*tiles),
+            c.c_int(intersections), c.c_uint(limit),
+        ), (keys, ids, sorted_keys, sorted_ids, bins, overflow))
+    if overflow.item():
+        sorted_keys, permutation = torch.sort(keys)
+        sorted_ids = torch.gather(ids, 0, permutation)
+    return keys, ids, sorted_keys, sorted_ids, bins
+
+
 def get_tile_bin_edges(n, ids, tile_count=None):
     if ids.numel() != n:
         raise ValueError("Intersection count does not match the sorted IDs")
@@ -320,7 +345,7 @@ def get_tile_bin_edges(n, ids, tile_count=None):
         tile_count = last_tile + 1
     if n and (int(ids.reshape(-1)[0]) < 0 or last_tile >= tile_count):
         raise ValueError("Sorted intersection IDs reference a tile outside the image")
-    bins = torch.zeros((max(n, tile_count), 2), dtype=torch.int32)
+    bins = torch.zeros((tile_count, 2), dtype=torch.int32)
     _run("get_tile_bin_edges", n, (c.c_uint(n), ids), (bins,))
     return bins
 

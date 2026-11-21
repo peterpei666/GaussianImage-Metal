@@ -162,6 +162,12 @@ def bin_and_sort_gaussians(
         - **gaussian_ids_sorted** (Tensor): sorted Tensor that maps isect_ids back to cum_tiles_hit. Useful for identifying gaussians.
         - **tile_bins** (Tensor): range of gaussians hit per tile.
     """
+    metal_result = _C.bin_and_sort(
+        num_points, num_intersects, xys, depths, radii, cum_tiles_hit, tile_bounds
+    )
+    if metal_result is not None:
+        return metal_result
+
     isect_ids, gaussian_ids = map_gaussian_to_intersects(
         num_points, num_intersects, xys, depths, radii, cum_tiles_hit, tile_bounds
     )

@@ -154,8 +154,8 @@ def write_report(source, destination):
             native_api = "native_api." + api
             rows.append([
                 kernel,
-                f"{average_ms(cpu, native_api):.3f}",
-                f"{cpu['kernels'][kernel]['native_seconds']['mean'] * 1000:.3f}",
+                f"{average_ms(cpu, native_api):.3f}" if kernel in cpu["kernels"] else "—",
+                f"{cpu['kernels'][kernel]['native_seconds']['mean'] * 1000:.3f}" if kernel in cpu["kernels"] else "—",
                 f"{average_ms(metal, native_api):.3f}",
                 f"{values['native_seconds']['mean'] * 1000:.3f}",
                 f"{values['gpu_seconds']['mean'] * 1000:.3f}",

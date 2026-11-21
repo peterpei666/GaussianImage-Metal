@@ -1,4 +1,5 @@
 import os
+from concurrent.futures import ThreadPoolExecutor
 import unittest
 
 import torch
@@ -62,6 +63,73 @@ class NativeBackends(unittest.TestCase):
                     (3, 3, 1),
                 )
                 self.assertEqual(results[-1].tolist(), [[0, 0]] * 8 + [[0, 1]])
+
+    @unittest.skipUnless(os.environ.get("GI_TEST_METAL") == "1", "requires Metal")
+    def test_gpu_sort_boundaries_and_dense_fallback(self):
+        for n in (1, 31, 32, 33, 256, 257, 1024, 1025):
+            for depth_mode in ("distinct", "zero", "positive_ties"):
+                with self.subTest(n=n, depth_mode=depth_mode):
+                    torch.manual_seed(n)
+                    if depth_mode == "zero":
+                        depth = torch.zeros(n)
+                    elif depth_mode == "positive_ties":
+                        depth = (torch.arange(n) % 3).float() + 1
+                    else:
+                        depth = torch.randperm(n).float() / n + 1
+                    args = (
+                        n, n, torch.zeros((n, 2)), depth, torch.ones(n, dtype=torch.int32),
+                        torch.arange(1, n + 1, dtype=torch.int32), (1, 1, 1),
+                    )
+                    with use_backend("cpu"):
+                        reference = bin_and_sort_gaussians(*args)
+                    with use_backend("metal"):
+                        actual = bin_and_sort_gaussians(*args)
+                    torch.testing.assert_close(actual[0], reference[0], rtol=0, atol=0)
+                    torch.testing.assert_close(actual[2], reference[2], rtol=0, atol=0)
+                    if depth_mode != "zero" or n > 256:
+                        torch.testing.assert_close(actual[3], reference[3], rtol=0, atol=0)
+                    else:
+                        torch.testing.assert_close(actual[3], torch.arange(n, dtype=torch.int32))
+                    torch.testing.assert_close(actual[4], reference[4], rtol=0, atol=0)
+
+    @unittest.skipUnless(os.environ.get("GI_TEST_METAL") == "1", "requires Metal")
+    def test_pool_isolated_between_calling_threads(self):
+        def project(n):
+            covariance = torch.tensor([[1., 0.25, 2.]]).repeat(n, 1)
+            with use_backend("cpu"):
+                reference = compute_cov2d_bounds(n, covariance)
+            with use_backend("metal"):
+                for _ in range(3):
+                    actual = compute_cov2d_bounds(n, covariance)
+                    torch.testing.assert_close(actual, reference)
+            return actual
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            list(executor.map(project, (1, 3000, 31, 100)))
+
+    @unittest.skipUnless(os.environ.get("GI_TEST_METAL") == "1", "requires Metal")
+    def test_composited_multiple_batches(self):
+        from gsplat.backend import rasterize_backward, rasterize_forward
+
+        n = 600
+        torch.manual_seed(7)
+        args = (
+            torch.arange(n, dtype=torch.int32), torch.tensor([[0, n]], dtype=torch.int32),
+            torch.zeros((n, 2)), torch.tensor([[1., 0., 1.]]).repeat(n, 1),
+            torch.rand((n, 3)), torch.full((n, 1), 0.005), torch.ones(3),
+        )
+        results = []
+        for backend in self.backends:
+            with use_backend(backend):
+                image, final_t, final_idx = rasterize_forward(
+                    (1, 1, 1), (16, 16, 1), (5, 3, 1), *args,
+                )
+                gradients = rasterize_backward(
+                    3, 5, 16, 16, *args, final_t, final_idx,
+                    torch.ones_like(image), torch.ones_like(final_t),
+                )
+                results.append((image, final_t, final_idx, gradients))
+        torch.testing.assert_close(*results, atol=2e-5, rtol=2e-4)
 
     def test_rgb_sum_preserves_upstream_first_batch(self):
         count = 257

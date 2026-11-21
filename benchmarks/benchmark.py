@@ -121,7 +121,7 @@ class Timings:
             native_functions = [
                 name for name in dir(backend)
                 if name.startswith(("project_gaussians", "compute_sh", "compute_cov2d"))
-            ] + ["map_gaussian_to_intersects", "get_tile_bin_edges", "_raster_forward", "_raster_backward"]
+            ] + ["bin_and_sort", "map_gaussian_to_intersects", "get_tile_bin_edges", "_raster_forward", "_raster_backward"]
             for name in native_functions:
                 stack.enter_context(patch.object(
                     backend, name, self.wrap(getattr(backend, name), "native_api." + name),

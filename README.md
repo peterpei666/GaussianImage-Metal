@@ -71,6 +71,20 @@ python -m gaussianimage evaluate ./photos --backend metal \
 
 完整矩阵覆盖两张真实图、三种模型、CPU 与 Metal 的训练和渲染，另含已有的 1,000 步 Cholesky 权重。已训练场景读取 `runs/reproduction/metal-precise-*/step-1000.pth.tar`。矩阵逐个执行 32 个短时场景，原始计时及 Chrome trace 位于 `runs/performance/full/`，汇总报告和 CSV 位于 `reports/`。
 
+### Metal 优化
+
+优化前的代码和测速报告保存在提交 `59342d5`，标签为 `metal-performance-baseline`。当前 Metal RGB 光栅器使用 tile 缓存和寄存器累加。2D 求和反向采用 SIMD 局部归约与按 Gaussian 的二次合并，3DGS 反向采用 SIMD 归约。共享缓冲区按调用线程缓存复用。
+
+常规路径的 Gaussian 分桶和排序在 GPU 上执行。为保留原结果，密集求和 tile、超出 GPU tile 排序容量的输入，以及影响 alpha 混合的相同深度，会自动回退到原有排序。全零深度的常规 tile 按 Gaussian ID 打破平局，浮点累加顺序可能产生微小差异。
+
+优化前后的耗时、内存及画质对照见 [Metal 优化报告](reports/metal-optimization.md)。单独复测 Metal 可运行以下命令。
+
+```sh
+.venv/bin/python benchmarks/validate_metal.py
+.venv/bin/python benchmarks/suite.py --backends metal --output runs/performance/optimized
+.venv/bin/python benchmarks/compare_metal.py
+```
+
 ### 论文画质实验
 
 ```text
