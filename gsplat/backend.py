@@ -1,0 +1,338 @@
+"""PyTorch tensor bindings for the C++ and Metal kernels."""
+
+import ctypes as c
+from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import lru_cache, wraps
+import hashlib
+import os
+from pathlib import Path
+import shlex
+import subprocess
+import sys
+import tempfile
+
+import torch
+
+
+_NATIVE = Path(__file__).with_name("native")
+_BACKEND = ContextVar("gsplat_backend", default="cpu")
+_INT32_BUFFERS = {
+    "project_gaussians_forward": (14, 16),
+    "project_gaussians_backward": (10,),
+    "project_gaussians_2d_forward": (8, 10),
+    "project_gaussians_2d_backward": (4,),
+    "project_gaussians_2d_scale_rot_forward": (9, 11),
+    "project_gaussians_2d_scale_rot_backward": (5,),
+    "map_gaussian_to_intersects": (3, 4, 8),
+    "get_tile_bin_edges": (2,),
+    "raster_forward": (1, 2, 13),
+    "raster_backward": (1, 2, 12),
+}
+_INT64_BUFFERS = {"map_gaussian_to_intersects": (7,), "get_tile_bin_edges": (1,)}
+
+
+@contextmanager
+def use_backend(name):
+    """Select the native backend within the current context."""
+    if name not in ("cpu", "metal"):
+        raise ValueError(f"Unknown backend {name!r}")
+    if name == "metal" and sys.platform != "darwin":
+        raise RuntimeError("The Metal backend requires macOS")
+    token = _BACKEND.set(name)
+    try:
+        yield
+    finally:
+        _BACKEND.reset(token)
+
+
+def record_backend(forward):
+    @wraps(forward)
+    def wrapped(ctx, *args):
+        ctx.native_backend = _BACKEND.get()
+        return forward(ctx, *args)
+
+    return wrapped
+
+
+def restore_backend(backward):
+    @wraps(backward)
+    def wrapped(ctx, *args):
+        with use_backend(ctx.native_backend):
+            return backward(ctx, *args)
+
+    return wrapped
+
+
+class _Buffer(c.Structure):
+    _fields_ = [("data", c.c_void_p), ("bytes", c.c_size_t), ("writable", c.c_int)]
+
+
+class _RasterParams(c.Structure):
+    _fields_ = [
+        *((name, c.c_uint) for name in (
+            "width", "height", "block_width", "block_height", "tiles_x", "channels", "mode"
+        )),
+        ("time", c.c_float),
+        ("visibility_threshold", c.c_float),
+    ]
+
+
+@lru_cache
+def _library(backend):
+    compiler = shlex.split(os.environ.get("CXX", "c++"))
+    fingerprint = hashlib.sha256(repr((compiler, sys.platform, backend)).encode())
+    for source in sorted(_NATIVE.iterdir()):
+        if source.is_file():
+            fingerprint.update(source.read_bytes())
+
+    build = Path(os.environ.get("GSPLAT_BUILD_DIR", _NATIVE.parents[1] / ".gsplat-build")).resolve()
+    build.mkdir(parents=True, exist_ok=True)
+    suffix = "dylib" if sys.platform == "darwin" else "so"
+    output = build / f"{backend}-{fingerprint.hexdigest()[:16]}.{suffix}"
+    if not output.exists():
+        command = [*compiler, "-std=c++17", "-O2", "-ffp-contract=off"]
+        command += ["-dynamiclib"] if sys.platform == "darwin" else ["-shared", "-fPIC"]
+        if backend == "cpu":
+            command += ["-DGSPLAT_CPU_ONLY"]
+        command += [str(_NATIVE / "dispatch.cpp")]
+        if backend == "metal":
+            command += [
+                "-fobjc-arc", str(_NATIVE / "metal.mm"),
+                "-framework", "Foundation", "-framework", "Metal",
+            ]
+        with tempfile.TemporaryDirectory(dir=build) as directory:
+            temporary = Path(directory) / output.name
+            result = subprocess.run([*command, "-o", str(temporary)], text=True, capture_output=True)
+            if result.returncode:
+                raise RuntimeError(f"Failed to build the {backend} backend\n{result.stderr}")
+            temporary.replace(output)
+    library = c.CDLL(str(output))
+    library.gi_run.argtypes = [c.c_char_p, c.c_char_p, c.c_uint, c.POINTER(_Buffer), c.c_size_t]
+    library.gi_run.restype = c.c_char_p
+    return library
+
+
+@lru_cache
+def _metal_source():
+    return b"\n".join(
+        (_NATIVE / f"{name}.inc").read_bytes() for name in ("platform", "projection", "raster")
+    )
+
+
+def _run(name, count, inputs, outputs):
+    if not count:
+        return
+    arguments = []
+    buffers = []
+    for values, writable in ((inputs, False), (outputs, True)):
+        for value in values:
+            if isinstance(value, torch.Tensor):
+                index = len(buffers)
+                dtype = torch.float32
+                if index in _INT32_BUFFERS.get(name, ()):
+                    dtype = torch.int32
+                elif index in _INT64_BUFFERS.get(name, ()):
+                    dtype = torch.int64
+                if value.device.type != "cpu" or value.dtype != dtype:
+                    raise TypeError(f"{name} argument {index} must be a CPU {dtype} tensor")
+                value = value.contiguous()
+                buffers.append(_Buffer(value.data_ptr(), value.nbytes, writable))
+            else:
+                buffers.append(_Buffer(c.addressof(value), c.sizeof(value), False))
+            arguments.append(value)  # Keep contiguous copies and scalar storage alive.
+    backend = _BACKEND.get()
+    source = _metal_source() if backend == "metal" else None
+    failure = _library(backend).gi_run(
+        source, name.encode(), count, (_Buffer * len(buffers))(*buffers), len(buffers)
+    )
+    if failure:
+        raise RuntimeError(f"{backend} {name}: {failure.decode()}")
+
+
+def _dims(width, height, depth=1):
+    return (c.c_uint * 3)(width, height, depth)
+
+
+def _zeros(*shapes):
+    return tuple(torch.zeros(shape, dtype=torch.float32) for shape in shapes)
+
+
+def _projection_outputs(n):
+    return (
+        torch.zeros((n, 2), dtype=torch.float32),
+        torch.zeros(n, dtype=torch.float32),
+        torch.zeros(n, dtype=torch.int32),
+        torch.zeros((n, 3), dtype=torch.float32),
+        torch.zeros(n, dtype=torch.int32),
+    )
+
+
+def compute_cov2d_bounds(n, covariance):
+    outputs = _zeros((n, 3), (n, 1))
+    _run("compute_cov2d_bounds", n, (c.c_uint(n), covariance), outputs)
+    return outputs
+
+
+def project_gaussians_forward(n, means, scales, glob_scale, quats, view, proj,
+                              fx, fy, cx, cy, height, width, tiles, clip):
+    outputs = (*_zeros((n, 6)), *_projection_outputs(n))
+    _run("project_gaussians_forward", n, (
+        c.c_uint(n), means, scales, c.c_float(glob_scale), quats, view, proj,
+        (c.c_float * 4)(fx, fy, cx, cy), _dims(width, height), _dims(*tiles), c.c_float(clip),
+    ), outputs)
+    return outputs
+
+
+def project_gaussians_backward(n, means, scales, glob_scale, quats, view, proj,
+                               fx, fy, cx, cy, height, width, cov3d, radii,
+                               conics, grad_xy, grad_depth, grad_conic):
+    outputs = _zeros((n, 3), (n, 6), (n, 3), (n, 3), (n, 4))
+    _run("project_gaussians_backward", n, (
+        c.c_uint(n), means, scales, c.c_float(glob_scale), quats, view, proj,
+        (c.c_float * 4)(fx, fy, cx, cy), _dims(width, height), cov3d, radii,
+        conics, grad_xy, grad_depth, grad_conic,
+    ), outputs)
+    return outputs
+
+
+def project_gaussians_2d_forward(n, means, elements, height, width, tiles, clip):
+    outputs = _projection_outputs(n)
+    _run("project_gaussians_2d_forward", n, (
+        c.c_uint(n), means, elements, _dims(width, height), _dims(*tiles), c.c_float(clip),
+    ), outputs)
+    return outputs
+
+
+def project_gaussians_2d_backward(n, means, elements, height, width, radii,
+                                  conics, grad_xy, grad_depth, grad_conic):
+    outputs = _zeros((n, 3), (n, 2), (n, 3))
+    _run("project_gaussians_2d_backward", n, (
+        c.c_uint(n), means, elements, _dims(width, height),
+        radii, conics, grad_xy, grad_depth, grad_conic,
+    ), outputs)
+    return outputs
+
+
+def project_gaussians_2d_scale_rot_forward(n, means, scales, rotation, height, width, tiles, clip):
+    outputs = _projection_outputs(n)
+    _run("project_gaussians_2d_scale_rot_forward", n, (
+        c.c_uint(n), means, scales, rotation, _dims(width, height), _dims(*tiles), c.c_float(clip),
+    ), outputs)
+    return outputs
+
+
+def project_gaussians_2d_scale_rot_backward(n, means, scales, rotation, height, width,
+                                            radii, conics, grad_xy, grad_depth, grad_conic):
+    outputs = _zeros((n, 3), (n, 2), (n, 2), tuple(rotation.shape))
+    _run("project_gaussians_2d_scale_rot_backward", n, (
+        c.c_uint(n), means, scales, rotation, _dims(width, height),
+        radii, conics, grad_xy, grad_depth, grad_conic,
+    ), outputs)
+    return outputs
+
+
+def compute_sh_forward(n, degree, degrees_to_use, directions, coefficients):
+    output, = _zeros((n, 3))
+    _run("compute_sh_forward", n, (
+        c.c_uint(n), c.c_uint(degree), c.c_uint(degrees_to_use), directions, coefficients,
+    ), (output,))
+    return output
+
+
+def compute_sh_backward(n, degree, degrees_to_use, directions, grad_colors):
+    output, = _zeros((n, (degree + 1) ** 2, 3))
+    _run("compute_sh_backward", n, (
+        c.c_uint(n), c.c_uint(degree), c.c_uint(degrees_to_use), directions, grad_colors,
+    ), (output,))
+    return output
+
+
+def map_gaussian_to_intersects(n, intersections, centers, depths, radii, counts, tiles):
+    if centers.shape != (n, 2) or any(x.numel() != n for x in (depths, radii, counts)):
+        raise ValueError("Projection tensors must contain one entry per Gaussian")
+    outputs = (
+        torch.zeros(intersections, dtype=torch.int64),
+        torch.zeros(intersections, dtype=torch.int32),
+    )
+    _run("map_gaussian_to_intersects", n, (
+        c.c_uint(n), centers, depths, radii, counts, _dims(*tiles), c.c_int(intersections),
+    ), outputs)
+    return outputs
+
+
+def get_tile_bin_edges(n, ids, tile_count=None):
+    if ids.numel() != n:
+        raise ValueError("Intersection count does not match the sorted IDs")
+    last_tile = int(ids.reshape(-1)[-1]) >> 32 if n else -1
+    if tile_count is None:
+        tile_count = last_tile + 1
+    if n and (int(ids.reshape(-1)[0]) < 0 or last_tile >= tile_count):
+        raise ValueError("Sorted intersection IDs reference a tile outside the image")
+    bins = torch.zeros((max(n, tile_count), 2), dtype=torch.int32)
+    _run("get_tile_bin_edges", n, (c.c_uint(n), ids), (bins,))
+    return bins
+
+
+def _raster_forward(mode, tiles, block, image, ids, bins, xy, conics, colors, opacities,
+                    background, *, beta=None, means_t=None, decay=None, time=0, threshold=0):
+    width, height, _ = image
+    channels = colors.shape[-1]
+    params = _RasterParams(width, height, *block[:2], tiles[0], channels, mode, time, threshold)
+    outputs = (*_zeros((height, width, channels), (height, width)),
+               torch.zeros((height, width), dtype=torch.int32))
+    empty = torch.empty(0, dtype=torch.float32)
+    extra = tuple(empty if x is None else x for x in (beta, means_t, decay))
+    _run("raster_forward", width * height, (
+        params, ids, bins, xy, conics, colors, opacities, background, *extra,
+    ), outputs)
+    return outputs
+
+
+def _raster_backward(mode, height, width, block_h, block_w, ids, bins, xy, conics,
+                     colors, opacities, background, final_t, final_idx, grad_image, grad_alpha,
+                     *, beta=None, means_t=None, decay=None, time=0, threshold=0):
+    n, channels = colors.shape
+    tiles_x = (width + block_w - 1) // block_w
+    params = _RasterParams(width, height, block_w, block_h, tiles_x, channels, mode, time, threshold)
+    outputs = _zeros((n, 2), (n, 3), (n, channels), tuple(opacities.shape))
+    extra = tuple(torch.empty(0, dtype=torch.float32) if x is None else x for x in (beta, means_t, decay))
+    grad_extra = tuple(torch.zeros_like(x) for x in extra)
+    workspace, = _zeros((height, width, channels) if channels != 3 and mode in (0, 3) else (0,))
+    _run("raster_backward", width * height, (
+        params, ids, bins, xy, conics, colors, opacities, background,
+        *extra, final_t, final_idx, grad_image, grad_alpha,
+    ), (*outputs, *grad_extra, workspace))
+    return (*outputs, *(x for x in grad_extra if x.numel()))
+
+
+def rasterize_forward(*args):
+    return _raster_forward(0, *args)
+
+
+def rasterize_backward(*args):
+    return _raster_backward(0, *args)
+
+
+def rasterize_sum_forward(*args):
+    return _raster_forward(1, *args)
+
+
+def rasterize_sum_backward(*args):
+    return _raster_backward(1, *args)
+
+
+def rasterize_general_forward(*args, beta):
+    return _raster_forward(2, *args, beta=beta)
+
+
+def rasterize_general_backward(*args, beta):
+    return _raster_backward(2, *args, beta=beta)
+
+
+def rasterize_video_forward(*args, means_t, decay, time, threshold):
+    return _raster_forward(3, *args, means_t=means_t, decay=decay, time=time, threshold=threshold)
+
+
+def rasterize_video_backward(*args, means_t, decay, time, threshold):
+    return _raster_backward(3, *args, means_t=means_t, decay=decay, time=time, threshold=threshold)

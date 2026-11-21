@@ -1,0 +1,109 @@
+import os
+import unittest
+
+import torch
+
+from gsplat.backend import (
+    rasterize_general_backward,
+    rasterize_general_forward,
+    rasterize_sum_backward,
+    rasterize_sum_forward,
+    rasterize_video_backward,
+    rasterize_video_forward,
+    use_backend,
+)
+from gsplat.utils import bin_and_sort_gaussians
+
+
+class NativeBackends(unittest.TestCase):
+    backends = ("cpu", "metal") if os.environ.get("GI_TEST_METAL") == "1" else ("cpu",)
+
+    def test_sparse_tile_bins(self):
+        for backend in self.backends:
+            with self.subTest(backend=backend), use_backend(backend):
+                results = bin_and_sort_gaussians(
+                    1, 1, torch.tensor([[46., 46.]]), torch.zeros(1),
+                    torch.ones(1, dtype=torch.int32), torch.ones(1, dtype=torch.int32),
+                    (3, 3, 1),
+                )
+                self.assertEqual(results[-1].tolist(), [[0, 0]] * 8 + [[0, 1]])
+
+    def test_rgb_sum_preserves_upstream_first_batch(self):
+        count = 257
+        ids = torch.arange(count, dtype=torch.int32)
+        bins = torch.tensor([[0, count]], dtype=torch.int32)
+        centers = torch.zeros((count, 2))
+        conics = torch.tensor([[1., 0., 1.]]).repeat(count, 1)
+        colors = torch.full((count, 3), 0.125)
+        opacity = torch.ones((count, 1))
+        inputs = (ids, bins, centers, conics, colors, opacity, torch.ones(3))
+        for backend in self.backends:
+            with self.subTest(backend=backend), use_backend(backend):
+                image, transmittance, final = rasterize_sum_forward(
+                    (1, 1, 1), (16, 16, 1), (1, 1, 1), *inputs
+                )
+                torch.testing.assert_close(image, torch.full((1, 1, 3), 32.))
+                self.assertEqual(final.item(), 255)
+                gradients = rasterize_sum_backward(
+                    1, 1, 16, 16, *inputs, transmittance, final,
+                    torch.ones_like(image), torch.zeros_like(transmittance),
+                )
+                torch.testing.assert_close(gradients[2][:-1], torch.ones((256, 3)))
+                torch.testing.assert_close(gradients[2][-1], torch.zeros(3))
+
+    def test_model_forward_and_backward(self):
+        from gaussianimage import _model
+
+        for name in ("cholesky", "rs", "3dgs"):
+            outputs = []
+            for backend in self.backends:
+                with self.subTest(model=name, backend=backend), use_backend(backend):
+                    torch.manual_seed(13)
+                    model = _model({
+                        "model": name, "points": 24, "sh_degree": 4, "quantized": False,
+                    }, (35, 31))
+                    image = model()["render"]
+                image.square().mean().backward()
+                with self.subTest(model=name, backend=backend):
+                    gradients = [p.grad for p in model.parameters()]
+                    self.assertTrue(torch.isfinite(image).all())
+                    self.assertTrue(all(g is not None and torch.isfinite(g).all() for g in gradients))
+                    self.assertTrue(any(torch.count_nonzero(g) for g in gradients))
+                    outputs.append((image, gradients))
+            if len(outputs) == 2:
+                with self.subTest(model=name):
+                    torch.testing.assert_close(outputs[0], outputs[1], atol=2e-6, rtol=2e-4)
+
+    def test_general_and_video_kernels(self):
+        ids = torch.tensor([0], dtype=torch.int32)
+        bins = torch.tensor([[0, 1]], dtype=torch.int32)
+        inputs = (
+            ids, bins, torch.tensor([[0.25, 0.5]]), torch.tensor([[1., 0., 1.]]),
+            torch.tensor([[0.2, 0.4, 0.6]]), torch.tensor([[0.7]]), torch.ones(3),
+        )
+        modes = [
+            (rasterize_general_forward, rasterize_general_backward, {"beta": torch.tensor([2.])}),
+            (rasterize_video_forward, rasterize_video_backward, {
+                "means_t": torch.tensor([0.3]), "decay": torch.tensor([0.5]),
+                "time": 0.8, "threshold": 2.,
+            }),
+        ]
+        for forward, backward, extra in modes:
+            results = []
+            for backend in self.backends:
+                with self.subTest(kernel=forward.__name__, backend=backend), use_backend(backend):
+                    out, transmittance, index = forward(
+                        (1, 1, 1), (16, 16, 1), (2, 2, 1), *inputs, **extra
+                    )
+                    grads = backward(
+                        2, 2, 16, 16, *inputs, transmittance, index, torch.ones_like(out),
+                        torch.zeros_like(transmittance), **extra,
+                    )
+                    self.assertTrue(all(torch.isfinite(g).all() for g in grads))
+                    results.append((out, transmittance, index, grads))
+            if len(results) == 2:
+                torch.testing.assert_close(results[0], results[1], atol=2e-6, rtol=2e-4)
+
+
+if __name__ == "__main__":
+    unittest.main()
