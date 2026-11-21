@@ -2,6 +2,7 @@
 
 import argparse
 from copy import deepcopy
+from contextlib import nullcontext
 import json
 from pathlib import Path
 import random
@@ -62,6 +63,10 @@ def _parser():
     train.add_argument("--points", type=_positive_int, default=2000)
     train.add_argument("--sh-degree", type=int, choices=range(5), default=3)
     train.add_argument("--checkpoint", type=Path, help="Optional warm start from fitted weights")
+    train.add_argument("--metal-training", choices=("auto", "gpu", "autograd"), default="auto",
+                       help="Use GPU-owned L2/Adan training for 2D Metal models (auto by default)")
+    train.add_argument("--precision", choices=("fp32", "bf16"), default="fp32",
+                       help="BF16 stores local color/opacity gradients; geometry and master state stay FP32")
     render.add_argument("--size", type=_positive_int, nargs=2, metavar=("WIDTH", "HEIGHT"),
                         help="Image size for an upstream checkpoint")
     return parser
@@ -196,12 +201,31 @@ def _fit(args, image_path, target, output, config, state):
         model._init_data()
 
     model.train()
-    step = model.train_iter_quantize if quantized else model.train_iter
+    engine = getattr(args, "metal_training", "auto")
+    precision = getattr(args, "precision", "fp32")
+    eligible = args.backend == "metal" and config["model"] in ("cholesky", "rs") and not quantized
+    if eligible and engine != "autograd":
+        from gsplat.resident import _supported
+
+        eligible = _supported()
+    use_gpu = eligible and engine != "autograd"
+    if engine == "gpu" and not use_gpu:
+        raise ValueError("GPU training requires a supported Metal device and an unquantized 2D model")
+    if precision == "bf16" and not use_gpu:
+        raise ValueError("BF16 partial storage requires GPU training of an unquantized 2D Metal model")
+    if use_gpu:
+        from gsplat.training import MetalTrainer
+
+        manager = MetalTrainer(model, target, precision)
+    else:
+        manager = nullcontext(None)
+    config.update(training_engine="gpu" if use_gpu else "autograd", training_precision=precision)
     best_psnr = float("-inf")
     best_state = None
     history = []
     start = time.perf_counter()
-    with trange(args.iterations, desc=image_path.name, unit="step") as progress:
+    with manager as trainer, trange(args.iterations, desc=image_path.name, unit="step") as progress:
+        step = (lambda _: trainer.step()) if trainer else (model.train_iter_quantize if quantized else model.train_iter)
         for _ in progress:
             loss, psnr = step(target)
             loss_value = float(loss.detach())
@@ -216,7 +240,8 @@ def _fit(args, image_path, target, output, config, state):
     elapsed = time.perf_counter() - start
     _save_checkpoint(output / "gaussian_model.pth.tar", config, model)
     image, rates = _reconstruct(model, quantized)
-    summary = {**_metrics(image, target), **rates, "training_seconds": elapsed}
+    summary = {**_metrics(image, target), **rates, "training_seconds": elapsed,
+               "training_engine": config["training_engine"], "precision": precision}
     _save_image(output / "reconstruction.png", image)
     _write_json(output / "training.json", history)
     if best_state is not None:

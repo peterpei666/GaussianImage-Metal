@@ -9,11 +9,13 @@ enum ResidentBuffer : unsigned {
     SortFlag, Image, FinalT, FinalIdx, Partials, Heads, Next,
     GradXY, GradConic, GradColor, GradOpacity, GradShape, GradRotation, GradCov,
     GradDepth, ExtraXY, GradMean,
+    TrainParameters, TrainFirst, TrainSecond, TrainDifference, TrainPrevious,
+    TrainTarget, TrainLossParts, TrainLoss, TrainBounds, TrainGradient,
 };
 
 struct ResidentProfile {
     KernelProfile summary;
-    double stages[8] = {};
+    double stages[16] = {};
     std::size_t submissions = 0;
     std::size_t synchronizations = 0;
     std::size_t retries = 0;
@@ -305,39 +307,39 @@ struct ResidentSession {
         download(Image, outputs[0]); download(XY, outputs[1]); download(Radii, outputs[2]);
     }
 
-    void backward(const Buffer* inputs, const Buffer* outputs, bool detailed) {
-        if (!ready) throw std::runtime_error("Resident forward state is unavailable");
-        profile = ResidentProfile{};
-        if (inputs[0].bytes) upload(Image, inputs[0]);
-        if (inputs[1].bytes) upload(ExtraXY, inputs[1]);
-        buffer(Partials, intersections * 36); buffer(Heads, n * 4); buffer(Next, intersections * 4);
+    void allocate_backward(unsigned slots, bool bf16 = false) {
+        buffer(Partials, std::size_t(slots) * (bf16 ? 28 : 36));
+        buffer(Heads, n * 4); buffer(Next, slots * 4);
         buffer(GradXY, n * 8); buffer(GradConic, n * 12); buffer(GradColor, n * 12);
         buffer(GradOpacity, n * 4); buffer(GradCov, n * 12); buffer(GradDepth, n * 4);
         buffer(GradShape, n * (kind ? 8 : 12)); buffer(GradRotation, n * 4);
         buffer(GradMean, n * 8);
-        ResidentCommands commands(context(), profile, detailed);
-        if (!inputs[0].bytes) commands.clear(pool.buffers[Image]);
+    }
+
+    void clear_backward(ResidentCommands& commands) {
         // Projections can cull a Gaussian before writing its gradients.
         for (auto slot : {GradCov, GradDepth, GradShape, GradRotation, GradMean}) {
             commands.clear(pool.buffers[slot]);
         }
         commands.clear(pool.buffers[Heads], 0xff);
-        auto start = Clock::now();
+    }
+
+    void encode_backward(ResidentCommands& commands, bool extra_xy = false, bool bf16 = false) {
         auto encoder = commands.stage(4);
-        select(encoder, @"raster_sum_backward_partials");
+        select(encoder, bf16 ? @"raster_sum_backward_partials_bf16" : @"raster_sum_backward_partials");
         bind_raster(encoder);
         bind(encoder, FinalIdx, 12); bind(encoder, Image, 13);
         bind(encoder, Partials, 23); bind(encoder, Heads, 24); bind(encoder, Next, 25);
         [encoder dispatchThreadgroups:MTLSizeMake(tiles(), 1, 1)
             threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
         encoder = commands.stage(5);
-        select(encoder, @"raster_sum_backward_reduce");
+        select(encoder, bf16 ? @"raster_sum_backward_reduce_bf16" : @"raster_sum_backward_reduce");
         scalar(encoder, &n, 4, 0); bind(encoder, Partials, 1); bind(encoder, Heads, 2); bind(encoder, Next, 3);
         bind(encoder, GradXY, 4); bind(encoder, GradConic, 5);
         bind(encoder, GradColor, 6); bind(encoder, GradOpacity, 7);
         linear(encoder, n);
         encoder = commands.stage(6);
-        if (inputs[1].bytes) {
+        if (extra_xy) {
             select(encoder, @"resident_add_xy");
             scalar(encoder, &n, 4, 0); bind(encoder, GradXY, 1); bind(encoder, ExtraXY, 2);
             linear(encoder, n);
@@ -354,6 +356,19 @@ struct ResidentSession {
         bind(encoder, GradMean, base++); bind(encoder, GradShape, base++);
         if (kind) bind(encoder, GradRotation, base++);
         linear(encoder, n);
+    }
+
+    void backward(const Buffer* inputs, const Buffer* outputs, bool detailed) {
+        if (!ready) throw std::runtime_error("Resident forward state is unavailable");
+        profile = ResidentProfile{};
+        if (inputs[0].bytes) upload(Image, inputs[0]);
+        if (inputs[1].bytes) upload(ExtraXY, inputs[1]);
+        allocate_backward(intersections);
+        ResidentCommands commands(context(), profile, detailed);
+        if (!inputs[0].bytes) commands.clear(pool.buffers[Image]);
+        clear_backward(commands);
+        auto start = Clock::now();
+        encode_backward(commands, inputs[1].bytes != 0);
         profile.summary.encoding_seconds += seconds_since(start);
         resources();
         start = Clock::now();

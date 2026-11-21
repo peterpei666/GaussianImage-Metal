@@ -30,6 +30,8 @@ python -m gaussianimage evaluate photo.png -o runs/photo-eval \
 ```
 
 - `train` 默认用 Cholesky。用 `--model rs` 选择 Scale-Rotation，或用 `--model 3dgs` 运行 3DGS 对照。可用 `--checkpoint` 从已有的未量化权重开始拟合。训练保存权重、重建 PNG、逐步损失和 PSNR，以及最终指标。
+- Metal 上未量化的 Cholesky/RS 训练默认将参数、目标图像、MSE 和 Adan 状态保留在 GPU，每步只回读损失及状态，结束后同步权重用于保存。`--metal-training autograd` 选择原来的 PyTorch 损失/优化器路径。默认精度为 FP32。
+- `train --backend metal --precision bf16` 可试验 BF16 颜色/不透明度局部梯度存储；几何梯度、主参数、优化器状态、损失和计算仍为 FP32。BF16 保持可选，默认 FP32。量化和 3DGS 继续使用原训练路径。
 - `quantize` 从已拟合的 2D 模型开始训练，保存最终权重和训练期间 PSNR 最高的权重。量化评估使用上游的无熵编码路径，bpp 由量化参数和索引估算。
 - `render` 直接从 checkpoint 重建。上游的裸 `state_dict` 缺少分辨率，使用这类文件时需传入 `--size WIDTH HEIGHT`。
 - `evaluate` 用原图计算 PSNR 和 MS-SSIM，并保存重建图和 `metrics.json`。短边不超过 160 像素时，MS-SSIM 在 JSON 中记为 `null`。可选的 `--benchmark` 报告重建端到端的耗时。
@@ -51,7 +53,7 @@ python -m gaussianimage evaluate ./photos --backend metal \
 
 ## 移植与验证
 
-- C++ 和 Metal 共享投影、分块、球谐、光栅化及其反向计算源码。2D Metal 路径将投影、交点前缀和、排序和光栅化的中间数据保留在 GPU 缓冲区，常规前向和反向各提交一次、等待一次。PyTorch 的参数变换、损失、优化器和量化仍在 CPU 上执行。
+- C++ 和 Metal 共享投影、分块、球谐、光栅化及其反向计算源码。2D Metal 渲染路径保留中间数据，前向和反向各提交、等待一次。CLI 的未量化 2D Metal 训练进一步将参数变换、L2 损失、反向和 Adan 串为每步一次提交、等待；量化和其他损失保留 PyTorch 路径。
 - 保留上游公式、阈值和分支，包括 RGB 求和光栅器每个 tile 只处理首批 256 个交点，以及原有的反向传播系数。GPU 梯度并行累加、设备数学函数和同深度交点排序可能造成浮点差异。
 - Python 中可通过 `with use_backend("metal"):` 选择后端，函数从 `gsplat.backend` 导入。原生算子接收 CPU 张量、使用 float32 数据，并按 16×16 分块。
 - 本项目在 Apple Silicon 上验证。运行 `python -m unittest discover -s tests` 检查 C++ 路径，或运行 `GI_TEST_METAL=1 python -m unittest discover -s tests` 对照同一输入在 CPU 和 Metal 上的渲染与梯度。
@@ -96,6 +98,20 @@ python -m gaussianimage evaluate ./photos --backend metal \
 ```
 
 交错复测由 `benchmarks/paired_resident.py --baseline-root /path/to/7912ec3-source` 执行，需要一份从基线提交导出的源码；每轮交换新旧版本的执行顺序。原始测量和训练文件保存在 `runs/performance/`，Git 中保存代码与汇总报告。
+
+### 全 GPU 训练与精度实验
+
+基于 `e5f80c3` 的损失/优化器迁移、算子时间、内存和重复 1,000 步画质测试见 [全 GPU 训练与 BF16 报告](reports/metal-training.md)。报告同时记录 FP32 运行波动，以及 BF16 引入的额外舍入。
+
+```sh
+GI_TEST_METAL=1 .venv/bin/python -m unittest discover -s tests
+.venv/bin/python benchmarks/validate_training.py
+.venv/bin/python benchmarks/benchmark.py dataset/kodak/kodim01.png \
+  --backend metal --phase train --training-engine gpu --precision fp32 \
+  --output runs/performance/gpu-training.json
+```
+
+Python 中可在 `use_backend("metal")` 范围内使用 `with MetalTrainer(model, target) as trainer:`，从 `gsplat.training` 导入。调用 `trainer.step()` 不更新 CPU 模型镜像；需要读参数或调用模型重建时，先调用 `trainer.sync()`。正常离开上下文会导出参数和 Adan 状态。训练器支持未量化的 2D L2、单参数组 Adan（不含梯度裁剪）和 StepLR。
 
 ### 论文画质实验
 

@@ -267,3 +267,4 @@ void run_metal(
 }
 
 #include "metal_resident_host.h"
+#include "metal_training_host.h"

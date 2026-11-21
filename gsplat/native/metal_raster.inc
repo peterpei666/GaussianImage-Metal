@@ -78,28 +78,65 @@ kernel void raster_rgb_forward_tiled(
     }
 }
 
-// Each SIMD group integrates one tile/Gaussian pair. Its lanes read adjacent
-// image gradients, then reduce all 256 pixel contributions before writing once.
-kernel void raster_sum_backward_partials(
-    constant RasterParams& p [[buffer(0)]],
-    device const int* ids [[buffer(1)]],
-    device const int2* bins [[buffer(2)]],
-    device const float2* centers [[buffer(3)]],
-    device const packed_float3* conics [[buffer(4)]],
-    device const packed_float3* colors [[buffer(5)]],
-    device const float* opacities [[buffer(6)]],
-    device const int* final_idx [[buffer(12)]],
-    device const packed_float3* grad_image [[buffer(13)]],
-    device SplatGradient* partials [[buffer(23)]],
-    device atomic_int* heads [[buffer(24)]],
-    device int* next [[buffer(25)]],
-    uint tile [[threadgroup_position_in_grid]],
-    uint tid [[thread_index_in_threadgroup]],
-    uint lane [[thread_index_in_simdgroup]],
-    uint simd [[simdgroup_index_in_threadgroup]]
+// BF16 is storage-only: round to nearest even, decode to float for arithmetic.
+// Using ushort bits keeps this optional mode available on older Metal versions.
+// Geometry gradients feed an ill-conditioned inverse covariance VJP: keep them
+// FP32. Only color/opacity partials use BF16 storage.
+struct SplatGradientBF16 {
+    packed_float2 xy;
+    packed_float3 conic;
+    ushort values[4];
+};
+static_assert(sizeof(SplatGradientBF16) == 28, "Mixed BF16 scratch layout");
+
+inline ushort splat_bf16(float value) {
+    const uint bits = as_type<uint>(value);
+    if ((bits & 0x7fffffffu) > 0x7f800000u) return ushort((bits >> 16) | 0x40u);
+    return ushort((bits + 0x7fffu + ((bits >> 16) & 1u)) >> 16);
+}
+inline float splat_float(ushort value) { return as_type<float>(uint(value) << 16); }
+inline void store_splat_gradient(device SplatGradient& output, float2 xy, float3 conic,
+                                 float3 color, float opacity) {
+    output.xy = xy; output.conic = packed_float3(conic);
+    output.color = packed_float3(color); output.opacity = opacity;
+}
+inline void store_splat_gradient(device SplatGradientBF16& output, float2 xy, float3 conic,
+                                 float3 color, float opacity) {
+    output.xy = xy; output.conic = packed_float3(conic);
+    for (uint i = 0; i < 3; ++i) {
+        output.values[i] = splat_bf16(color[i]);
+    }
+    output.values[3] = splat_bf16(opacity);
+}
+inline SplatGradient load_splat_gradient(device const SplatGradient& input) { return input; }
+inline SplatGradient load_splat_gradient(device const SplatGradientBF16& input) {
+    SplatGradient value;
+    value.xy = input.xy; value.conic = input.conic;
+    value.color = packed_float3(splat_float(input.values[0]), splat_float(input.values[1]), splat_float(input.values[2]));
+    value.opacity = splat_float(input.values[3]);
+    return value;
+}
+
+// Each SIMD group integrates one tile/Gaussian pair. Arithmetic stays FP32.
+template <typename Partial>
+inline void raster_sum_backward_partials_impl(
+    constant RasterParams& p,
+    device const int* ids,
+    device const int2* bins,
+    device const float2* centers,
+    device const packed_float3* conics,
+    device const packed_float3* colors,
+    device const float* opacities,
+    device const int* final_idx,
+    device const packed_float3* grad_image,
+    device Partial* partials,
+    device atomic_int* heads,
+    device int* next,
+    uint tile,
+    uint tid,
+    uint lane,
+    uint simd, threadgroup packed_float3* incoming, threadgroup int* last
 ) {
-    threadgroup packed_float3 incoming[256];
-    threadgroup int last[256];
     const uint base_x = (tile % p.tiles_x) * 16;
     const uint base_y = (tile / p.tiles_x) * 16;
     const uint x = base_x + tid % 16;
@@ -149,14 +186,88 @@ kernel void raster_sum_backward_partials(
         color_gradient = float3(simd_sum(color_gradient.x), simd_sum(color_gradient.y), simd_sum(color_gradient.z));
         opacity_gradient = simd_sum(opacity_gradient);
         if (lane == 0) {
-            partials[index].xy = xy_gradient;
-            partials[index].conic = packed_float3(conic_gradient);
-            partials[index].color = packed_float3(color_gradient);
-            partials[index].opacity = opacity_gradient;
+            store_splat_gradient(partials[index], xy_gradient, conic_gradient,
+                                 color_gradient, opacity_gradient);
             // Only integer list construction is atomic, once per intersection.
             next[index] = atomic_exchange_explicit(heads + g, index, memory_order_relaxed);
         }
     }
+}
+
+kernel void raster_sum_backward_partials(
+    constant RasterParams& p [[buffer(0)]],
+    device const int* ids [[buffer(1)]],
+    device const int2* bins [[buffer(2)]],
+    device const float2* centers [[buffer(3)]],
+    device const packed_float3* conics [[buffer(4)]],
+    device const packed_float3* colors [[buffer(5)]],
+    device const float* opacities [[buffer(6)]],
+    device const int* final_idx [[buffer(12)]],
+    device const packed_float3* grad_image [[buffer(13)]],
+    device SplatGradient* partials [[buffer(23)]],
+    device atomic_int* heads [[buffer(24)]],
+    device int* next [[buffer(25)]],
+    uint tile [[threadgroup_position_in_grid]],
+    uint tid [[thread_index_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint simd [[simdgroup_index_in_threadgroup]]
+) {
+    threadgroup packed_float3 incoming[256];
+    threadgroup int last[256];
+    raster_sum_backward_partials_impl(p, ids, bins, centers, conics, colors, opacities, final_idx, grad_image, partials, heads, next, tile, tid, lane, simd, incoming, last);
+}
+
+kernel void raster_sum_backward_partials_bf16(
+    constant RasterParams& p [[buffer(0)]],
+    device const int* ids [[buffer(1)]],
+    device const int2* bins [[buffer(2)]],
+    device const float2* centers [[buffer(3)]],
+    device const packed_float3* conics [[buffer(4)]],
+    device const packed_float3* colors [[buffer(5)]],
+    device const float* opacities [[buffer(6)]],
+    device const int* final_idx [[buffer(12)]],
+    device const packed_float3* grad_image [[buffer(13)]],
+    device SplatGradientBF16* partials [[buffer(23)]],
+    device atomic_int* heads [[buffer(24)]],
+    device int* next [[buffer(25)]],
+    uint tile [[threadgroup_position_in_grid]],
+    uint tid [[thread_index_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint simd [[simdgroup_index_in_threadgroup]]
+) {
+    threadgroup packed_float3 incoming[256];
+    threadgroup int last[256];
+    raster_sum_backward_partials_impl(p, ids, bins, centers, conics, colors, opacities, final_idx, grad_image, partials, heads, next, tile, tid, lane, simd, incoming, last);
+}
+
+template <typename Partial>
+inline void raster_sum_backward_reduce_impl(
+    constant uint& count,
+    device const Partial* partials,
+    device const int* heads,
+    device const int* next,
+    device float2* grad_xy,
+    device packed_float3* grad_conic,
+    device packed_float3* grad_color,
+    device float* grad_opacity,
+    uint g
+) {
+    if (g >= count) return;
+    float2 xy = float2(0.f);
+    float3 conic = float3(0.f);
+    float3 color = float3(0.f);
+    float opacity = 0.f;
+    for (int index = heads[g]; index >= 0; index = next[index]) {
+        const SplatGradient value = load_splat_gradient(partials[index]);
+        xy += float2(value.xy);
+        conic += float3(value.conic);
+        color += float3(value.color);
+        opacity += value.opacity;
+    }
+    grad_xy[g] = xy;
+    grad_conic[g] = packed_float3(conic);
+    grad_color[g] = packed_float3(color);
+    grad_opacity[g] = opacity;
 }
 
 kernel void raster_sum_backward_reduce(
@@ -170,21 +281,21 @@ kernel void raster_sum_backward_reduce(
     device float* grad_opacity [[buffer(7)]],
     uint g [[thread_position_in_grid]]
 ) {
-    if (g >= count) return;
-    float2 xy = float2(0.f);
-    float3 conic = float3(0.f);
-    float3 color = float3(0.f);
-    float opacity = 0.f;
-    for (int index = heads[g]; index >= 0; index = next[index]) {
-        xy += float2(partials[index].xy);
-        conic += float3(partials[index].conic);
-        color += float3(partials[index].color);
-        opacity += partials[index].opacity;
-    }
-    grad_xy[g] = xy;
-    grad_conic[g] = packed_float3(conic);
-    grad_color[g] = packed_float3(color);
-    grad_opacity[g] = opacity;
+    raster_sum_backward_reduce_impl(count, partials, heads, next, grad_xy, grad_conic, grad_color, grad_opacity, g);
+}
+
+kernel void raster_sum_backward_reduce_bf16(
+    constant uint& count [[buffer(0)]],
+    device const SplatGradientBF16* partials [[buffer(1)]],
+    device const int* heads [[buffer(2)]],
+    device const int* next [[buffer(3)]],
+    device float2* grad_xy [[buffer(4)]],
+    device packed_float3* grad_conic [[buffer(5)]],
+    device packed_float3* grad_color [[buffer(6)]],
+    device float* grad_opacity [[buffer(7)]],
+    uint g [[thread_position_in_grid]]
+) {
+    raster_sum_backward_reduce_impl(count, partials, heads, next, grad_xy, grad_conic, grad_color, grad_opacity, g);
 }
 
 

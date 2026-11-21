@@ -12,13 +12,15 @@ from . import backend
 _STAGE_NAMES = (
     "project", "intersection_scan", "bin_and_sort", "raster_forward",
     "raster_backward_partials", "raster_backward_reduce", "project_backward", "unused",
+    "parameter_transform", "mse_gradient", "mse_reduce", "parameter_backward", "adan_update",
+    "unused13", "unused14", "unused15",
 )
 
 
 class _Profile(c.Structure):
     _fields_ = [
         ("summary", backend._KernelProfile),
-        ("stages", c.c_double * 8),
+        ("stages", c.c_double * 16),
         ("submissions", c.c_size_t), ("synchronizations", c.c_size_t), ("retries", c.c_size_t),
     ]
 

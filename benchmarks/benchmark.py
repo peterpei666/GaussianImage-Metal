@@ -272,8 +272,17 @@ def run(args):
         state_hash.update(tensor.contiguous().numpy().tobytes())
     initial_state_sha256 = state_hash.hexdigest()
 
+    trainer = None
+
     def train():
-        return model.train_iter(image)
+        return trainer.step() if trainer is not None else model.train_iter(image)
+
+    def create_trainer():
+        if args.training_engine == "gpu":
+            from gsplat.training import MetalTrainer
+
+            return MetalTrainer(model, image, args.precision)
+        return None
 
     @torch.no_grad()
     def render():
@@ -284,26 +293,36 @@ def run(args):
     with backend.use_backend(args.backend):
         # First-use latency includes dynamic library / shader compilation as applicable.
         start = perf_counter()
+        trainer = create_trainer()
         action()
         first_use = perf_counter() - start
+        if trainer is not None:
+            trainer.close(sync=False)
         model.load_state_dict(initial_state)
         del initial_state
         model.optimizer.state.clear()
         for group in model.optimizer.param_groups:
             group.pop("step", None)
         model.scheduler.last_epoch = 0
+        trainer = create_trainer()
         for _ in range(args.warmup):
             action()
 
+        if trainer is not None:
+            trainer.sync()
         warmed_state = deepcopy(model.state_dict())
         warmed_optimizer = deepcopy(model.optimizer.state_dict())
         warmed_scheduler = deepcopy(model.scheduler.state_dict())
 
         def reset():
+            nonlocal trainer
+            if trainer is not None:
+                trainer.close(sync=False)
             model.load_state_dict(warmed_state)
             model.optimizer.load_state_dict(deepcopy(warmed_optimizer))
             model.scheduler.load_state_dict(warmed_scheduler)
             model.optimizer.zero_grad(set_to_none=True)
+            trainer = create_trainer()
 
         # The RSS measurement excludes the heavier torch.profiler pass.
         memory.start()
@@ -335,12 +354,15 @@ def run(args):
         operators = torch_operators(action, output.with_suffix(".trace.json"), args.operator_repeats)
         measured_memory["rss_after_torch_profiler_bytes"] = memory.rss()
         measured_memory["lifetime_peak_including_torch_profiler_bytes"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        if trainer is not None:
+            trainer.close(sync=False)
 
     result = {
         "initial_state_sha256": initial_state_sha256,
         "image": str(args.image), "size": size, "model": config["model"],
         "points": config["points"], "backend": args.backend, "phase": args.phase,
         "checkpoint": str(args.checkpoint) if args.checkpoint else None,
+        "training_engine": args.training_engine, "precision": args.precision,
         "threads": torch.get_num_threads(), "interop_threads": torch.get_num_interop_threads(),
         "warmup": args.warmup, "repeats": args.repeats,
         "operator_repeats": args.operator_repeats, "seed": args.seed,
@@ -374,6 +396,8 @@ def parser():
     result.add_argument("--repeats", type=int, default=20)
     result.add_argument("--operator-repeats", type=int, default=3)
     result.add_argument("--seed", type=int, default=1)
+    result.add_argument("--training-engine", choices=("autograd", "gpu"), default="autograd")
+    result.add_argument("--precision", choices=("fp32", "bf16"), default="fp32")
     return result
 
 
@@ -381,4 +405,8 @@ if __name__ == "__main__":
     arguments = parser().parse_args()
     if min(arguments.points, arguments.threads, arguments.warmup, arguments.repeats, arguments.operator_repeats) < 1:
         raise SystemExit("All counts must be positive")
+    if arguments.training_engine == "gpu" and (arguments.backend != "metal" or arguments.phase != "train"):
+        raise SystemExit("GPU training requires --backend metal --phase train")
+    if arguments.precision == "bf16" and arguments.training_engine != "gpu":
+        raise SystemExit("BF16 requires GPU training")
     run(arguments)
