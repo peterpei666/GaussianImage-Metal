@@ -56,6 +56,44 @@ python -m gaussianimage evaluate ./photos --backend metal \
 - Python 中可通过 `with use_backend("metal"):` 选择后端，函数从 `gsplat.backend` 导入。原生算子接收 CPU 张量、使用 float32 数据，并按 16×16 分块。
 - 本项目在 Apple Silicon 上验证。运行 `python -m unittest discover -s tests` 检查 C++ 路径，或运行 `GI_TEST_METAL=1 python -m unittest discover -s tests` 对照同一输入在 CPU 和 Metal 上的渲染与梯度。
 
+### 算子级测速
+
+`benchmarks/benchmark.py` 在独立进程中测量训练或渲染，报告端到端 median / p95、原生算子耗时、Metal GPU 时间戳、缓冲区分配与复制、进程 RSS 和 PyTorch 算子内存事件。首次调用与预热耗时另记，稳态计时默认预热 5 次、测量 20 次。PyTorch 的详细 profiler 单独执行 3 次。
+
+```sh
+.venv/bin/python benchmarks/benchmark.py dataset/kodak/kodim01.png \
+  --backend metal --phase train --points 30000 --threads 2 \
+  --output runs/performance/kodak-metal-train.json
+
+.venv/bin/python benchmarks/suite.py
+.venv/bin/python benchmarks/report.py
+```
+
+完整矩阵覆盖两张真实图、三种模型、CPU 与 Metal 的训练和渲染，另含已有的 1,000 步 Cholesky 权重。已训练场景读取 `runs/reproduction/metal-precise-*/step-1000.pth.tar`。矩阵逐个执行 32 个短时场景，原始计时及 Chrome trace 位于 `runs/performance/full/`，汇总报告和 CSV 位于 `reports/`。
+
+### 论文画质实验
+
+```text
+dataset/
+├── kodak/                      # kodim01.png 至 kodim24.png
+├── DIV2K_valid_HR/              # 0801.png 至 0900.png，验证集原图
+└── DIV2K_valid_LR_bicubic/X2/   # 0801x2.png 至 0900x2.png，论文评估输入
+```
+
+论文的 DIV2K 画质实验使用官方 bicubic ×2 验证集。论文表 5 使用 Cholesky、30,000 个高斯和 50,000 步 Adan 训练。下面用相同模型、点数和初始种子做 1,000 步短期对照。参见 [arXiv v5 表 5](https://arxiv.org/html/2403.08551v5#A3.T5) 和 [DIV2K 数据集主页](https://data.vision.ee.ethz.ch/cvl/DIV2K/)。
+
+```sh
+for backend in cpu metal; do
+  python -m gaussianimage train dataset/kodak/kodim01.png --backend "$backend" \
+    --model cholesky --points 30000 --iterations 1000 --seed 1 -o "runs/quality/kodim01-$backend"
+  python -m gaussianimage train dataset/DIV2K_valid_LR_bicubic/X2/0801x2.png --backend "$backend" \
+    --model cholesky --points 30000 --iterations 1000 --seed 1 -o "runs/quality/0801x2-$backend"
+done
+
+python -m gaussianimage evaluate dataset/kodak/kodim01.png --backend cpu \
+  --checkpoint runs/quality/kodim01-metal/gaussian_model.pth.tar -o runs/quality/kodim01-cpu-eval
+```
+
 上游版本为 [GaussianImage `d53393b`](https://github.com/Xinjie-Q/GaussianImage/tree/d53393bee7c9fbb24e3510614e3ff2c85b8fbbc1) 和其子模块 [gsplat `bcca3ec`](https://github.com/XingtongGe/gsplat/tree/bcca3ecae966a052e3bf8dd1ff9910cf7b8f851d)。保留 [GaussianImage 的 MIT 许可](LICENSE)、[gsplat 的 Apache-2.0 许可](gsplat/LICENSE) 和 [GLM 许可](gsplat/native/glm-LICENSE)。
 
 引用请使用原论文 [GaussianImage: 1000 FPS Image Representation and Compression by 2D Gaussian Splatting](https://arxiv.org/abs/2403.08551)。

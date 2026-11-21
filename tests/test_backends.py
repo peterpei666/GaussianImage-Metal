@@ -4,6 +4,9 @@ import unittest
 import torch
 
 from gsplat.backend import (
+    compute_cov2d_bounds,
+    profile_kernels,
+    project_gaussians_2d_forward,
     rasterize_general_backward,
     rasterize_general_forward,
     rasterize_sum_backward,
@@ -17,6 +20,38 @@ from gsplat.utils import bin_and_sort_gaussians
 
 class NativeBackends(unittest.TestCase):
     backends = ("cpu", "metal") if os.environ.get("GI_TEST_METAL") == "1" else ("cpu",)
+
+    def test_kernel_profiling_preserves_results(self):
+        covariance = torch.tensor([[1., 0.25, 2.]])
+        for backend in self.backends:
+            with self.subTest(backend=backend), use_backend(backend):
+                expected = compute_cov2d_bounds(1, covariance)
+                events = []
+                with profile_kernels(events.append):
+                    actual = compute_cov2d_bounds(1, covariance)
+                compute_cov2d_bounds(1, covariance)
+                self.assertEqual(len(events), 1)
+                torch.testing.assert_close(actual, expected, rtol=0, atol=0)
+                self.assertGreater(events[0]["native_seconds"], 0)
+                if backend == "metal":
+                    event = events[0]
+                    self.assertGreater(event["gpu_seconds"], 0)
+                    self.assertEqual(event["copy_in_bytes"], event["argument_bytes"])
+                    self.assertEqual(event["copy_out_bytes"], event["output_bytes"])
+                    self.assertGreaterEqual(event["device_allocated_bytes"], event["buffer_bytes"])
+
+    def test_narrow_gaussian_projection(self):
+        # A fused multiply-add moves this center by one float32 unit at 768 px.
+        means = torch.tensor([[0.9947848916053772, -0.019556794315576553]])
+        elements = torch.tensor([[0.0016488134860992432, 0.6068407893180847, 1.0835151672363281]])
+        projected = []
+        for backend in self.backends:
+            with use_backend(backend):
+                projected.append(
+                    project_gaussians_2d_forward(1, means, elements, 512, 768, (48, 32, 1), 0.01)
+                )
+        if len(projected) == 2:
+            torch.testing.assert_close(*projected, rtol=0, atol=0)
 
     def test_sparse_tile_bins(self):
         for backend in self.backends:

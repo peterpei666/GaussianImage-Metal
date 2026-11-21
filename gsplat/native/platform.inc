@@ -1,5 +1,7 @@
 #ifdef __METAL_VERSION__
 #include <metal_stdlib>
+// Match the C++ backend's separate rounding for highly anisotropic Gaussians.
+#pragma clang fp contract(off)
 using namespace metal;
 using matrix2 = float2x2;
 using matrix3 = float3x3;

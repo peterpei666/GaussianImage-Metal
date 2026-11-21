@@ -11,12 +11,14 @@ import shlex
 import subprocess
 import sys
 import tempfile
+from time import perf_counter
 
 import torch
 
 
 _NATIVE = Path(__file__).with_name("native")
 _BACKEND = ContextVar("gsplat_backend", default="cpu")
+_PROFILE_SINK = ContextVar("gsplat_profile_sink", default=None)
 _INT32_BUFFERS = {
     "project_gaussians_forward": (14, 16),
     "project_gaussians_backward": (10,),
@@ -68,6 +70,32 @@ class _Buffer(c.Structure):
     _fields_ = [("data", c.c_void_p), ("bytes", c.c_size_t), ("writable", c.c_int)]
 
 
+class _KernelProfile(c.Structure):
+    _fields_ = [
+        *((name, c.c_double) for name in (
+            "pipeline_seconds", "allocation_seconds", "copy_in_seconds", "encoding_seconds",
+            "submit_wait_seconds", "copy_out_seconds", "gpu_seconds",
+        )),
+        *((name, c.c_size_t) for name in (
+            "buffer_bytes", "copy_in_bytes", "copy_out_bytes", "device_allocated_bytes",
+        )),
+    ]
+
+
+@contextmanager
+def profile_kernels(sink):
+    """Send synchronous per-kernel timings and Metal resource counters to a callback."""
+    library = _library(_BACKEND.get())
+    previous = _PROFILE_SINK.get()
+    token = _PROFILE_SINK.set(sink)
+    library.gi_set_profiling(1)
+    try:
+        yield
+    finally:
+        _PROFILE_SINK.reset(token)
+        library.gi_set_profiling(int(previous is not None))
+
+
 class _RasterParams(c.Structure):
     _fields_ = [
         *((name, c.c_uint) for name in (
@@ -110,6 +138,10 @@ def _library(backend):
     library = c.CDLL(str(output))
     library.gi_run.argtypes = [c.c_char_p, c.c_char_p, c.c_uint, c.POINTER(_Buffer), c.c_size_t]
     library.gi_run.restype = c.c_char_p
+    library.gi_set_profiling.argtypes = [c.c_int]
+    library.gi_set_profiling.restype = None
+    library.gi_get_profile.argtypes = [c.POINTER(_KernelProfile)]
+    library.gi_get_profile.restype = None
     return library
 
 
@@ -123,6 +155,8 @@ def _metal_source():
 def _run(name, count, inputs, outputs):
     if not count:
         return
+    sink = _PROFILE_SINK.get()
+    start = perf_counter() if sink is not None else 0
     arguments = []
     buffers = []
     for values, writable in ((inputs, False), (outputs, True)):
@@ -143,9 +177,26 @@ def _run(name, count, inputs, outputs):
             arguments.append(value)  # Keep contiguous copies and scalar storage alive.
     backend = _BACKEND.get()
     source = _metal_source() if backend == "metal" else None
-    failure = _library(backend).gi_run(
+    library = _library(backend)
+    dispatch_start = perf_counter() if sink is not None else 0
+    failure = library.gi_run(
         source, name.encode(), count, (_Buffer * len(buffers))(*buffers), len(buffers)
     )
+    if sink is not None:
+        end = perf_counter()
+        event = {
+            "name": name, "backend": backend, "invocations": count,
+            "prepare_seconds": dispatch_start - start,
+            "native_seconds": end - dispatch_start,
+            "total_seconds": end - start,
+            "argument_bytes": sum(buffer.bytes for buffer in buffers),
+            "output_bytes": sum(buffer.bytes for buffer in buffers if buffer.writable),
+        }
+        if backend == "metal":
+            profile = _KernelProfile()
+            library.gi_get_profile(c.byref(profile))
+            event.update({field: getattr(profile, field) for field, _ in profile._fields_})
+        sink(event)
     if failure:
         raise RuntimeError(f"{backend} {name}: {failure.decode()}")
 

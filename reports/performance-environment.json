@@ -1,0 +1,9 @@
+{
+  "recorded_utc": "2026-11-21T17:25:00.319238+00:00",
+  "gpu": "Graphics/Displays:\n\n    Apple M4:\n\n      Chipset Model: Apple M4\n      Type: GPU\n      Bus: Built-In\n      Total Number of Cores: 10\n      Vendor: Apple (0x106b)\n      Metal Support: Metal 4\n      Displays:\n        Color LCD:\n          Display Type: Built-in Liquid Retina XDR Display\n          Resolution: 3024 x 1964 Retina\n          Main Display: Yes\n          Mirror: Off\n          Online: Yes\n          Automatically Adjust Brightness: Yes\n          Connection Type: Internal",
+  "cpu_and_memory": "hw.model: Mac16,1\nhw.ncpu: 10\nhw.memsize: 17179869184",
+  "power": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=23199843)\t100%; charged; 0:00 remaining present: true",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)\nTarget: arm64-apple-darwin25.5.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin",
+  "git_commit": "58ec5948dce8dffc00552a5e0486e4148ae37e61",
+  "git_changes": "M README.md\n M gsplat/backend.py\n M gsplat/native/dispatch.cpp\n M gsplat/native/dispatch.h\n M gsplat/native/metal.mm\n M gsplat/native/platform.inc\n M tests/test_backends.py\n?? benchmarks/\n?? reports/"
+}

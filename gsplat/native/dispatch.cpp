@@ -10,6 +10,9 @@
 #include "platform.inc"
 
 namespace {
+thread_local bool profiling_enabled = false;
+thread_local KernelProfile last_profile;
+
 #include "projection.inc"
 #include "raster.inc"
 
@@ -41,6 +44,14 @@ void run_cpu(void (*kernel)(Args...), unsigned count, Buffer* buffers, std::size
 }
 }
 
+extern "C" void gi_set_profiling(int enabled) {
+    profiling_enabled = enabled != 0;
+}
+
+extern "C" void gi_get_profile(KernelProfile* profile) {
+    *profile = last_profile;
+}
+
 extern "C" const char* gi_run(
     const char* source, const char* name, unsigned count, Buffer* buffers, std::size_t size
 ) {
@@ -48,7 +59,9 @@ extern "C" const char* gi_run(
         if (count == 0) return nullptr;
         if (source) {
 #if defined(__APPLE__) && !defined(GSPLAT_CPU_ONLY)
-            run_metal(source, name, count, buffers, size);
+            if (profiling_enabled) last_profile = KernelProfile{};
+            run_metal(source, name, count, buffers, size,
+                      profiling_enabled ? &last_profile : nullptr);
             return nullptr;
 #else
             throw std::runtime_error("Metal is available only on macOS");
