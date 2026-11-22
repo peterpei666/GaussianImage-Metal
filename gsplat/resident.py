@@ -13,14 +13,15 @@ _STAGE_NAMES = (
     "project", "intersection_scan", "bin_and_sort", "raster_forward",
     "raster_backward_partials", "raster_backward_reduce", "project_backward", "unused",
     "parameter_transform", "mse_gradient", "mse_reduce", "parameter_backward", "adan_update",
-    "unused13", "unused14", "unused15",
+    "parameter_pack", "bin2d_count", "bin2d_prefix", "bin2d_scatter", "bin2d_simd_sort",
+    "unused18", "unused19", "unused20", "unused21", "unused22", "unused23",
 )
 
 
 class _Profile(c.Structure):
     _fields_ = [
         ("summary", backend._KernelProfile),
-        ("stages", c.c_double * 16),
+        ("stages", c.c_double * 24),
         ("submissions", c.c_size_t), ("synchronizations", c.c_size_t), ("retries", c.c_size_t),
     ]
 
@@ -98,6 +99,10 @@ class _State:
             "capacity_retries": profile.retries,
         }
         sink(event)
+        sorting = sum(profile.stages[14:18])
+        if sorting:
+            sink({"name": "resident_stage.bin_and_sort", "backend": "metal", "invocations": 1,
+                  "gpu_seconds": sorting, "stage_only": True, "aggregate": True})
         for stage, seconds in zip(_STAGE_NAMES, profile.stages):
             if seconds:
                 sink({

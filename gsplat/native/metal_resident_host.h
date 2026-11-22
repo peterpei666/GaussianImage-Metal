@@ -10,12 +10,12 @@ enum ResidentBuffer : unsigned {
     GradXY, GradConic, GradColor, GradOpacity, GradShape, GradRotation, GradCov,
     GradDepth, ExtraXY, GradMean,
     TrainParameters, TrainFirst, TrainSecond, TrainDifference, TrainPrevious,
-    TrainTarget, TrainLossParts, TrainLoss, TrainBounds, TrainGradient,
+    TrainTarget, TrainLossParts, TrainLoss, TrainBounds, TrainGradient, PackedParameters,
 };
 
 struct ResidentProfile {
     KernelProfile summary;
-    double stages[16] = {};
+    double stages[24] = {};
     std::size_t submissions = 0;
     std::size_t synchronizations = 0;
     std::size_t retries = 0;
@@ -134,7 +134,7 @@ struct ResidentSession {
         buffer(BlockOffsets, ((n + 255) / 256) * 4);
         buffer(Metadata, 44); buffer(SortFlag, 4);
         buffer(RawKeys, capacity * 8); buffer(RawIds, capacity * 4);
-        buffer(SortedKeys, capacity * 8); buffer(SortedIds, capacity * 4);
+        buffer(SortedIds, capacity * 4); buffer(PackedParameters, n * 48);
         buffer(Bins, tiles() * 8); buffer(TileCounts, tiles() * 4); buffer(Cursors, tiles() * 4);
         buffer(Image, pixels * 12); buffer(FinalT, pixels * 4); buffer(FinalIdx, pixels * 4);
     }
@@ -184,6 +184,11 @@ struct ResidentSession {
         scalar(encoder, &clip, 4, base++);
         for (auto slot : {XY, Depth, Radii, Conic, Hits}) bind(encoder, slot, base++);
         linear(encoder, n);
+        encoder = commands.stage(13);
+        select(encoder, @"pack_splat_parameters");
+        scalar(encoder, &n, 4, 0); bind(encoder, XY, 1); bind(encoder, Conic, 2);
+        bind(encoder, Colors, 3); bind(encoder, Opacity, 4); bind(encoder, PackedParameters, 5);
+        linear(encoder, n, 128);
     }
 
     void encode_scan(ResidentCommands& commands) {
@@ -206,35 +211,31 @@ struct ResidentSession {
     }
 
     void encode_sort(ResidentCommands& commands) {
-        auto encoder = commands.stage(2);
+        auto encoder = commands.stage(14);
         const unsigned bounds[] = {raster.tiles_x, (raster.height + 15) / 16, 1};
-        const unsigned tile_count = tiles(), limit = 256;
-        select(encoder, @"map_gaussian_to_intersects");
-        scalar(encoder, &n, 4, 0);
-        bind(encoder, XY, 1); bind(encoder, Depth, 2); bind(encoder, Radii, 3);
-        bind(encoder, Cumulative, 4); scalar(encoder, bounds, 12, 5);
-        bind(encoder, Metadata, 6); bind(encoder, RawKeys, 7); bind(encoder, RawIds, 8);
+        const unsigned tile_count = tiles();
+        select(encoder, @"bin2d_count");
+        scalar(encoder, &n, 4, 0); bind(encoder, XY, 1); bind(encoder, Radii, 2);
+        bind(encoder, Cumulative, 3); scalar(encoder, bounds, 12, 4);
+        bind(encoder, Metadata, 5); bind(encoder, TileCounts, 6);
         indirect(encoder, 0, 32);
-        [encoder memoryBarrierWithScope:MTLBarrierScopeBuffers];
-        select(encoder, @"bin_sort_histogram");
-        bind(encoder, Metadata, 0); bind(encoder, RawKeys, 1); bind(encoder, TileCounts, 2);
-        indirect(encoder, 1, 256);
-        [encoder memoryBarrierWithScope:MTLBarrierScopeBuffers];
-        select(encoder, @"bin_sort_prefix");
-        scalar(encoder, &tile_count, 4, 0);
-        bind(encoder, TileCounts, 1); bind(encoder, Bins, 2); bind(encoder, Cursors, 3);
-        scalar(encoder, &limit, 4, 4); bind(encoder, SortFlag, 5);
-        linear(encoder, 1, 1);
-        [encoder memoryBarrierWithScope:MTLBarrierScopeBuffers];
-        select(encoder, @"bin_sort_scatter");
-        bind(encoder, Metadata, 0); bind(encoder, RawKeys, 1); bind(encoder, RawIds, 2);
-        bind(encoder, Cursors, 3); bind(encoder, SortedKeys, 4); bind(encoder, SortedIds, 5);
-        indirect(encoder, 1, 256);
-        [encoder memoryBarrierWithScope:MTLBarrierScopeBuffers];
-        select(encoder, @"bin_sort_tiles");
-        bind(encoder, Bins, 0); bind(encoder, SortedKeys, 1); bind(encoder, SortedIds, 2);
-        bind(encoder, SortFlag, 3); scalar(encoder, &limit, 4, 4);
-        indirect(encoder, 2, 256);
+        encoder = commands.stage(15);
+        select(encoder, @"bin2d_prefix");
+        scalar(encoder, &tile_count, 4, 0); bind(encoder, TileCounts, 1);
+        bind(encoder, Bins, 2); bind(encoder, Cursors, 3); bind(encoder, SortFlag, 4);
+        linear(encoder, 32, 32);
+        encoder = commands.stage(16);
+        select(encoder, @"bin2d_scatter");
+        scalar(encoder, &n, 4, 0); bind(encoder, XY, 1); bind(encoder, Radii, 2);
+        bind(encoder, Cumulative, 3); scalar(encoder, bounds, 12, 4);
+        bind(encoder, Metadata, 5); bind(encoder, Cursors, 6); bind(encoder, SortedIds, 7);
+        bind(encoder, SortFlag, 8); bind(encoder, RawKeys, 9); bind(encoder, RawIds, 10);
+        indirect(encoder, 0, 32);
+        encoder = commands.stage(17);
+        select(encoder, @"bin2d_sort_tiles");
+        scalar(encoder, &tile_count, 4, 0); bind(encoder, Bins, 1);
+        bind(encoder, SortedIds, 2); bind(encoder, SortFlag, 3);
+        linear(encoder, tile_count*32, 128);
     }
 
     void bind_raster(id<MTLComputeCommandEncoder> encoder) {
@@ -246,8 +247,8 @@ struct ResidentSession {
 
     void encode_render(ResidentCommands& commands) {
         auto encoder = commands.stage(3);
-        select(encoder, @"raster_rgb_forward_tiled");
-        bind_raster(encoder);
+        select(encoder, @"raster_sum_forward_packed");
+        bind_raster(encoder); bind(encoder, PackedParameters, 26);
         bind(encoder, Image, 11); bind(encoder, FinalT, 12); bind(encoder, FinalIdx, 13);
         indirect(encoder, 2, 256);
         [encoder memoryBarrierWithScope:MTLBarrierScopeBuffers];
@@ -326,10 +327,11 @@ struct ResidentSession {
 
     void encode_backward(ResidentCommands& commands, bool extra_xy = false, bool bf16 = false) {
         auto encoder = commands.stage(4);
-        select(encoder, bf16 ? @"raster_sum_backward_partials_bf16" : @"raster_sum_backward_partials");
+        select(encoder, bf16 ? @"raster_sum_backward_partials_bf16" : @"raster_sum_backward_packed");
         bind_raster(encoder);
         bind(encoder, FinalIdx, 12); bind(encoder, Image, 13);
         bind(encoder, Partials, 23); bind(encoder, Heads, 24); bind(encoder, Next, 25);
+        bind(encoder, PackedParameters, 26);
         [encoder dispatchThreadgroups:MTLSizeMake(tiles(), 1, 1)
             threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
         encoder = commands.stage(5);

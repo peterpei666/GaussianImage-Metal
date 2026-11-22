@@ -113,6 +113,17 @@ GI_TEST_METAL=1 .venv/bin/python -m unittest discover -s tests
 
 Python 中可在 `use_backend("metal")` 范围内使用 `with MetalTrainer(model, target) as trainer:`，从 `gsplat.training` 导入。调用 `trainer.step()` 不更新 CPU 模型镜像；需要读参数或调用模型重建时，先调用 `trainer.sync()`。正常离开上下文会导出参数和 Adan 状态。训练器支持未量化的 2D L2、单参数组 Adan（不含梯度裁剪）和 StepLR。
 
+### FP32 光栅反向与排序
+
+在 `60bf689` 基础上，2D 排序省去冗余的 64 位深度键，使用 SIMD 前缀和与寄存器内 ID 排序；光栅化使用对齐的 Gaussian 参数缓存，反向复用横坐标计算并跳过精确无贡献的像素。保留原 alpha 门槛、首批 256 交点和密集排序回退，默认精度仍为 FP32。
+
+[FP32 光栅反向与排序报告](reports/metal-raster-sort.md) 包含两轮交错测速、排序子阶段时间、RSS/Metal 资源峰值、1,000 步画质以及与旧 GPU 实现的逐位中间结果对照。参数缓存增加少量内存；常规训练仍每步一次提交/等待，仅回读 52 字节。
+
+```sh
+.venv/bin/python benchmarks/raster_sort_suite.py --baseline-root /path/to/60bf689-source
+.venv/bin/python benchmarks/compare_raster_sort.py
+```
+
 ### 论文画质实验
 
 ```text

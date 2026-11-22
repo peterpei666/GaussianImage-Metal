@@ -10,6 +10,24 @@ from gsplat.training import MetalTrainer
 
 @unittest.skipUnless(os.environ.get("GI_TEST_METAL") == "1", "requires Metal")
 class MetalTraining(unittest.TestCase):
+    def test_simd_tile_sort_sizes(self):
+        target = torch.rand((1, 3, 19, 19))
+        for n in (1, 2, 31, 32, 33, 63, 64, 65, 127, 128, 129, 255, 256, 257):
+            with self.subTest(count=n), use_backend("metal"):
+                model = _model({"model": "cholesky", "points": n, "quantized": False}, (19, 19))
+                with torch.no_grad():
+                    model._xyz.zero_()
+                    model._cholesky.zero_()
+                with MetalTrainer(model, target) as trainer:
+                    trainer.step()
+                    geometry = trainer.geometry()
+                expected = torch.arange(n, dtype=torch.int32) if n <= 256 else torch.sort(
+                    torch.zeros(n, dtype=torch.int64),
+                ).indices.to(torch.int32)
+                for start, end in geometry["bins"].tolist():
+                    if end > start:
+                        torch.testing.assert_close(geometry["ids"][start:end], expected, atol=0, rtol=0)
+
     def test_fp32_updates_states_scheduler_and_resume(self):
         torch.manual_seed(37)
         target = torch.rand((1, 3, 19, 35))

@@ -23,6 +23,30 @@ from gsplat.utils import bin_and_sort_gaussians
 class NativeBackends(unittest.TestCase):
     backends = ("cpu", "metal") if os.environ.get("GI_TEST_METAL") == "1" else ("cpu",)
 
+    @unittest.skipUnless(os.environ.get("GI_TEST_METAL") == "1", "requires Metal")
+    def test_resident_alpha_cutoff_and_zero_gradient(self):
+        from gsplat.resident import render_2d
+
+        torch.manual_seed(29)
+        probe = torch.rand((19, 35, 3))-0.5
+        probe[:, :9] = 0
+        for opacity in (-0.1, 0., 0.7, 1., 1.01, 1000.):
+            values = (
+                torch.tensor([[0., 0.], [0.1, -0.2]]),
+                torch.tensor([[3., 0., 3.], [2., 0.2, 2.]]),
+                torch.tensor([[0.02, 0.03, 0.01], [0.01, 0.01, 0.02]]),
+                torch.full((2, 1), opacity),
+            )
+            results = []
+            for mode in ("cpu", "metal"):
+                parameters = tuple(v.clone().requires_grad_() for v in values)
+                with use_backend(mode):
+                    image, _, _ = render_2d(*parameters, 19, 35, torch.ones(3))
+                gradients = torch.autograd.grad((image*probe).sum(), parameters)
+                results.append((image, gradients))
+            with self.subTest(opacity=opacity):
+                torch.testing.assert_close(*results, atol=2e-5, rtol=2e-4)
+
     def test_kernel_profiling_preserves_results(self):
         covariance = torch.tensor([[1., 0.25, 2.]])
         for backend in self.backends:

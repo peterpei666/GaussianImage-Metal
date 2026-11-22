@@ -8,6 +8,16 @@ struct SplatGradient {
 };
 static_assert(sizeof(SplatGradient) == 36, "Host scratch allocation must match the gradient layout");
 
+// The same Gaussian is visited from several tiles in ID order, which is sparse
+// in the original SoA buffers. Two aligned float4 loads plus opacity keep its
+// nine FP32 values in one 48-byte record rather than four separate memory streams.
+struct SplatParameters {
+    float4 spatial;       // center.xy, conic.xy
+    float4 appearance;    // conic.z, color.rgb
+    float opacity;
+};
+static_assert(sizeof(SplatParameters) == 48, "Packed parameter record layout");
+
 kernel void raster_rgb_forward_tiled(
     constant RasterParams& p [[buffer(0)]],
     device const int* ids [[buffer(1)]],
@@ -118,7 +128,7 @@ inline SplatGradient load_splat_gradient(device const SplatGradientBF16& input) 
 }
 
 // Each SIMD group integrates one tile/Gaussian pair. Arithmetic stays FP32.
-template <typename Partial>
+template <typename Partial, bool Packed = false>
 inline void raster_sum_backward_partials_impl(
     constant RasterParams& p,
     device const int* ids,
@@ -135,32 +145,52 @@ inline void raster_sum_backward_partials_impl(
     uint tile,
     uint tid,
     uint lane,
-    uint simd, threadgroup packed_float3* incoming, threadgroup int* last
+    uint simd, threadgroup packed_float3* incoming, threadgroup int* last,
+    device const SplatParameters* parameters
 ) {
     const uint base_x = (tile % p.tiles_x) * 16;
     const uint base_y = (tile / p.tiles_x) * 16;
     const uint x = base_x + tid % 16;
     const uint y = base_y + tid / 16;
     const bool inside = x < p.width && y < p.height;
-    incoming[tid] = inside ? grad_image[y * p.width + x] : packed_float3(0.f);
-    last[tid] = inside ? final_idx[y * p.width + x] : -1;
+    const float3 pixel_gradient = inside ? float3(grad_image[y*p.width+x]) : float3(0.f);
+    incoming[tid] = packed_float3(pixel_gradient);
+    // An exactly zero incoming RGB gradient contributes zero to all nine
+    // outputs. Fold its mask into the already-tested final-index lookup.
+    last[tid] = inside && any(pixel_gradient != 0.f) ? final_idx[y*p.width+x] : -1;
     threadgroup_barrier(mem_flags::mem_threadgroup);
 
     const int2 range = bins[tile];
     for (int index = range.x + int(simd); index < range.y; index += 8) {
         const int g = ids[index];
-        const float2 center = centers[g];
-        const float3 conic = conics[g];
-        const float3 color = colors[g];
-        const float opacity = opacities[g];
+        float2 center;
+        float3 conic, color;
+        float opacity;
+        if (Packed) {
+            const float4 a = parameters[g].spatial, b = parameters[g].appearance;
+            center = a.xy; conic = float3(a.zw, b.x);
+            color = b.yzw; opacity = parameters[g].opacity;
+        } else {
+            center = centers[g]; conic = conics[g];
+            color = colors[g]; opacity = opacities[g];
+        }
+        const float dx = center.x-float(base_x+(lane&15));
+        const float cx_dx = conic.x*dx, cy_dx = conic.y*dx;
+        const bool bounded_opacity = opacity >= 0.f && opacity <= 1.f;
         float2 xy_gradient = float2(0.f);
         float3 conic_gradient = float3(0.f);
         float3 color_gradient = float3(0.f);
         float opacity_gradient = 0.f;
-        for (uint pixel = lane; pixel < 256; pixel += 32) {
+#pragma unroll
+        for (uint row = 0; row < 8; ++row) {
+            const uint pixel = lane+row*32;
             if (index > last[pixel]) continue;
-            const float2 delta = center - float2(base_x + pixel % 16, base_y + pixel / 16);
-            const float sigma = spatial_sigma(conic, delta);
+            const float dy = center.y-float(base_y+pixel/16);
+            const float sigma = 0.5f*(cx_dx*dx+conic.z*dy*dy)+cy_dx*dy;
+            // A conservative shortcut for the existing alpha cutoff, not a new
+            // support radius: exp(-6) < 1/255 for every opacity in [0, 1].
+            // Borderline values still use the original exp and alpha test.
+            if (sigma < 0.f || (bounded_opacity && sigma > 6.f)) continue;
             const float vis = exp(-sigma);
             const float alpha = min(1.f, opacity * vis);
             if (sigma < 0.f || alpha < 1.f / 255.f) continue;
@@ -172,13 +202,13 @@ inline void raster_sum_backward_partials_impl(
             color_gradient += alpha * v;
             opacity_gradient += vis * v_alpha;
             conic_gradient += float3(
-                0.5f * v_sigma * delta.x * delta.x,
-                0.5f * v_sigma * delta.x * delta.y,
-                0.5f * v_sigma * delta.y * delta.y
+                0.5f * v_sigma * dx * dx,
+                0.5f * v_sigma * dx * dy,
+                0.5f * v_sigma * dy * dy
             );
             xy_gradient += float2(
-                v_sigma * (conic.x * delta.x + conic.y * delta.y),
-                v_sigma * (conic.y * delta.x + conic.z * delta.y)
+                v_sigma * (cx_dx + conic.y * dy),
+                v_sigma * (cy_dx + conic.z * dy)
             );
         }
         xy_gradient = float2(simd_sum(xy_gradient.x), simd_sum(xy_gradient.y));
@@ -214,7 +244,7 @@ kernel void raster_sum_backward_partials(
 ) {
     threadgroup packed_float3 incoming[256];
     threadgroup int last[256];
-    raster_sum_backward_partials_impl(p, ids, bins, centers, conics, colors, opacities, final_idx, grad_image, partials, heads, next, tile, tid, lane, simd, incoming, last);
+    raster_sum_backward_partials_impl(p, ids, bins, centers, conics, colors, opacities, final_idx, grad_image, partials, heads, next, tile, tid, lane, simd, incoming, last, nullptr);
 }
 
 kernel void raster_sum_backward_partials_bf16(
@@ -237,7 +267,7 @@ kernel void raster_sum_backward_partials_bf16(
 ) {
     threadgroup packed_float3 incoming[256];
     threadgroup int last[256];
-    raster_sum_backward_partials_impl(p, ids, bins, centers, conics, colors, opacities, final_idx, grad_image, partials, heads, next, tile, tid, lane, simd, incoming, last);
+    raster_sum_backward_partials_impl(p, ids, bins, centers, conics, colors, opacities, final_idx, grad_image, partials, heads, next, tile, tid, lane, simd, incoming, last, nullptr);
 }
 
 template <typename Partial>
