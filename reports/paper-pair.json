@@ -1,0 +1,51 @@
+{
+  "source_root": "/Users/peiteer/Documents/CS/GI-metal",
+  "math": "precise",
+  "sort": "stable",
+  "records": [
+    {
+      "dataset": "kodak",
+      "model": "cholesky",
+      "repetition": 0,
+      "steps": 50000,
+      "training_loop_seconds": 122.95144166701357,
+      "runtime": {
+        "psnr": 34.44559211308875,
+        "ms_ssim": 0.9951907992362976,
+        "rendering_seconds": 0.0016491299998597241,
+        "rendering_fps": 606.3803339245909,
+        "prepared_gpu_seconds": 0.0006452674997854046,
+        "prepared_gpu_fps": 1549.7448737656368,
+        "prepared_batch_seconds_per_frame": 0.0006493845899240114,
+        "prepared_benchmark_frames": 100
+      },
+      "precise_reference": {
+        "psnr": 34.44559211308875,
+        "ms_ssim": 0.9951907992362976
+      },
+      "last_loss": 0.00035928835859522223
+    },
+    {
+      "dataset": "div2k",
+      "model": "cholesky",
+      "repetition": 0,
+      "steps": 50000,
+      "training_loop_seconds": 142.6657861250278,
+      "runtime": {
+        "psnr": 33.10785083979433,
+        "ms_ssim": 0.9934045672416687,
+        "rendering_seconds": 0.002067537499824539,
+        "rendering_fps": 483.6671644818364,
+        "prepared_gpu_seconds": 0.0007530016667442397,
+        "prepared_gpu_fps": 1328.0183088089423,
+        "prepared_batch_seconds_per_frame": 0.0007571833301335573,
+        "prepared_benchmark_frames": 100
+      },
+      "precise_reference": {
+        "psnr": 33.10785083979433,
+        "ms_ssim": 0.9934045672416687
+      },
+      "last_loss": 0.0004888807889074087
+    }
+  ]
+}
