@@ -186,3 +186,23 @@ with use_backend("metal"), use_metal_options(math_mode="precise"):
 `MetalRenderer` 捕获创建时的权重；训练更新后需重建。`evaluate --benchmark N` 继续报告含投影、排序、回读的 `rendering_fps`，另外报告复用预处理的 `prepared_gpu_fps` 和批量 wall time，二者测量范围不同。Python 创建的训练器、渲染器和 autograd 图会保留创建时的数学/排序选项。
 
 `benchmarks/benchmark.py --preheat 200` 可在重置权重前额外预热，减少 GPU 频率爬升对短时测速的影响。完整消融使用 `benchmarks/run_raster_ablation.py`，报告由 `benchmarks/compare_raster_ablation.py` 生成。`trainer.geometry()` 在 FP32 下按需重算诊断局部梯度，额外分配和 GPU 工作不属于生产训练路径。
+
+
+### Kodak 全集：论文设置及 fast math 对照
+
+手动启动（默认顺序运行 precise、raster-fast、fast，全部 FP32）：
+
+```sh
+OMP_NUM_THREADS=2 VECLIB_MAXIMUM_THREADS=2 .venv/bin/python benchmarks/kodak_paper.py
+```
+
+默认对齐论文表 3：Kodak 原分辨率 24 张、Cholesky、30,000 Gaussian、50,000 步、L2/Adan、初始 lr=0.001，每 20,000 步减半。50,000 Gaussian 是上游代码的默认参数，不是表 3 的点数；如需这一预算，用 `--points 50000 --output runs/kodak-50k`，脚本不会将其自动与表 3 比较。
+
+- `--dry-run` 仅检查文件存在并打印配置，不训练、不创建结果目录。
+- `--math precise` 只跑精确组；默认三组各自独立进程、相同 seed 和图像顺序，禁止并发 GPU 测速。默认保持 stable ID 排序，隔离 fast math 的影响。
+- 按上游仅在全集开始时设 seed，图像之间连续使用随机数流。已完成图像保存 RNG 状态；重复相同命令会跳过它们并恢复随机数流。中断中的那张图从头重跑，避免把分段训练时间误当完整时间。
+- 训练计时只含完整训练循环及每 10 步的进度更新、必要 GPU 完成等待；编译预热使用丢弃模型并恢复 RNG，初始化/目标上传、最终参数导出、评估、读写盘均在区间外。
+- 前向先做一次质量评估，再对完整 `model()` 渲染 100 次取平均，包含每次投影、分桶/排序、光栅、等待和 CPU 图像回读/布局转换，不复用预处理，不计磁盘操作。CUDA 原版输出留在 GPU，且上游计时未显式 synchronize；本脚本保留同步完成与 CPU 回读，因此不把异步提交或仅 GPU 栅格当作论文 FPS。
+- 每组既报告自身渲染器的 PSNR/MS-SSIM，也统一用 precise 渲染最终 FP32 权重，报告 `reference_psnr/reference_ms_ssim`。跨模式质量比较使用后者。
+
+结果默认在 `runs/kodak-paper-table3/`。各模式保存逐图权重、重建 PNG、`metrics.json`、`summary.json/summary.csv`；三组完成后根目录生成 `comparison.json/comparison.csv`，列出精确参考画质差异、训练加速比与 FPS 比。全集 FPS 按上游取逐图 FPS 的算术平均，同时另列平均延迟的倒数。配置、输入文件和代码指纹不同会拒绝混用旧输出目录。只有 24 张全部完成且设置匹配时，才生成论文表 3 的比较项；M4 与 V100 的硬件差异仍需保留。
