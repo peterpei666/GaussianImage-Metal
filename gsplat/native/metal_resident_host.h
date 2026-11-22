@@ -11,6 +11,7 @@ enum ResidentBuffer : unsigned {
     GradDepth, ExtraXY, GradMean,
     TrainParameters, TrainFirst, TrainSecond, TrainDifference, TrainPrevious,
     TrainTarget, TrainLossParts, TrainLoss, TrainBounds, TrainGradient, PackedParameters,
+    TileParameters,
 };
 
 struct ResidentProfile {
@@ -87,11 +88,12 @@ public:
 struct ResidentSession {
     std::mutex lock;
     std::string source;
-    unsigned n = 0, kind = 0, capacity = 0, intersections = 0;
+    unsigned n = 0, kind = 0, capacity = 0, intersections = 0, metal_options = 0;
     RasterShape raster = {};
     BufferPool pool;
     ResidentProfile profile;
     bool ready = false;
+    bool backward_bf16 = false;
 
     MetalContext& context() { return metal_context(); }
     unsigned tiles() const { return raster.tiles_x * ((raster.height + 15) / 16); }
@@ -141,7 +143,8 @@ struct ResidentSession {
 
     void select(id<MTLComputeCommandEncoder> encoder, NSString* name) {
         auto start = Clock::now();
-        [encoder setComputePipelineState:context().pipeline(source.c_str(), name)];
+        const bool fast = (metal_options & 4) || ((metal_options & 2) && [name hasPrefix:@"raster_"]);
+        [encoder setComputePipelineState:context().pipeline(source.c_str(), name, fast)];
         profile.summary.pipeline_seconds += seconds_since(start);
     }
 
@@ -231,11 +234,21 @@ struct ResidentSession {
         bind(encoder, Metadata, 5); bind(encoder, Cursors, 6); bind(encoder, SortedIds, 7);
         bind(encoder, SortFlag, 8); bind(encoder, RawKeys, 9); bind(encoder, RawIds, 10);
         indirect(encoder, 0, 32);
-        encoder = commands.stage(17);
-        select(encoder, @"bin2d_sort_tiles");
-        scalar(encoder, &tile_count, 4, 0); bind(encoder, Bins, 1);
-        bind(encoder, SortedIds, 2); bind(encoder, SortFlag, 3);
-        linear(encoder, tile_count*32, 128);
+        if (!(metal_options & 1)) {
+            encoder = commands.stage(17);
+            select(encoder, @"bin2d_sort_tiles");
+            scalar(encoder, &tile_count, 4, 0); bind(encoder, Bins, 1);
+            bind(encoder, SortedIds, 2); bind(encoder, SortFlag, 3);
+            linear(encoder, tile_count*32, 128);
+        }
+    }
+
+    void encode_gather(ResidentCommands& commands) {
+        auto encoder = commands.stage(18);
+        select(encoder, @"gather_tile_parameters");
+        bind(encoder, Metadata, 0); bind(encoder, SortedIds, 1);
+        bind(encoder, PackedParameters, 2); bind(encoder, TileParameters, 3);
+        indirect(encoder, 1, 256);
     }
 
     void bind_raster(id<MTLComputeCommandEncoder> encoder) {
@@ -245,12 +258,13 @@ struct ResidentSession {
         bind(encoder, Background, 7);
     }
 
-    void encode_render(ResidentCommands& commands) {
+    void encode_render(ResidentCommands& commands, bool prepared = false) {
         auto encoder = commands.stage(3);
-        select(encoder, @"raster_sum_forward_packed");
+        select(encoder, @"raster_sum_forward_batched");
         bind_raster(encoder); bind(encoder, PackedParameters, 26);
         bind(encoder, Image, 11); bind(encoder, FinalT, 12); bind(encoder, FinalIdx, 13);
-        indirect(encoder, 2, 256);
+        indirect(encoder, 2, 64);
+        if (prepared && intersections) return;
         [encoder memoryBarrierWithScope:MTLBarrierScopeBuffers];
         select(encoder, @"resident_empty_image");
         scalar(encoder, &raster, sizeof(raster), 0);
@@ -309,8 +323,9 @@ struct ResidentSession {
     }
 
     void allocate_backward(unsigned slots, bool bf16 = false) {
-        buffer(Partials, std::size_t(slots) * (bf16 ? 28 : 36));
-        buffer(Heads, n * 4); buffer(Next, slots * 4);
+        backward_bf16 = bf16;
+        if (bf16) buffer(Partials, std::size_t(slots) * 28);
+        if (bf16) { buffer(Heads, n * 4); buffer(Next, slots * 4); }
         buffer(GradXY, n * 8); buffer(GradConic, n * 12); buffer(GradColor, n * 12);
         buffer(GradOpacity, n * 4); buffer(GradCov, n * 12); buffer(GradDepth, n * 4);
         buffer(GradShape, n * (kind ? 8 : 12)); buffer(GradRotation, n * 4);
@@ -322,24 +337,31 @@ struct ResidentSession {
         for (auto slot : {GradCov, GradDepth, GradShape, GradRotation, GradMean}) {
             commands.clear(pool.buffers[slot]);
         }
-        commands.clear(pool.buffers[Heads], 0xff);
+        if (backward_bf16) commands.clear(pool.buffers[Heads], 0xff);
     }
 
     void encode_backward(ResidentCommands& commands, bool extra_xy = false, bool bf16 = false) {
         auto encoder = commands.stage(4);
-        select(encoder, bf16 ? @"raster_sum_backward_partials_bf16" : @"raster_sum_backward_packed");
-        bind_raster(encoder);
-        bind(encoder, FinalIdx, 12); bind(encoder, Image, 13);
-        bind(encoder, Partials, 23); bind(encoder, Heads, 24); bind(encoder, Next, 25);
-        bind(encoder, PackedParameters, 26);
-        [encoder dispatchThreadgroups:MTLSizeMake(tiles(), 1, 1)
-            threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
-        encoder = commands.stage(5);
-        select(encoder, bf16 ? @"raster_sum_backward_reduce_bf16" : @"raster_sum_backward_reduce");
-        scalar(encoder, &n, 4, 0); bind(encoder, Partials, 1); bind(encoder, Heads, 2); bind(encoder, Next, 3);
-        bind(encoder, GradXY, 4); bind(encoder, GradConic, 5);
-        bind(encoder, GradColor, 6); bind(encoder, GradOpacity, 7);
-        linear(encoder, n);
+        if (bf16) {
+            select(encoder, @"raster_sum_backward_partials_bf16");
+            bind_raster(encoder); bind(encoder, FinalIdx, 12); bind(encoder, Image, 13);
+            bind(encoder, Partials, 23); bind(encoder, Heads, 24); bind(encoder, Next, 25);
+            [encoder dispatchThreadgroups:MTLSizeMake(tiles(), 1, 1)
+                threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
+            encoder = commands.stage(5);
+            select(encoder, @"raster_sum_backward_reduce_bf16");
+            scalar(encoder, &n, 4, 0); bind(encoder, Partials, 1); bind(encoder, Heads, 2); bind(encoder, Next, 3);
+            bind(encoder, GradXY, 4); bind(encoder, GradConic, 5); bind(encoder, GradColor, 6); bind(encoder, GradOpacity, 7);
+            linear(encoder, n);
+        } else {
+            select(encoder, @"raster_sum_backward_gaussian");
+            scalar(encoder, &raster, sizeof(raster), 0); scalar(encoder, &n, 4, 1);
+            bind(encoder, PackedParameters, 2); bind(encoder, Radii, 3); bind(encoder, Cumulative, 4);
+            bind(encoder, SortedIds, 5); bind(encoder, Bins, 6); bind(encoder, Metadata, 7);
+            bind(encoder, Image, 8); bind(encoder, GradXY, 9); bind(encoder, GradConic, 10);
+            bind(encoder, GradColor, 11); bind(encoder, GradOpacity, 12);
+            linear(encoder, n*32, 128);
+        }
         encoder = commands.stage(6);
         if (extra_xy) {
             select(encoder, @"resident_add_xy");
@@ -379,6 +401,40 @@ struct ResidentSession {
         download(GradMean, outputs[0]); download(GradShape, outputs[1]); download(GradRotation, outputs[2]);
         download(GradColor, outputs[3]); download(GradOpacity, outputs[4]);
     }
+
+    void download_tile_partials(const Buffer& output) {
+        if (backward_bf16) { download(Partials, output); return; }
+        if (output.bytes != std::size_t(intersections)*36) throw std::invalid_argument("Partial size mismatch");
+        // Diagnostic-only materialization; production FP32 backward has no scratch.
+        buffer(Partials, std::size_t(capacity)*36); buffer(TileParameters, std::size_t(capacity)*48);
+        ResidentProfile diagnostic;
+        ResidentCommands commands(context(), diagnostic, false);
+        encode_gather(commands);
+        auto encoder = commands.stage(4);
+        select(encoder, @"raster_sum_backward_packed");
+        bind_raster(encoder); bind(encoder, FinalIdx, 12); bind(encoder, Image, 13);
+        bind(encoder, Partials, 23); bind(encoder, TileParameters, 26);
+        [encoder dispatchThreadgroups:MTLSizeMake(tiles(), 1, 1)
+            threadsPerThreadgroup:MTLSizeMake(128, 1, 1)];
+        commands.finish();
+        download(Partials, output);
+    }
+
+    void redraw(const Buffer& output, unsigned repeats, bool detailed) {
+        if (!ready) throw std::runtime_error("Prepare the renderer before drawing");
+        profile = ResidentProfile{};
+        if (repeats) {
+            ResidentCommands commands(context(), profile, detailed);
+            auto start = Clock::now();
+            for (unsigned i = 0; i < repeats; ++i) encode_render(commands, true);
+            profile.summary.encoding_seconds += seconds_since(start);
+            resources();
+            start = Clock::now();
+            commands.finish();
+            profile.summary.submit_wait_seconds += seconds_since(start);
+        }
+        if (output.bytes) download(Image, output);
+    }
 };
 
 thread_local std::unique_ptr<ResidentSession> cached_resident;
@@ -397,13 +453,13 @@ const char* resident_api(Function function) {
 }
 
 extern "C" const char* gi_resident_create(
-    const char* source, unsigned n, unsigned width, unsigned height, unsigned kind, void** result
+    const char* source, unsigned n, unsigned width, unsigned height, unsigned kind, unsigned options, void** result
 ) {
     return resident_api([&] {
         std::unique_ptr<ResidentSession> session = std::move(cached_resident);
         if (!session) session = std::make_unique<ResidentSession>();
         session->source = source;
-        session->n = n; session->kind = kind;
+        session->n = n; session->kind = kind; session->metal_options = options;
         session->raster = {width, height, 16, 16, (width + 15) / 16, 3, 1, 0, 0};
         session->capacity = std::max(1024u, n * 4);
         if (session->pool.buffers.size() > RawKeys && session->pool.buffers[RawKeys]) {
@@ -449,7 +505,7 @@ extern "C" const char* gi_resident_render_sorted(
     return resident_api([&] {
         auto& session = *static_cast<ResidentSession*>(handle);
         std::lock_guard<std::mutex> guard(session.lock);
-        session.render_sorted(*ids, outputs, detailed != 0);
+        session.render_sorted(ids[0], outputs, detailed != 0);
     });
 }
 
@@ -460,6 +516,14 @@ extern "C" const char* gi_resident_backward(
         auto& session = *static_cast<ResidentSession*>(handle);
         std::lock_guard<std::mutex> guard(session.lock);
         session.backward(inputs, outputs, detailed != 0);
+    });
+}
+
+extern "C" const char* gi_resident_redraw(void* handle, const Buffer* output, unsigned repeats, int detailed) {
+    return resident_api([&] {
+        auto& session = *static_cast<ResidentSession*>(handle);
+        std::lock_guard<std::mutex> guard(session.lock);
+        session.redraw(output[0], repeats, detailed != 0);
     });
 }
 

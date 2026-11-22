@@ -1,0 +1,94 @@
+"""Prepared GPU rendering for a frozen unquantized 2D image representation."""
+
+import ctypes as c
+from time import perf_counter
+
+import torch
+
+from . import backend
+from .resident import _State, _buffers, _check, _supported
+
+
+class MetalRenderer:
+    """Keep projected parameters and tile lists on GPU between frames.
+
+    The model is copied at construction; reconstruct this renderer after changing
+    its weights. render(readback=False) leaves pixels on GPU; readback() retrieves
+    the latest frame. benchmark() measures cached raster throughput, excluding
+    preprocessing, CPU image copying and presentation.
+    """
+
+    @torch.no_grad()
+    def __init__(self, model):
+        if backend._BACKEND.get() != "metal" or not _supported():
+            raise ValueError("MetalRenderer requires the supported Metal backend")
+        if getattr(model, "quantize", True) or not (hasattr(model, "_cholesky") or hasattr(model, "_scaling")):
+            raise ValueError("MetalRenderer requires an unquantized 2D model")
+        self.height, self.width = model.H, model.W
+        kind = int(hasattr(model, "_scaling"))
+        shape = model.get_scaling if kind else model.get_cholesky_elements
+        rotation = model.get_rotation if kind else torch.empty(0, dtype=torch.float32)
+        inputs = tuple(t.detach().contiguous() for t in (
+            model.get_xyz, shape, rotation, model.get_features, model._opacity, model.background,
+        ))
+        if any(t.device.type != "cpu" or t.dtype != torch.float32 for t in inputs):
+            raise ValueError("CPU float32 model parameters are required")
+        self._state = _State(model.init_num_points, self.width, self.height, kind)
+        outputs = (torch.empty((self.height, self.width, 3), dtype=torch.float32),
+                   torch.empty((model.init_num_points, 2), dtype=torch.float32),
+                   torch.empty(model.init_num_points, dtype=torch.int32))
+        state, status = self._state, c.c_int()
+        _check(state.library.gi_resident_forward(state.handle, _buffers(inputs), _buffers(outputs), 0, c.byref(status)))
+        if status.value:
+            _, count = state.profile()
+            keys, ids = torch.empty(count, dtype=torch.int64), torch.empty(count, dtype=torch.int32)
+            _check(state.library.gi_resident_intersections(state.handle, _buffers((keys, ids))))
+            _, order = torch.sort(keys)
+            sorted_ids = ids[order].contiguous()
+            _check(state.library.gi_resident_render_sorted(
+                state.handle, _buffers((sorted_ids,)), _buffers(outputs), 0,
+            ))
+        self._closed = False
+
+    def _draw(self, repeats, readback, detailed):
+        if self._closed:
+            raise RuntimeError("MetalRenderer is closed")
+        output = torch.empty((self.height, self.width, 3), dtype=torch.float32) if readback else None
+        _check(self._state.library.gi_resident_redraw(self._state.handle, _buffers((output,)), repeats, detailed))
+        if output is not None:
+            return output.clamp(0, 1).permute(2, 0, 1).unsqueeze(0).contiguous()
+
+    def render(self, readback=True):
+        started = perf_counter()
+        detailed = int(backend._PROFILE_SINK.get() is not None)
+        output = self._draw(1, readback, detailed)
+        if detailed:
+            profile, _ = self._state.profile()
+            self._state.record("resident_render", started, profile)
+        return output
+
+    def readback(self):
+        return self._draw(0, True, False)
+
+    def benchmark(self, repeats=100):
+        if repeats < 1:
+            raise ValueError("repeats must be positive")
+        started = perf_counter()
+        self._draw(repeats, False, False)
+        elapsed = perf_counter()-started
+        profile, _ = self._state.profile()
+        gpu = profile.summary.gpu_seconds/repeats
+        return dict(prepared_gpu_seconds=gpu, prepared_gpu_fps=1/gpu,
+                    prepared_batch_seconds_per_frame=elapsed/repeats,
+                    prepared_benchmark_frames=repeats)
+
+    def close(self):
+        if not self._closed:
+            self._state.close()
+            self._closed = True
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, kind, value, traceback):
+        self.close()

@@ -2,7 +2,7 @@
 
 import argparse
 from collections import defaultdict
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from copy import deepcopy
 import ctypes
 import importlib
@@ -19,7 +19,8 @@ from time import perf_counter
 from unittest.mock import patch
 
 # Support running this script directly from the repository checkout.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+SOURCE_ROOT = Path(os.environ.get("GI_BENCH_SOURCE_ROOT", Path(__file__).resolve().parents[1])).resolve()
+sys.path.insert(0, str(SOURCE_ROOT))
 
 import torch
 
@@ -238,6 +239,10 @@ def tensor_bytes(values):
 
 
 def run(args):
+    if args.preheat < 0:
+        raise ValueError("preheat must be nonnegative")
+    if args.backend != "metal" and (args.metal_math != "precise" or args.metal_sort != "stable"):
+        raise ValueError("Metal math/sort options require the Metal backend")
     torch.set_num_threads(args.threads)
     torch.set_num_interop_threads(1)
     torch.manual_seed(args.seed)
@@ -260,12 +265,16 @@ def run(args):
         config = {
             "model": args.model, "points": args.points, "quantized": False, "sh_degree": 3,
         }
+    if config["model"] == "3dgs" and (args.metal_math != "precise" or args.metal_sort != "stable"):
+        raise ValueError("Metal math/sort options currently apply to 2D models only")
     model_start = perf_counter()
     model = _model(config, size)
     if state is not None:
         model.load_state_dict(state)
     model_init_seconds = perf_counter() - model_start
     initial_state = deepcopy(model.state_dict())
+    initial_optimizer = deepcopy(model.optimizer.state_dict())
+    initial_scheduler = deepcopy(model.scheduler.state_dict())
     state_hash = hashlib.sha256()
     for name, tensor in sorted(initial_state.items()):
         state_hash.update(name.encode())
@@ -290,20 +299,26 @@ def run(args):
 
     action = train if args.phase == "train" else render
     model.train(args.phase == "train")
-    with backend.use_backend(args.backend):
+    options = getattr(backend, "use_metal_options", None)
+    if options is None and (args.metal_math != "precise" or args.metal_sort != "stable"):
+        raise ValueError("The selected source root does not support Metal options")
+    math_context = options(args.metal_math, args.metal_sort) if options else nullcontext()
+    with backend.use_backend(args.backend), math_context:
         # First-use latency includes dynamic library / shader compilation as applicable.
         start = perf_counter()
         trainer = create_trainer()
         action()
         first_use = perf_counter() - start
+        for _ in range(args.preheat):
+            action()
         if trainer is not None:
             trainer.close(sync=False)
         model.load_state_dict(initial_state)
         del initial_state
-        model.optimizer.state.clear()
-        for group in model.optimizer.param_groups:
-            group.pop("step", None)
-        model.scheduler.last_epoch = 0
+        model.optimizer.load_state_dict(initial_optimizer)
+        model.scheduler.load_state_dict(initial_scheduler)
+        model.optimizer.zero_grad(set_to_none=True)
+        del initial_optimizer, initial_scheduler
         trainer = create_trainer()
         for _ in range(args.warmup):
             action()
@@ -358,11 +373,13 @@ def run(args):
             trainer.close(sync=False)
 
     result = {
+        "source_root": str(SOURCE_ROOT), "preheat": args.preheat,
         "initial_state_sha256": initial_state_sha256,
         "image": str(args.image), "size": size, "model": config["model"],
         "points": config["points"], "backend": args.backend, "phase": args.phase,
         "checkpoint": str(args.checkpoint) if args.checkpoint else None,
         "training_engine": args.training_engine, "precision": args.precision,
+        "metal_math": args.metal_math, "metal_sort": args.metal_sort,
         "threads": torch.get_num_threads(), "interop_threads": torch.get_num_interop_threads(),
         "warmup": args.warmup, "repeats": args.repeats,
         "operator_repeats": args.operator_repeats, "seed": args.seed,
@@ -393,11 +410,14 @@ def parser():
     result.add_argument("--points", type=int, default=30000)
     result.add_argument("--threads", type=int, default=2)
     result.add_argument("--warmup", type=int, default=5)
+    result.add_argument("--preheat", type=int, default=0, help="GPU warmup iterations, discarded before resetting all model/optimizer state")
     result.add_argument("--repeats", type=int, default=20)
     result.add_argument("--operator-repeats", type=int, default=3)
     result.add_argument("--seed", type=int, default=1)
     result.add_argument("--training-engine", choices=("autograd", "gpu"), default="autograd")
     result.add_argument("--precision", choices=("fp32", "bf16"), default="fp32")
+    result.add_argument("--metal-math", choices=("precise", "raster-fast", "fast"), default="precise")
+    result.add_argument("--metal-sort", choices=("stable", "unordered"), default="stable")
     return result
 
 

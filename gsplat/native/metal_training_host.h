@@ -115,12 +115,12 @@ struct TrainingSession : ResidentSession {
 }
 
 extern "C" const char* gi_training_create(
-    const char* source, unsigned n, unsigned width, unsigned height, unsigned kind,
+    const char* source, unsigned n, unsigned width, unsigned height, unsigned kind, unsigned options,
     const Buffer* inputs, void** result
 ) {
     return resident_api([&] {
         auto session = std::make_unique<TrainingSession>();
-        session->source = source; session->n = n; session->kind = kind;
+        session->source = source; session->n = n; session->kind = kind; session->metal_options = options;
         session->raster = {width, height, 16, 16, (width+15)/16, 3, 1, 0, 0};
         session->capacity = std::max(1024u, n*4);
         session->initialize(inputs);
@@ -164,7 +164,10 @@ extern "C" const char* gi_training_geometry(void* handle, const Buffer* outputs)
         std::lock_guard<std::mutex> guard(session.lock);
         unsigned index = 0;
         for (auto slot : {Means, Shape, Rotation, XY, Radii, Conic, Image, FinalIdx, SortedIds, Bins, Partials}) {
-            if (outputs[index].bytes) session.download(slot, outputs[index]);
+            if (outputs[index].bytes) {
+                if (slot == Partials) session.download_tile_partials(outputs[index]);
+                else session.download(slot, outputs[index]);
+            }
             ++index;
         }
     });

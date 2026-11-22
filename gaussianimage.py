@@ -16,7 +16,8 @@ import torch.nn.functional as F
 from pytorch_msssim import ms_ssim
 from tqdm import trange
 
-from gsplat.backend import use_backend
+from gsplat.backend import use_backend, use_metal_options
+from gsplat import backend as native_backend
 from utils import psnr_from_mse
 
 
@@ -40,6 +41,10 @@ def _parser():
     render = commands.add_parser("render", help="Reconstruct a PNG directly from a checkpoint")
     for command in (train, quantize, evaluate, render):
         command.add_argument("--backend", choices=("cpu", "metal"), default="cpu")
+        command.add_argument("--metal-math", choices=("precise", "raster-fast", "fast"), default="precise",
+                             help="FP32 Metal math: precise, fast raster kernels, or all kernels fast")
+        command.add_argument("--metal-sort", choices=("stable", "unordered"), default="stable",
+                             help="Stable tile order or experimental unsorted accumulation (dense fallback retained)")
         if command is not render:
             command.add_argument("input", type=Path, help="Image file or directory of images")
             command.add_argument("-o", "--output", type=Path, required=True, help="Output directory")
@@ -130,6 +135,8 @@ def _model(config, size, lr=1e-3):
         device=torch.device("cpu"), opt_type="adan", lr=lr,
     )
     if kind == "3dgs":
+        if native_backend._METAL_OPTIONS.get():
+            raise ValueError("Experimental Metal math/sorting modes currently support 2D models only")
         from gaussiansplatting_3d import Gaussian3D
 
         if kwargs["num_points"] < 4:
@@ -185,6 +192,10 @@ def _reconstruct(model, quantized, repeats=None):
             render()
         elapsed = (time.perf_counter() - start) / repeats
         rates.update(rendering_seconds=elapsed, rendering_fps=1 / elapsed)
+        if not quantized and native_backend._BACKEND.get() == "metal" and (hasattr(model, "_cholesky") or hasattr(model, "_scaling")):
+            from gsplat.rendering import MetalRenderer
+            with MetalRenderer(model) as renderer:
+                rates.update(renderer.benchmark(repeats))
     return output, rates
 
 
@@ -219,7 +230,8 @@ def _fit(args, image_path, target, output, config, state):
         manager = MetalTrainer(model, target, precision)
     else:
         manager = nullcontext(None)
-    config.update(training_engine="gpu" if use_gpu else "autograd", training_precision=precision)
+    config.update(training_engine="gpu" if use_gpu else "autograd", training_precision=precision,
+                  metal_math=args.metal_math, metal_sort=args.metal_sort)
     best_psnr = float("-inf")
     best_state = None
     history = []
@@ -242,6 +254,10 @@ def _fit(args, image_path, target, output, config, state):
     image, rates = _reconstruct(model, quantized)
     summary = {**_metrics(image, target), **rates, "training_seconds": elapsed,
                "training_engine": config["training_engine"], "precision": precision}
+    if not quantized and config["model"] != "3dgs" and native_backend._METAL_OPTIONS.get():
+        with use_metal_options():
+            reference_image, _ = _reconstruct(model, False)
+            summary["precise_reference"] = _metrics(reference_image, target)
     _save_image(output / "reconstruction.png", image)
     _write_json(output / "training.json", history)
     if best_state is not None:
@@ -308,7 +324,8 @@ def _run_images(args):
             if args.command == "train" and config["quantized"]:
                 raise ValueError("Training warm starts require an unquantized checkpoint")
             results = _fit(args, path, target, output, config, state)
-        results.update(model=config["model"], backend=args.backend, width=size[0], height=size[1])
+        results.update(model=config["model"], backend=args.backend, width=size[0], height=size[1],
+                       metal_math=args.metal_math, metal_sort=args.metal_sort)
         _write_json(output / "metrics.json", results)
         summary[path.name] = results
         print(f"{path.name}  PSNR {results['psnr']}  {output}")
@@ -321,7 +338,9 @@ def main(argv=None):
     parser = _parser()
     args = parser.parse_args(argv)
     try:
-        with use_backend(args.backend):
+        if args.backend != "metal" and (args.metal_math != "precise" or args.metal_sort != "stable"):
+            raise ValueError("Metal math/sorting options require --backend metal")
+        with use_backend(args.backend), use_metal_options(args.metal_math, args.metal_sort):
             if args.command == "render":
                 _render_command(args)
             else:

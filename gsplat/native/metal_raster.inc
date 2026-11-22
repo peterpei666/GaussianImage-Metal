@@ -15,6 +15,9 @@ struct SplatParameters {
     float4 spatial;       // center.xy, conic.xy
     float4 appearance;    // conic.z, color.rgb
     float opacity;
+    uint gaussian;
+    uint partial;
+    uint reserved;
 };
 static_assert(sizeof(SplatParameters) == 48, "Packed parameter record layout");
 
@@ -128,7 +131,7 @@ inline SplatGradient load_splat_gradient(device const SplatGradientBF16& input) 
 }
 
 // Each SIMD group integrates one tile/Gaussian pair. Arithmetic stays FP32.
-template <typename Partial, bool Packed = false>
+template <typename Partial, bool Packed = false, uint Workers = 8>
 inline void raster_sum_backward_partials_impl(
     constant RasterParams& p,
     device const int* ids,
@@ -150,26 +153,27 @@ inline void raster_sum_backward_partials_impl(
 ) {
     const uint base_x = (tile % p.tiles_x) * 16;
     const uint base_y = (tile / p.tiles_x) * 16;
-    const uint x = base_x + tid % 16;
-    const uint y = base_y + tid / 16;
-    const bool inside = x < p.width && y < p.height;
-    const float3 pixel_gradient = inside ? float3(grad_image[y*p.width+x]) : float3(0.f);
-    incoming[tid] = packed_float3(pixel_gradient);
     // An exactly zero incoming RGB gradient contributes zero to all nine
     // outputs. Fold its mask into the already-tested final-index lookup.
-    last[tid] = inside && any(pixel_gradient != 0.f) ? final_idx[y*p.width+x] : -1;
+    for (uint pixel = tid; pixel < 256; pixel += Workers*32) {
+        const uint x = base_x+pixel%16, y = base_y+pixel/16;
+        const bool inside = x < p.width && y < p.height;
+        const float3 gradient = inside ? float3(grad_image[y*p.width+x]) : float3(0.f);
+        incoming[pixel] = packed_float3(gradient);
+        last[pixel] = inside && any(gradient != 0.f) ? final_idx[y*p.width+x] : -1;
+    }
     threadgroup_barrier(mem_flags::mem_threadgroup);
 
     const int2 range = bins[tile];
-    for (int index = range.x + int(simd); index < range.y; index += 8) {
-        const int g = ids[index];
+    for (int index = range.x + int(simd); index < range.y; index += Workers) {
+        const int g = Packed ? int(parameters[index].gaussian) : ids[index];
         float2 center;
         float3 conic, color;
         float opacity;
         if (Packed) {
-            const float4 a = parameters[g].spatial, b = parameters[g].appearance;
+            const float4 a = parameters[index].spatial, b = parameters[index].appearance;
             center = a.xy; conic = float3(a.zw, b.x);
-            color = b.yzw; opacity = parameters[g].opacity;
+            color = b.yzw; opacity = parameters[index].opacity;
         } else {
             center = centers[g]; conic = conics[g];
             color = colors[g]; opacity = opacities[g];
@@ -216,10 +220,11 @@ inline void raster_sum_backward_partials_impl(
         color_gradient = float3(simd_sum(color_gradient.x), simd_sum(color_gradient.y), simd_sum(color_gradient.z));
         opacity_gradient = simd_sum(opacity_gradient);
         if (lane == 0) {
-            store_splat_gradient(partials[index], xy_gradient, conic_gradient,
+            const uint output = Packed ? parameters[index].partial : uint(index);
+            store_splat_gradient(partials[output], xy_gradient, conic_gradient,
                                  color_gradient, opacity_gradient);
             // Only integer list construction is atomic, once per intersection.
-            next[index] = atomic_exchange_explicit(heads + g, index, memory_order_relaxed);
+            if (!Packed) next[index] = atomic_exchange_explicit(heads + g, index, memory_order_relaxed);
         }
     }
 }

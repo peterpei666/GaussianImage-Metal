@@ -19,6 +19,23 @@ import torch
 _NATIVE = Path(__file__).with_name("native")
 _BACKEND = ContextVar("gsplat_backend", default="cpu")
 _PROFILE_SINK = ContextVar("gsplat_profile_sink", default=None)
+_METAL_OPTIONS = ContextVar("gsplat_metal_options", default=0)
+
+
+@contextmanager
+def use_metal_options(math_mode="precise", sorting="stable"):
+    """Capture experimental FP32 math/sorting choices in each new GPU session."""
+    math_modes = {"precise": 0, "raster-fast": 2, "fast": 4}
+    sort_modes = {"stable": 0, "unordered": 1}
+    if math_mode not in math_modes or sorting not in sort_modes:
+        raise ValueError("Unknown Metal math or sorting mode")
+    token = _METAL_OPTIONS.set(math_modes[math_mode] | sort_modes[sorting])
+    try:
+        yield
+    finally:
+        _METAL_OPTIONS.reset(token)
+
+
 _INT32_BUFFERS = {
     "bin_and_sort": (3, 4, 9, 11, 12, 13),
     "project_gaussians_forward": (14, 16),

@@ -4,12 +4,65 @@ import unittest
 import torch
 
 from gaussianimage import _model
-from gsplat.backend import profile_kernels, use_backend
+from gsplat.backend import profile_kernels, use_backend, use_metal_options
 from gsplat.training import MetalTrainer
 
 
 @unittest.skipUnless(os.environ.get("GI_TEST_METAL") == "1", "requires Metal")
 class MetalTraining(unittest.TestCase):
+    def test_math_sort_session_capture_and_dense_selection(self):
+        torch.manual_seed(91)
+        target = torch.rand((1, 3, 19, 19))
+        for math_mode in ("precise", "raster-fast", "fast"):
+            for sorting in ("stable", "unordered"):
+                with self.subTest(math=math_mode, sort=sorting), use_backend("metal"):
+                    model = _model({"model": "cholesky", "points": 257, "quantized": False}, (19, 19))
+                    with torch.no_grad():
+                        model._xyz.zero_()
+                        model._cholesky.zero_()
+                        model._features_dc.mul_(0.01)
+                    with use_metal_options(math_mode, sorting):
+                        trainer = MetalTrainer(model, target)
+                    # Options belong to the created session, even after context exit.
+                    with trainer:
+                        loss, _ = trainer.step()
+                        geometry = trainer.geometry()
+                        self.assertTrue(torch.isfinite(loss))
+                        selected = torch.sort(torch.zeros(257, dtype=torch.int64)).indices[:256].int()
+                        for start, end in geometry["bins"].tolist():
+                            if end > start:
+                                torch.testing.assert_close(geometry["ids"][start:start+256], selected, atol=0, rtol=0)
+
+    def test_prepared_renderer_snapshot_and_gpu_only_draw(self):
+        from gsplat.rendering import MetalRenderer
+
+        torch.manual_seed(82)
+        for case in ("ordinary", "dense", "empty", "rs"):
+            with self.subTest(case=case), use_backend("metal"):
+                model = _model({"model": "rs" if case == "rs" else "cholesky", "points": 257, "quantized": False}, (35, 19))
+                with torch.no_grad():
+                    model._features_dc.mul_(0.01)
+                    if case == "dense":
+                        model._xyz.zero_()
+                    if case == "empty":
+                        model._cholesky.copy_(-model.cholesky_bound.expand_as(model._cholesky))
+                    expected = model()["render"]
+                with MetalRenderer(model) as renderer:
+                    with torch.no_grad():
+                        model._features_dc.zero_()
+                    torch.testing.assert_close(renderer.render(), expected, atol=0, rtol=0)
+                    events = []
+                    with profile_kernels(events.append):
+                        self.assertIsNone(renderer.render(readback=False))
+                    event = next(e for e in events if e["name"] == "resident_render")
+                    self.assertEqual(event["copy_in_bytes"], 0)
+                    self.assertEqual(event["copy_out_bytes"], 0)
+                    self.assertEqual(event["synchronizations"], 1)
+                    torch.testing.assert_close(renderer.readback(), expected, atol=0, rtol=0)
+                    self.assertGreater(renderer.benchmark(4)["prepared_gpu_fps"], 0)
+                with self.assertRaisesRegex(RuntimeError, "closed"):
+                    renderer.render()
+
     def test_simd_tile_sort_sizes(self):
         target = torch.rand((1, 3, 19, 19))
         for n in (1, 2, 31, 32, 33, 63, 64, 65, 127, 128, 129, 255, 256, 257):

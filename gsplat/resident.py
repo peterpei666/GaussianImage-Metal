@@ -14,7 +14,7 @@ _STAGE_NAMES = (
     "raster_backward_partials", "raster_backward_reduce", "project_backward", "unused",
     "parameter_transform", "mse_gradient", "mse_reduce", "parameter_backward", "adan_update",
     "parameter_pack", "bin2d_count", "bin2d_prefix", "bin2d_scatter", "bin2d_simd_sort",
-    "unused18", "unused19", "unused20", "unused21", "unused22", "unused23",
+    "tile_parameter_gather", "unused19", "unused20", "unused21", "unused22", "unused23",
 )
 
 
@@ -32,11 +32,12 @@ def _library():
     pointer = c.POINTER(backend._Buffer)
     signatures = {
         "gi_resident_supported": [c.c_char_p, c.POINTER(c.c_int)],
-        "gi_resident_create": [c.c_char_p, c.c_uint, c.c_uint, c.c_uint, c.c_uint, c.POINTER(c.c_void_p)],
+        "gi_resident_create": [c.c_char_p, c.c_uint, c.c_uint, c.c_uint, c.c_uint, c.c_uint, c.POINTER(c.c_void_p)],
         "gi_resident_forward": [c.c_void_p, pointer, pointer, c.c_int, c.POINTER(c.c_int)],
         "gi_resident_intersections": [c.c_void_p, pointer],
         "gi_resident_render_sorted": [c.c_void_p, pointer, pointer, c.c_int],
         "gi_resident_backward": [c.c_void_p, pointer, pointer, c.c_int],
+        "gi_resident_redraw": [c.c_void_p, pointer, c.c_uint, c.c_int],
     }
     for name, types in signatures.items():
         getattr(lib, name).argtypes = types
@@ -72,12 +73,16 @@ class _State:
         self.handle = c.c_void_p()
         self.library = _library()
         _check(self.library.gi_resident_create(
-            backend._metal_source(), count, width, height, kind, c.byref(self.handle),
+            backend._metal_source(), count, width, height, kind, backend._METAL_OPTIONS.get(), c.byref(self.handle),
         ))
 
     def __del__(self):
+        self.close()
+
+    def close(self):
         if self.handle:
             self.library.gi_resident_release(self.handle)
+            self.handle = None
 
     def profile(self):
         profile, count = _Profile(), c.c_uint()
@@ -104,6 +109,8 @@ class _State:
             sink({"name": "resident_stage.bin_and_sort", "backend": "metal", "invocations": 1,
                   "gpu_seconds": sorting, "stage_only": True, "aggregate": True})
         for stage, seconds in zip(_STAGE_NAMES, profile.stages):
+            if stage == "raster_backward_partials" and profile.stages[5] == 0:
+                stage = "raster_backward_direct"
             if seconds:
                 sink({
                     "name": "resident_stage." + stage, "backend": "metal", "invocations": 1,

@@ -40,36 +40,41 @@ struct BufferPool {
 struct MetalContext {
     id<MTLDevice> device = MTLCreateSystemDefaultDevice();
     id<MTLCommandQueue> queue = [device newCommandQueue];
-    id<MTLLibrary> library;
+    id<MTLLibrary> libraries[2] = {nil, nil};
     NSMutableDictionary<NSString*, id<MTLComputePipelineState>>* pipelines =
         [NSMutableDictionary new];
     std::mutex lock;
 
-    id<MTLComputePipelineState> pipeline(const char* source, NSString* name) {
+    id<MTLComputePipelineState> pipeline(const char* source, NSString* name, bool fast = false) {
         std::lock_guard<std::mutex> guard(lock);
         if (!queue) throw std::runtime_error("No Metal compute device is available");
         NSError* error = nil;
+        auto& library = libraries[fast ? 1 : 0];
         if (!library) {
             MTLCompileOptions* options = [MTLCompileOptions new];
             if (@available(macOS 15.0, *)) {
-                options.mathMode = MTLMathModeSafe;
-                options.mathFloatingPointFunctions = MTLMathFloatingPointFunctionsPrecise;
+                options.mathMode = fast ? MTLMathModeFast : MTLMathModeSafe;
+                options.mathFloatingPointFunctions = fast ? MTLMathFloatingPointFunctionsFast : MTLMathFloatingPointFunctionsPrecise;
             } else {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-                options.fastMathEnabled = NO;
+                options.fastMathEnabled = fast;
 #pragma clang diagnostic pop
             }
-            library = [device newLibraryWithSource:@(source) options:options error:&error];
+            NSString* text = @(source);
+            if (fast) text = [text stringByReplacingOccurrencesOfString:@"#pragma clang fp contract(off)"
+                withString:@"#pragma clang fp contract(on)"];
+            library = [device newLibraryWithSource:text options:options error:&error];
             if (!library) throw std::runtime_error(error.localizedDescription.UTF8String);
         }
-        id<MTLComputePipelineState> result = pipelines[name];
+        NSString* key = [NSString stringWithFormat:@"%u:%@", unsigned(fast), name];
+        id<MTLComputePipelineState> result = pipelines[key];
         if (!result) {
             id<MTLFunction> function = [library newFunctionWithName:name];
             if (!function) throw std::runtime_error("Metal kernel is missing");
             result = [device newComputePipelineStateWithFunction:function error:&error];
             if (!result) throw std::runtime_error(error.localizedDescription.UTF8String);
-            pipelines[name] = result;
+            pipelines[key] = result;
         }
         return result;
     }

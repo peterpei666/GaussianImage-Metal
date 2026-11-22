@@ -145,43 +145,28 @@ kernel void pack_splat_parameters(
     output[g].spatial = float4(centers[g], conic.xy);
     output[g].appearance = float4(conic.z, float3(colors[g]));
     output[g].opacity = opacities[g];
+    output[g].gaussian = g; output[g].partial = 0;
+    // Gershgorin lower bound of the actual FP32 conic. The conditioning guard
+    // and sigma margin (8 vs 6) make this a conservative zero-contribution box.
+    const float off = abs(conic.y);
+    const float lower = min(conic.x-off, conic.z-off);
+    const float upper = max(conic.x, conic.z)+off;
+    float bound = INFINITY;
+    if (opacities[g] >= 0.f && opacities[g] <= 1.f && isfinite(upper) && lower > upper*0.001f)
+        bound = ceil(sqrt(16.f/lower))+1.f;
+    output[g].reserved = as_type<uint>(bound);
 }
 
-kernel void raster_sum_forward_packed(
-    constant RasterParams& p [[buffer(0)]], device const int* ids [[buffer(1)]],
-    device const int2* bins [[buffer(2)]], device packed_float3* image [[buffer(11)]],
-    device float* final_t [[buffer(12)]], device int* final_idx [[buffer(13)]],
-    device const SplatParameters* parameters [[buffer(26)]],
-    uint tile [[threadgroup_position_in_grid]], uint lane [[thread_index_in_threadgroup]]
+kernel void gather_tile_parameters(
+    device const uint* metadata [[buffer(0)]], device const int* ids [[buffer(1)]],
+    device const SplatParameters* parameters [[buffer(2)]],
+    device SplatParameters* tiles [[buffer(3)]], uint i [[thread_position_in_grid]]
 ) {
-    threadgroup float2 centers[256];
-    threadgroup packed_float3 conics[256], colors[256];
-    threadgroup float opacities[256];
-    const int2 range = bins[tile];
-    const uint count = uint(min(256, range.y-range.x));
-    if (lane < count) {
-        const int g = ids[range.x+lane];
-        const float4 a = parameters[g].spatial, b = parameters[g].appearance;
-        centers[lane] = a.xy; conics[lane] = packed_float3(a.zw, b.x);
-        colors[lane] = packed_float3(b.yzw); opacities[lane] = parameters[g].opacity;
-    }
-    threadgroup_barrier(mem_flags::mem_threadgroup);
-    const uint x = (tile%p.tiles_x)*16+lane%16, y = (tile/p.tiles_x)*16+lane/16;
-    if (x >= p.width || y >= p.height) return;
-    float3 value = float3(0.f);
-    int last = 0;
-    for (uint i = 0; i < count; ++i) {
-        const float2 delta = centers[i]-float2(x, y);
-        const float sigma = spatial_sigma(conics[i], delta);
-        if (sigma < 0.f || (opacities[i] >= 0.f && opacities[i] <= 1.f && sigma > 6.f)) continue;
-        const float alpha = min(1.f, opacities[i]*exp(-sigma));
-        if (sigma < 0.f || alpha < 1.f/255.f) continue;
-        const float3 color = colors[i];
-        value.x += color.x*alpha; value.y += color.y*alpha; value.z += color.z*alpha;
-        last = range.x+i;
-    }
-    const uint pixel = y*p.width+x;
-    image[pixel] = packed_float3(value); final_t[pixel] = 1.f; final_idx[pixel] = last;
+    if (metadata[1] || i >= metadata[0]) return;
+    SplatParameters value = parameters[ids[i]];
+    value.gaussian = ids[i];
+    value.partial = i;
+    tiles[i] = value;
 }
 
 kernel void raster_sum_backward_packed(
@@ -190,13 +175,178 @@ kernel void raster_sum_backward_packed(
     device const packed_float3* conics [[buffer(4)]], device const packed_float3* colors [[buffer(5)]],
     device const float* opacities [[buffer(6)]], device const int* final_idx [[buffer(12)]],
     device const packed_float3* grad_image [[buffer(13)]], device SplatGradient* partials [[buffer(23)]],
-    device atomic_int* heads [[buffer(24)]], device int* next [[buffer(25)]],
     device const SplatParameters* parameters [[buffer(26)]],
     uint tile [[threadgroup_position_in_grid]], uint tid [[thread_index_in_threadgroup]],
     uint lane [[thread_index_in_simdgroup]], uint simd [[simdgroup_index_in_threadgroup]]
 ) {
     threadgroup packed_float3 incoming[256];
     threadgroup int last[256];
-    raster_sum_backward_partials_impl<SplatGradient, true>(p, ids, bins, centers, conics, colors,
-        opacities, final_idx, grad_image, partials, heads, next, tile, tid, lane, simd, incoming, last, parameters);
+    raster_sum_backward_partials_impl<SplatGradient, true, 4>(p, ids, bins, centers, conics, colors,
+        opacities, final_idx, grad_image, partials, nullptr, nullptr, tile, tid, lane, simd, incoming, last, parameters);
+}
+
+[[max_total_threads_per_threadgroup(64)]]
+kernel void raster_sum_forward_batched(
+    constant RasterParams& p [[buffer(0)]], device const int* ids [[buffer(1)]], device const int2* bins [[buffer(2)]],
+    device packed_float3* image [[buffer(11)]], device float* final_t [[buffer(12)]],
+    device int* final_idx [[buffer(13)]], device const SplatParameters* parameters [[buffer(26)]],
+    uint tile [[threadgroup_position_in_grid]], uint tid [[thread_index_in_threadgroup]]
+) {
+    threadgroup float4 geometry[64], appearance[64];
+    threadgroup float opacity[64], bound[64];
+    const uint x = (tile%p.tiles_x)*16+(tid&15), y0 = (tile/p.tiles_x)*16+tid/16;
+    float3 values[4] = {float3(0.f), float3(0.f), float3(0.f), float3(0.f)};
+    int last[4] = {0, 0, 0, 0};
+    const int2 range = bins[tile];
+    const uint count = uint(min(256, range.y-range.x));
+    for (uint batch = 0; batch < count; batch += 64) {
+        const uint size = min(64u, count-batch);
+        if (tid < size) {
+            const SplatParameters value = parameters[ids[range.x+batch+tid]];
+            geometry[tid] = value.spatial; appearance[tid] = value.appearance; opacity[tid] = value.opacity;
+            bound[tid] = as_type<float>(value.reserved);
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        for (uint j = 0; j < size; ++j) {
+            const float4 a = geometry[j], b = appearance[j];
+            const float op = opacity[j], dx = a.x-float(x);
+            const float support = bound[j];
+            const float cx_dx = a.z*dx, cy_dx = a.w*dx;
+            const bool bounded = op >= 0.f && op <= 1.f;
+#pragma unroll
+            for (uint k = 0; k < 4; ++k) {
+                if (x >= p.width || y0+4*k >= p.height) continue;
+                const float dy = a.y-float(y0+4*k);
+                if (abs(dx) > support || abs(dy) > support) continue;
+                const float sigma = 0.5f*(cx_dx*dx+b.x*dy*dy)+cy_dx*dy;
+                if (sigma < 0.f || (bounded && sigma > 6.f)) continue;
+                const float alpha = min(1.f, op*exp(-sigma));
+                if (alpha < 1.f/255.f) continue;
+                values[k].x += b.y*alpha; values[k].y += b.z*alpha; values[k].z += b.w*alpha;
+                last[k] = range.x+batch+j;
+            }
+        }
+        if (batch+64 < count) threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+#pragma unroll
+    for (uint k = 0; k < 4; ++k) {
+        const uint y = y0+4*k;
+        if (x < p.width && y < p.height) {
+            const uint pixel = y*p.width+x;
+            image[pixel] = packed_float3(values[k]); final_t[pixel] = 1.f; final_idx[pixel] = last[k];
+        }
+    }
+}
+
+inline void gaussian_pixel_gradient(
+    float dx, float dy, float cx_dx, float cy_dx, float3 conic, float3 color,
+    float opacity, float support, bool bounded, device const packed_float3* image,
+    uint pixel, thread float2& xy, thread float3& dc, thread float3& rgb, thread float& dop
+) {
+    if (abs(dx) > support || abs(dy) > support) return;
+    const float sigma = 0.5f*(cx_dx*dx+conic.z*dy*dy)+cy_dx*dy;
+    if (sigma < 0.f || (bounded && sigma > 6.f)) return;
+    const float vis = exp(-sigma), alpha = min(1.f, opacity*vis);
+    if (alpha < 1.f/255.f) return;
+    const float3 v = image[pixel];
+    if (all(v == 0.f)) return;
+    float va = color.x*v.x;
+    va += color.y*v.y; va += color.z*v.z;
+    const float vs = -opacity*vis*va;
+    rgb += alpha*v; dop += vis*va;
+    dc += float3(0.5f*vs*dx*dx, 0.5f*vs*dx*dy, 0.5f*vs*dy*dy);
+    xy += float2(vs*(cx_dx+conic.y*dy), vs*(cy_dx+conic.z*dy));
+}
+
+// A SIMD group owns a Gaussian. Well-conditioned, non-dense supports use a
+// compact conservative pixel rectangle. Sensitive or dense cases retain the
+// original tile/pixel reduction tree and first-256 selection.
+[[max_total_threads_per_threadgroup(128)]]
+kernel void raster_sum_backward_gaussian(
+    constant RasterParams& p [[buffer(0)]], constant uint& count [[buffer(1)]],
+    device const SplatParameters* parameters [[buffer(2)]], device const int* radii [[buffer(3)]],
+    device const int* cumulative [[buffer(4)]], device const int* ids [[buffer(5)]],
+    device const int2* bins [[buffer(6)]], device const uint* metadata [[buffer(7)]],
+    device const packed_float3* grad_image [[buffer(8)]], device float2* grad_xy [[buffer(9)]],
+    device packed_float3* grad_conic [[buffer(10)]], device packed_float3* grad_color [[buffer(11)]],
+    device float* grad_opacity [[buffer(12)]], uint index [[thread_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]]
+) {
+    const uint g = index/32;
+    if (g >= count) return;
+    float2 total_xy = float2(0.f);
+    float3 total_conic = float3(0.f), total_color = float3(0.f);
+    float total_opacity = 0.f;
+    if (metadata[1] == 0 && radii[g] > 0) {
+        const SplatParameters item = parameters[g];
+        const float4 a = item.spatial, b = item.appearance;
+        const float opacity = item.opacity, support = as_type<float>(item.reserved);
+        const float3 conic = float3(a.zw, b.x), color = b.yzw;
+        const bool bounded = opacity >= 0.f && opacity <= 1.f;
+        const Dimensions bounds = {p.tiles_x, (p.height+15)/16, 1};
+        uint2 first, end;
+        get_tile_bbox(a.xy, radii[g], bounds, first, end);
+        const float off = abs(conic.y);
+        bool compact = isfinite(support) && support < 4096.f &&
+            min(conic.x-off, conic.z-off) > 0.05f*(max(conic.x, conic.z)+off);
+        if (compact) {
+            for (uint ty = first.y; ty < end.y; ++ty)
+                for (uint tx = first.x; tx < end.x; ++tx) {
+                    const int2 range = bins[ty*p.tiles_x+tx];
+                    if (range.y-range.x > 256) compact = false;
+                }
+        }
+        if (compact) {
+            const int lo_x = max(int(first.x*16), max(0, int(floor(a.x-support))));
+            const int lo_y = max(int(first.y*16), max(0, int(floor(a.y-support))));
+            const int hi_x = min(int(p.width), min(int(end.x*16), int(ceil(a.x+support))+1));
+            const int hi_y = min(int(p.height), min(int(end.y*16), int(ceil(a.y+support))+1));
+            for (int base = lo_x; base < hi_x; base += 16) {
+                const int x = base+int(lane&15);
+                if (x >= hi_x) continue;
+                const float dx = a.x-float(x), cx_dx = conic.x*dx, cy_dx = conic.y*dx;
+                for (int y = lo_y+int(lane/16); y < hi_y; y += 2)
+                    gaussian_pixel_gradient(dx, a.y-float(y), cx_dx, cy_dx, conic, color, opacity,
+                        support, bounded, grad_image, uint(y)*p.width+uint(x), total_xy, total_conic, total_color, total_opacity);
+            }
+            total_xy = float2(simd_sum(total_xy.x), simd_sum(total_xy.y));
+            total_conic = float3(simd_sum(total_conic.x), simd_sum(total_conic.y), simd_sum(total_conic.z));
+            total_color = float3(simd_sum(total_color.x), simd_sum(total_color.y), simd_sum(total_color.z));
+            total_opacity = simd_sum(total_opacity);
+        } else {
+            for (uint ty = first.y; ty < end.y; ++ty) {
+                for (uint tx = first.x; tx < end.x; ++tx) {
+                    const uint tile = ty*p.tiles_x+tx;
+                    const int2 range = bins[tile];
+                    if (range.y-range.x > 256) {
+                        bool selected = false;
+                        for (uint base = 0; base < 256; base += 32)
+                            selected = selected || simd_any(ids[range.x+base+lane] == int(g));
+                        if (!selected) continue;
+                    }
+                    const uint x = tx*16+(lane&15), base_y = ty*16+lane/16;
+                    const float dx = a.x-float(x), cx_dx = conic.x*dx, cy_dx = conic.y*dx;
+                    float2 xy = float2(0.f);
+                    float3 dc = float3(0.f), rgb = float3(0.f);
+                    float dop = 0.f;
+#pragma unroll
+                    for (uint row = 0; row < 8; ++row) {
+                        const uint y = base_y+2*row;
+                        if (x >= p.width || y >= p.height) continue;
+                        gaussian_pixel_gradient(dx, a.y-float(y), cx_dx, cy_dx, conic, color, opacity,
+                            support, bounded, grad_image, y*p.width+x, xy, dc, rgb, dop);
+                    }
+                    xy = float2(simd_sum(xy.x), simd_sum(xy.y));
+                    dc = float3(simd_sum(dc.x), simd_sum(dc.y), simd_sum(dc.z));
+                    rgb = float3(simd_sum(rgb.x), simd_sum(rgb.y), simd_sum(rgb.z));
+                    dop = simd_sum(dop);
+                    if (lane == 0) { total_xy += xy; total_conic += dc; total_color += rgb; total_opacity += dop; }
+                }
+            }
+        }
+    }
+    if (lane == 0) {
+        grad_xy[g] = total_xy; grad_conic[g] = packed_float3(total_conic);
+        grad_color[g] = packed_float3(total_color); grad_opacity[g] = total_opacity;
+    }
 }

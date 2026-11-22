@@ -150,3 +150,39 @@ python -m gaussianimage evaluate dataset/kodak/kodim01.png --backend cpu \
 上游版本为 [GaussianImage `d53393b`](https://github.com/Xinjie-Q/GaussianImage/tree/d53393bee7c9fbb24e3510614e3ff2c85b8fbbc1) 和其子模块 [gsplat `bcca3ec`](https://github.com/XingtongGe/gsplat/tree/bcca3ecae966a052e3bf8dd1ff9910cf7b8f851d)。保留 [GaussianImage 的 MIT 许可](LICENSE)、[gsplat 的 Apache-2.0 许可](gsplat/LICENSE) 和 [GLM 许可](gsplat/native/glm-LICENSE)。
 
 引用请使用原论文 [GaussianImage: 1000 FPS Image Representation and Compression by 2D Gaussian Splatting](https://arxiv.org/abs/2403.08551)。
+
+
+### 无原子链表反向与常驻前向渲染
+
+FP32 2D 反向现在由每个 SIMD group 独占一个 Gaussian，直接归约并写出梯度，删除生产路径的 tile partial、原子 Heads/Next 链表和二次归约。前向采用 64 线程、每线程四像素、64 Gaussian 分批暂存，复用参数读取和横坐标计算。默认保留 FP32 精确数学与稳定 ID 顺序。详细算子时间、内存、排序/fast math 消融和两数据集 1000 步结果见 [前向与反向优化报告](reports/metal-forward-backward.md)。
+
+可分别试验快速数学与无序累加：
+
+```sh
+python gaussianimage.py train dataset/kodak/kodim01.png --backend metal \
+  --iterations 1000 --metal-math raster-fast -o runs/raster-fast
+python gaussianimage.py train dataset/kodak/kodim01.png --backend metal \
+  --iterations 1000 --metal-math fast --metal-sort unordered -o runs/fast-unordered
+```
+
+`--metal-math precise` 是默认值；`raster-fast` 仅加速光栅内核，`fast` 对常驻训练/渲染的全部内核启用快速 FP32 数学函数、FMA 和编译器浮点优化。它们没有切换到 BF16。训练指标记录运行选项，非默认模式额外报告 `precise_reference`，用精确渲染器评估最终 FP32 权重。
+
+`--metal-sort unordered` 仅跳过普通 tile 的 ID 排序。sum 渲染在数学上无序，但 FP32 加法次序会影响舍入与训练轨迹；超过 256 交点的 tile 仍兼容排序，保持原 first-256 选择。两项实验仅用于 2D 模型，3DGS 的透明度合成继续按深度排序。
+
+固定权重连续渲染可复用投影和分桶结果：
+
+```python
+from gsplat.backend import use_backend, use_metal_options
+from gsplat.rendering import MetalRenderer
+
+# model 是已加载权重的未量化 Cholesky/RS CPU float32 模型。
+with use_backend("metal"), use_metal_options(math_mode="precise"):
+    with MetalRenderer(model) as renderer:
+        renderer.render(readback=False)  # 像素留在 GPU；本接口每帧仍等待完成
+        image = renderer.readback()      # 需要时再取 CPU NCHW 图像
+        rates = renderer.benchmark(200)  # 批量 GPU 栅格吞吐，排除准备、回读和显示
+```
+
+`MetalRenderer` 捕获创建时的权重；训练更新后需重建。`evaluate --benchmark N` 继续报告含投影、排序、回读的 `rendering_fps`，另外报告复用预处理的 `prepared_gpu_fps` 和批量 wall time，二者测量范围不同。Python 创建的训练器、渲染器和 autograd 图会保留创建时的数学/排序选项。
+
+`benchmarks/benchmark.py --preheat 200` 可在重置权重前额外预热，减少 GPU 频率爬升对短时测速的影响。完整消融使用 `benchmarks/run_raster_ablation.py`，报告由 `benchmarks/compare_raster_ablation.py` 生成。`trainer.geometry()` 在 FP32 下按需重算诊断局部梯度，额外分配和 GPU 工作不属于生产训练路径。

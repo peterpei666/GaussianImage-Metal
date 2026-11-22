@@ -42,7 +42,7 @@ def _training_library():
     lib = _library()
     pointer = c.POINTER(backend._Buffer)
     signatures = {
-        "gi_training_create": [c.c_char_p, c.c_uint, c.c_uint, c.c_uint, c.c_uint, pointer, c.POINTER(c.c_void_p)],
+        "gi_training_create": [c.c_char_p, c.c_uint, c.c_uint, c.c_uint, c.c_uint, c.c_uint, pointer, c.POINTER(c.c_void_p)],
         "gi_training_step": [c.c_void_p, c.POINTER(_Options), c.c_int, c.POINTER(c.c_float), c.POINTER(c.c_int)],
         "gi_training_sorted": [c.c_void_p, pointer, c.POINTER(_Options), c.c_int, c.POINTER(c.c_float)],
         "gi_training_snapshot": [c.c_void_p, pointer],
@@ -61,7 +61,8 @@ class _TrainingState(_State):
         self.handle = c.c_void_p()
         self.library = _training_library()
         _check(self.library.gi_training_create(
-            backend._metal_source(), count, width, height, kind, _buffers(inputs), c.byref(self.handle),
+            backend._metal_source(), count, width, height, kind,
+            backend._METAL_OPTIONS.get(), _buffers(inputs), c.byref(self.handle),
         ))
 
     def __del__(self):
