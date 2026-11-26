@@ -1,9 +1,7 @@
-from gsplat.resident import render_2d, render_2d_inference
-from gsplat._validation import image_size
+from gsplat.resident import render_2d
 from pytorch_msssim import SSIM
 from utils import loss_fn, psnr_from_mse
 import torch
-import operator
 import torch.nn as nn
 import torch.nn.functional as F
 import numpy as np
@@ -18,11 +16,8 @@ class GaussianImage_RS(nn.Module):
     def __init__(self, loss_type="L2", **kwargs):
         super().__init__()
         self.loss_type = loss_type
-        self.init_num_points = operator.index(kwargs["num_points"])
-        self.H, self.W = operator.index(kwargs["H"]), operator.index(kwargs["W"])
-        if self.init_num_points < 0 or min(self.H, self.W) < 1:
-            raise ValueError("Gaussian count must be nonnegative and image dimensions positive")
-        image_size(self.H, self.W)
+        self.init_num_points = kwargs["num_points"]
+        self.H, self.W = kwargs["H"], kwargs["W"]
         self.BLOCK_W, self.BLOCK_H = kwargs["BLOCK_W"], kwargs["BLOCK_H"]
         if (self.BLOCK_H, self.BLOCK_W) != (16, 16):
             raise ValueError("Gaussian projection and binning use 16×16 tiles")
@@ -82,10 +77,6 @@ class GaussianImage_RS(nn.Module):
         return self._opacity
 
     def forward(self):
-        inference = render_2d_inference(self)
-        if inference is not None:
-            image, self.xys, self.radii = inference
-            return {"render": image}
         out_img, self.xys, self.radii = render_2d(
             self.get_xyz, self.get_scaling, self.get_features, self._opacity,
             self.H, self.W, self.background, image_output=True, rotation=self.get_rotation,
@@ -180,7 +171,7 @@ class GaussianImage_RS(nn.Module):
         total_bits += quant_scaling.size * 6
         total_bits += quant_rotation.size * 6
         index_max = np.max(feature_dc_index)
-        max_bit = int(index_max).bit_length()
+        max_bit = np.ceil(np.log2(max(1, index_max)))
         total_bits += feature_dc_index.size * max_bit
 
         position_bits = self._xyz.numel()*16

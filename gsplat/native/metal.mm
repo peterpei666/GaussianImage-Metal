@@ -37,35 +37,19 @@ struct BufferPool {
     }
 };
 
-enum MetalShaderVariant : unsigned {
-    UnitOpacity = 1,
-    SparseTrainingBackward = 2,
-    NarrowTileIds = 4,
-    NoTrainIndices = 8,
-    FastRasterExp = 16,
-    FusedRasterArithmetic = 32,
-    RelaxedTrainingReduction = 64,
-    UnorderedTileIds = 128,
-    AllRasterSplats = 256,
-    EllipticRasterBounds = 512,
-    BackwardSubgroup16 = 1024,
-    RasterBallotMasks = 8192,
-};
-
 struct MetalContext {
     id<MTLDevice> device = MTLCreateSystemDefaultDevice();
     id<MTLCommandQueue> queue = [device newCommandQueue];
-    id<MTLLibrary> libraries[3] = {nil, nil, nil};
+    id<MTLLibrary> libraries[2] = {nil, nil};
     NSMutableDictionary<NSString*, id<MTLComputePipelineState>>* pipelines =
         [NSMutableDictionary new];
     std::mutex lock;
 
-    id<MTLComputePipelineState> pipeline(const char* source, NSString* name, bool fast = false, unsigned specialization = 0) {
+    id<MTLComputePipelineState> pipeline(const char* source, NSString* name, bool fast = false) {
         std::lock_guard<std::mutex> guard(lock);
         if (!queue) throw std::runtime_error("No Metal compute device is available");
         NSError* error = nil;
-        const bool fusedRaster = specialization & FusedRasterArithmetic;
-        auto& library = libraries[fast ? 1 : (fusedRaster ? 2 : 0)];
+        auto& library = libraries[fast ? 1 : 0];
         if (!library) {
             MTLCompileOptions* options = [MTLCompileOptions new];
             if (@available(macOS 15.0, *)) {
@@ -78,46 +62,16 @@ struct MetalContext {
 #pragma clang diagnostic pop
             }
             NSString* text = @(source);
-            if (fast || fusedRaster) text = [text stringByReplacingOccurrencesOfString:@"#pragma clang fp contract(off)"
+            if (fast) text = [text stringByReplacingOccurrencesOfString:@"#pragma clang fp contract(off)"
                 withString:@"#pragma clang fp contract(on)"];
             library = [device newLibraryWithSource:text options:options error:&error];
             if (!library) throw std::runtime_error(error.localizedDescription.UTF8String);
         }
-        NSString* key = [NSString stringWithFormat:@"%u:%u:%@", unsigned(fast), specialization, name];
+        NSString* key = [NSString stringWithFormat:@"%u:%@", unsigned(fast), name];
         id<MTLComputePipelineState> result = pipelines[key];
         if (!result) {
             id<MTLFunction> function = [library newFunctionWithName:name];
-            if (function.functionConstantsDictionary.count) {
-                auto values = [MTLFunctionConstantValues new];
-                const bool enabled = true;
-                if (specialization & UnitOpacity) [values setConstantValue:&enabled type:MTLDataTypeBool atIndex:0];
-                if (specialization & SparseTrainingBackward) [values setConstantValue:&enabled type:MTLDataTypeBool atIndex:1];
-                if (specialization & NarrowTileIds) [values setConstantValue:&enabled type:MTLDataTypeBool atIndex:2];
-                if (specialization & NoTrainIndices) [values setConstantValue:&enabled type:MTLDataTypeBool atIndex:3];
-                if (function.functionConstantsDictionary[@"fast_raster_exp"]) {
-                    const bool fastExp = specialization & FastRasterExp;
-                    [values setConstantValue:&fastExp type:MTLDataTypeBool atIndex:4];
-                }
-                if (function.functionConstantsDictionary[@"relaxed_training_reduction"]) {
-                    const bool relaxed = specialization & RelaxedTrainingReduction;
-                    [values setConstantValue:&relaxed type:MTLDataTypeBool atIndex:5];
-                }
-                if (function.functionConstantsDictionary[@"unordered_tile_ids"]) {
-                    const bool unordered = specialization & UnorderedTileIds;
-                    [values setConstantValue:&unordered type:MTLDataTypeBool atIndex:6];
-                }
-                for (auto constant : {std::pair<NSString*, unsigned>{@"all_raster_splats", AllRasterSplats},
-                        {@"elliptic_raster_bounds", EllipticRasterBounds}, {@"backward_subgroup16", BackwardSubgroup16},
-                        {@"raster_ballot_masks", RasterBallotMasks}}) {
-                    if (function.functionConstantsDictionary[constant.first]) {
-                        const bool value = specialization & constant.second;
-                        const NSUInteger index = 7+__builtin_ctz(constant.second/AllRasterSplats);
-                        [values setConstantValue:&value type:MTLDataTypeBool atIndex:index];
-                    }
-                }
-                function = [library newFunctionWithName:name constantValues:values error:&error];
-            }
-            if (!function) throw std::runtime_error(error ? error.localizedDescription.UTF8String : "Metal kernel is missing");
+            if (!function) throw std::runtime_error("Metal kernel is missing");
             result = [device newComputePipelineStateWithFunction:function error:&error];
             if (!result) throw std::runtime_error(error.localizedDescription.UTF8String);
             pipelines[key] = result;
@@ -305,11 +259,8 @@ void run_metal(
             [encoder dispatchThreadgroups:MTLSizeMake(tiles, 1, 1)
                 threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
         } else {
-            // Collective scan kernels require one complete 128-thread group.
-            const bool prefix = std::strcmp(name, "bin2d_prefix_parallel") == 0 ||
-                                std::strcmp(name, "bin2d_prefix_parallel_wide") == 0;
             [encoder dispatchThreads:MTLSizeMake(count, 1, 1)
-                threadsPerThreadgroup:MTLSizeMake(prefix ? 128 : pipeline.threadExecutionWidth, 1, 1)];
+                threadsPerThreadgroup:MTLSizeMake(pipeline.threadExecutionWidth, 1, 1)];
         }
         [encoder endEncoding];
         if (profile) {

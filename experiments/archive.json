@@ -1,0 +1,9 @@
+{
+  "branch": "codex/archive/render-forward-baseline",
+  "source": "runs/performance/render-forward/baseline",
+  "complete_snapshot": true,
+  "files": 469,
+  "source_sha256": "044e081005705810039d997909b86eb9afa32f74902927f7d3bc635849123185",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only."
+}
