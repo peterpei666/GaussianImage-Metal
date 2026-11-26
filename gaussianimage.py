@@ -47,8 +47,6 @@ def _parser():
                              help="Legacy tile order; balanced raster permits GPU accumulation reordering")
         command.add_argument("--metal-raster", choices=("balanced", "legacy"), default="balanced",
                              help="Optimized full-contribution 2D raster or the original first-256 compatibility path")
-        command.add_argument("--metal-forward", choices=("balanced", "baseline"), default="balanced",
-                             help="Bounded 32-bit inference lists or the previous GPU forward routing")
         if command is not render:
             command.add_argument("input", type=Path, help="Image file or directory of images")
             command.add_argument("-o", "--output", type=Path, required=True, help="Output directory")
@@ -264,8 +262,6 @@ def _fit(args, image_path, target, output, config, state):
     config.update(training_engine="gpu" if use_gpu else "autograd", training_precision=precision,
                   metal_math=args.metal_math, metal_sort=args.metal_sort,
                   metal_raster=getattr(args, "metal_raster", "balanced"),
-                  metal_forward=getattr(args, "metal_forward", "balanced"),
-                  inference_forward_flags=native_backend._forward_flags(),
                   training_raster_flags=native_backend._raster_flags() if use_gpu and precision == "fp32" else 0,
                   training_batch=16 if use_gpu and precision == "fp32" else 1)
     best_psnr = float("-inf")
@@ -370,8 +366,7 @@ def _run_images(args):
                 raise ValueError("Training warm starts require an unquantized checkpoint")
             results = _fit(args, path, target, output, config, state)
         results.update(model=config["model"], backend=args.backend, width=size[0], height=size[1],
-                       metal_math=args.metal_math, metal_sort=args.metal_sort, metal_raster=args.metal_raster,
-                       metal_forward=args.metal_forward)
+                       metal_math=args.metal_math, metal_sort=args.metal_sort, metal_raster=args.metal_raster)
         _write_json(output / "metrics.json", results)
         summary[path.name] = results
         print(f"{path.name}  PSNR {results['psnr']}  {output}")
@@ -386,8 +381,7 @@ def main(argv=None):
     try:
         if args.backend != "metal" and (args.metal_math != "precise" or args.metal_sort != "stable"):
             raise ValueError("Metal math/sorting options require --backend metal")
-        with use_backend(args.backend), use_metal_options(args.metal_math, args.metal_sort,
-                raster_mode=args.metal_raster, forward_mode=args.metal_forward):
+        with use_backend(args.backend), use_metal_options(args.metal_math, args.metal_sort, raster_mode=args.metal_raster):
             if args.command == "render":
                 _render_command(args)
             else:
