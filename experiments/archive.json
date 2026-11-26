@@ -1,0 +1,11 @@
+{
+  "branch": "codex/explore/raster-cutoff",
+  "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+  "complete_snapshot": true,
+  "files": 468,
+  "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+  "preset_override": {
+    "raster": 16384
+  },
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only."
+}
