@@ -390,6 +390,8 @@ struct ResidentSession {
         specialization |= (metal_options & 1024) ? AllRasterSplats : 0;
         specialization |= (metal_options & 2048) ? EllipticRasterBounds : 0;
         specialization |= (metal_options & 4096) ? BackwardSubgroup16 : 0;
+        specialization |= (metal_options & 8192) ? HalfRasterStage : 0;
+        specialization |= (metal_options & 16384) ? CoarseRasterCutoff : 0;
         specialization |= (metal_options & 32768) ? RasterBallotMasks : 0;
         if (profile.profiling_mode) encoder.label = name;
         const bool fast = (metal_options & 4) || ((metal_options & 2) && [name hasPrefix:@"raster_"]);
@@ -537,37 +539,29 @@ struct ResidentSession {
     }
 
     void encode_fixed_sort(ResidentCommands& commands, unsigned prune = 1) {
-        const bool wide = wide_tiles();
-        profile.fixed_tile_id_bytes = wide ? 4 : 2;
+        profile.fixed_tile_id_bytes = sizeof(std::uint16_t);
         const unsigned bounds[] = {raster.tiles_x, (raster.height+15)/16, 1};
         const unsigned tile_count = tiles();
         auto encoder = commands.stage(16);
-        select(encoder, wide ? @"bin2d_append_wide" : @"bin2d_append_fixed");
+        select(encoder, @"bin2d_append_fixed");
         scalar(encoder, &n, 4, 0); bind(encoder, Radii, 1); scalar(encoder, bounds, 12, 2);
         bind(encoder, PackedParameters, 3); bind(encoder, TileCounts, 4); bind(encoder, FixedIds, 5);
         scalar(encoder, &prune, 4, 6); linear(encoder, n, 128);
         encoder = commands.stage(17);
         const bool unordered = (metal_options & 1) || (prune && (metal_options & 512)) || (metal_options & 1024);
-        select(encoder, wide ? @"bin2d_finish_wide" : @"bin2d_sort_fixed", unordered ? UnorderedTileIds : 0);
+        select(encoder, @"bin2d_sort_fixed", unordered ? UnorderedTileIds : 0);
         scalar(encoder, &tile_count, 4, 0); bind(encoder, TileCounts, 1);
         bind(encoder, FixedIds, 2); bind(encoder, Bins, 3);
         bind(encoder, Metadata, 4); bind(encoder, SortFlag, 5);
         linear(encoder, tile_count*32, 128);
     }
 
-    bool wide_tiles() const {
-        // The broad experiment regressed on 24MP images. Keep the compact
-        // four-dispatch extension within the existing 8192-tile working set.
-        return (metal_options & 65536) && (metal_options & 1024) && (metal_options & 8) &&
-            n > 65535 && tiles() <= 8192;
-    }
-
     bool supports_fixed_tiles() const {
-        return ((n <= 65535 && tiles() <= 8192) || wide_tiles()) && !prefer_general;
+        return n <= 65535 && tiles() <= 8192 && !prefer_general;
     }
 
     void allocate_fixed_ids() {
-        buffer(FixedIds, std::size_t(tiles())*256*(wide_tiles() ? 4 : 2));
+        buffer(FixedIds, std::size_t(tiles())*256*sizeof(std::uint16_t));
     }
 
     void encode_fixed_forward(ResidentCommands& commands) {
@@ -600,7 +594,7 @@ struct ResidentSession {
 
     void encode_render(ResidentCommands& commands, unsigned outputs = 1, const unsigned* clamp_mask = nullptr, ResidentBuffer ids = SortedIds) {
         auto encoder = commands.stage(clamp_mask ? 22 : 3);
-        unsigned variant = (unit_opacity ? UnitOpacity : 0) | (ids == FixedIds && !wide_tiles() ? NarrowTileIds : 0);
+        unsigned variant = (unit_opacity ? UnitOpacity : 0) | (ids == FixedIds ? NarrowTileIds : 0);
         if (clamp_mask && !(outputs & 2)) variant |= NoTrainIndices;
         if ((clamp_mask || !(outputs & 2)) && (metal_options & 128)) variant |= FastRasterExp;
         if (!clamp_mask && !(outputs & 2) && (metal_options & 128)) variant |= FusedRasterArithmetic;
@@ -628,7 +622,6 @@ struct ResidentSession {
         ready = false; raster_cached = false; direct_bins = true;
         full_compat_ready = false;
         for (unsigned i = 0; i < 6; ++i) {
-            if (i < 3 && inputs[i].data) prefer_general = false;
             if (i < 3 && !inputs[i].data) {
                 // Rotation becomes valid only after the caller completes its
                 // PyTorch activation and reaches forward successfully.
@@ -1086,7 +1079,7 @@ const char* resident_api(Function function) {
 
 // The resident host and Metal source share the dense-deferral status protocol.
 // Reject mixed source/library benchmarking instead of using stale metadata.
-extern "C" unsigned gi_resident_protocol_version() { return 4; }
+extern "C" unsigned gi_resident_protocol_version() { return 3; }
 
 extern "C" const char* gi_resident_create(
     const char* source, unsigned n, unsigned width, unsigned height, unsigned kind, unsigned options, void** result
@@ -1100,7 +1093,7 @@ extern "C" const char* gi_resident_create(
         if (session->n != n || session->raster.width != width || session->raster.height != height)
             session->dense_sort_valid = false;
         if (session->n != n || session->raster.width != width || session->raster.height != height ||
-            session->metal_options != options || session->kind != kind) session->prefer_general = false;
+            session->metal_options != options) session->prefer_general = false;
         session->source = source;
         session->full_compat_ready = false;
         session->n = n; session->kind = kind; session->metal_options = options;
@@ -1154,7 +1147,6 @@ extern "C" const char* gi_resident_activate(void* handle, const Buffer* inputs, 
             if (!s.rotation_cache_valid || s.rotation_snapshot.size() != s.n ||
                 std::memcmp(s.rotation_snapshot.data(), inputs[3].data, inputs[3].bytes)) {
                 s.rotation_cache_valid = false;
-                s.prefer_general = false;
                 const auto* raw = static_cast<const float*>(inputs[3].data);
                 s.rotation_snapshot.assign(raw, raw+s.n);
                 *rotation_output = s.buffer(Rotation, s.n*4).contents;
@@ -1171,7 +1163,6 @@ extern "C" const char* gi_resident_activate(void* handle, const Buffer* inputs, 
         const auto* raw_means = static_cast<const float*>(inputs[0].data);
         if (!s.means_cache_valid || s.means_snapshot.size() != s.n*2 ||
             std::memcmp(s.means_snapshot.data(), raw_means, inputs[0].bytes)) {
-            s.prefer_general = false;
             cpu_vector_tanh(raw_means, means, s.n*2, function);
             s.means_snapshot.assign(raw_means, raw_means+s.n*2);
             s.means_cache_valid = true;
@@ -1208,7 +1199,6 @@ extern "C" const char* gi_resident_activate(void* handle, const Buffer* inputs, 
             const float value = raw[i]+bound[per_gaussian_bound ? i : i%dimensions];
             shape[i] = s.kind ? std::abs(value) : value;
         }
-        s.prefer_general = false;
         s.shape_snapshot.assign(raw, raw+s.n*dimensions);
         s.bound_snapshot.assign(bound, bound+bound_count);
         s.shape_cache_valid = true;
