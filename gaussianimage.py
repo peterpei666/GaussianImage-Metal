@@ -145,7 +145,7 @@ def _read_checkpoint(path):
         full_sum |= isinstance(raster, str) and "gpu_all" in raster.split(",")
         full_sum |= config.get("raster_semantics") in ("full-sum", "full-contribution", "all-contributions")
         if full_sum:
-            raise ValueError("Experimental full-sum checkpoint: use branch codex/explore/full-sum-forward-20261127; "
+            raise ValueError("Experimental full-sum checkpoint: use branch explore/full-sum-forward-20261127; "
                              "mainline preserves upstream first-256 semantics")
         key = "cholesky_bound" if config["model"] == "cholesky" else "bound"
         dimensions = 3 if config["model"] == "cholesky" else 2

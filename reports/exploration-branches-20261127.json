@@ -1,13 +1,13 @@
 {
-  "base_archive": "codex/explore/full-sum-forward-20261127",
+  "base_archive": "explore/full-sum-forward-20261127",
   "branches": [
     {
-      "branch": "codex/explore/full-sum-forward-20261127",
+      "branch": "explore/full-sum-forward-20261127",
       "commit": "754696287f29c21655889b718d90cb0a94203689",
       "type": "complete pre-restoration workspace"
     },
     {
-      "branch": "codex/archive/dense-tiles-20261127-baseline-source",
+      "branch": "archive/dense-tiles-20261127-baseline-source",
       "source": "runs/performance/dense-tiles-20261127/baseline-source",
       "complete_snapshot": true,
       "files": 468,
@@ -18,7 +18,7 @@
       "tree": "81532f75eb2a17bb727514388299f192125ab0bf"
     },
     {
-      "branch": "codex/archive/dual-forward-baseline",
+      "branch": "archive/dual-forward-baseline",
       "source": "runs/performance/dual-forward/baseline",
       "complete_snapshot": true,
       "files": 467,
@@ -29,7 +29,7 @@
       "tree": "8f727eb74a242aa684f6afa2d03915be982db368"
     },
     {
-      "branch": "codex/archive/forward-search-20261127-baseline-source",
+      "branch": "archive/forward-search-20261127-baseline-source",
       "source": "runs/performance/forward-search-20261127/baseline-source",
       "complete_snapshot": true,
       "files": 468,
@@ -40,7 +40,7 @@
       "tree": "e49a4ef7b977462d43c0e488f4c96e21aad0bf3a"
     },
     {
-      "branch": "codex/archive/forward-search-20261127-experiment-source-v1",
+      "branch": "archive/forward-search-20261127-experiment-source-v1",
       "source": "runs/performance/forward-search-20261127/experiment-source-v1",
       "complete_snapshot": true,
       "files": 468,
@@ -51,7 +51,7 @@
       "tree": "05056682e19a294768f19f52c51892b402e842a0"
     },
     {
-      "branch": "codex/archive/forward-search-20261127-experiment-source-v2",
+      "branch": "archive/forward-search-20261127-experiment-source-v2",
       "source": "runs/performance/forward-search-20261127/experiment-source-v2",
       "complete_snapshot": true,
       "files": 468,
@@ -62,7 +62,7 @@
       "tree": "753748d9193404cba0e227cce44ae6292f568fda"
     },
     {
-      "branch": "codex/archive/forward-search-20261127-experiment-source-v3",
+      "branch": "archive/forward-search-20261127-experiment-source-v3",
       "source": "runs/performance/forward-search-20261127/experiment-source-v3",
       "complete_snapshot": true,
       "files": 468,
@@ -73,7 +73,7 @@
       "tree": "deace1142dcddf2cd37a1f51831f1446d330f93c"
     },
     {
-      "branch": "codex/archive/forward-search-20261127-final-source",
+      "branch": "archive/forward-search-20261127-final-source",
       "source": "runs/performance/forward-search-20261127/final-source",
       "complete_snapshot": true,
       "files": 468,
@@ -84,7 +84,7 @@
       "tree": "49c3575198490661da09e9efb2d97c6604390fcc"
     },
     {
-      "branch": "codex/archive/full-forward-baseline",
+      "branch": "archive/full-forward-baseline",
       "source": "runs/performance/full-forward/baseline",
       "complete_snapshot": true,
       "files": 467,
@@ -95,7 +95,7 @@
       "tree": "90911c0f34e479ed3fa5dbbdc0ea7f67ea9b5575"
     },
     {
-      "branch": "codex/archive/hotspot-opt-baseline",
+      "branch": "archive/hotspot-opt-baseline",
       "source": "runs/performance/hotspot-opt/baseline",
       "complete_snapshot": true,
       "files": 468,
@@ -106,7 +106,7 @@
       "tree": "8b88146e547d52f5b37ca3c5973b0d6edbb52963"
     },
     {
-      "branch": "codex/archive/latency-forward-baseline",
+      "branch": "archive/latency-forward-baseline",
       "source": "runs/performance/latency-forward/baseline",
       "complete_snapshot": true,
       "files": 467,
@@ -117,7 +117,7 @@
       "tree": "e16f62fa387633a5565a4c5964fdbd6c25aacb69"
     },
     {
-      "branch": "codex/archive/latency-forward-pre-event",
+      "branch": "archive/latency-forward-pre-event",
       "source": "runs/performance/latency-forward/pre-event",
       "complete_snapshot": false,
       "files": 5,
@@ -128,7 +128,7 @@
       "tree": "4a9b3efae4dab550292f81144d8cb60859a678ec"
     },
     {
-      "branch": "codex/archive/near-exact-20261125-precise-source",
+      "branch": "archive/near-exact-20261125-precise-source",
       "source": "runs/performance/near-exact-20261125/precise-source",
       "complete_snapshot": false,
       "files": 8,
@@ -139,7 +139,7 @@
       "tree": "568e598bc8d8a86ae0867d439365051848ae40f1"
     },
     {
-      "branch": "codex/archive/raster-search-20261127-baseline-source",
+      "branch": "archive/raster-search-20261127-baseline-source",
       "source": "runs/performance/raster-search-20261127/baseline-source",
       "complete_snapshot": true,
       "files": 468,
@@ -150,7 +150,7 @@
       "tree": "dcf4727c27f2e87627e28a30d112fb790f51c9d1"
     },
     {
-      "branch": "codex/archive/raster-search-20261127-experiment-source",
+      "branch": "archive/raster-search-20261127-experiment-source",
       "source": "runs/performance/raster-search-20261127/experiment-source",
       "complete_snapshot": true,
       "files": 468,
@@ -161,7 +161,7 @@
       "tree": "0df0526a49ce3b9e540e3b0ffd120e6c9b06b318"
     },
     {
-      "branch": "codex/archive/raster-search-20261127-experiment-source-v2",
+      "branch": "archive/raster-search-20261127-experiment-source-v2",
       "source": "runs/performance/raster-search-20261127/experiment-source-v2",
       "complete_snapshot": true,
       "files": 468,
@@ -172,7 +172,7 @@
       "tree": "173de34e71c545340857aa0162c21db4044db973"
     },
     {
-      "branch": "codex/archive/raster-search-20261127-final-source",
+      "branch": "archive/raster-search-20261127-final-source",
       "source": "runs/performance/raster-search-20261127/final-source",
       "complete_snapshot": true,
       "files": 468,
@@ -183,7 +183,7 @@
       "tree": "309356b4bdc7cbed0bac9c787fcd0c1b8f57ae1c"
     },
     {
-      "branch": "codex/archive/relaxed-math-20261126-previous-source",
+      "branch": "archive/relaxed-math-20261126-previous-source",
       "source": "runs/performance/relaxed-math-20261126/previous-source",
       "complete_snapshot": false,
       "files": 7,
@@ -194,7 +194,7 @@
       "tree": "66c27323032de61ec1b5736fa69eed18092f6fe9"
     },
     {
-      "branch": "codex/archive/render-forward-baseline",
+      "branch": "archive/render-forward-baseline",
       "source": "runs/performance/render-forward/baseline",
       "complete_snapshot": true,
       "files": 469,
@@ -205,7 +205,7 @@
       "tree": "8fd2091eed86891e3e5647b14e22becffe9b8b5d"
     },
     {
-      "branch": "codex/archive/submission-latency-baseline",
+      "branch": "archive/submission-latency-baseline",
       "source": "runs/performance/submission-latency/baseline",
       "complete_snapshot": true,
       "files": 467,
@@ -216,7 +216,7 @@
       "tree": "6a7ca04901a0c5f202aca18d27bdbe690fd77cf3"
     },
     {
-      "branch": "codex/archive/submission-latency-paired-source",
+      "branch": "archive/submission-latency-paired-source",
       "source": "runs/performance/submission-latency/paired-source",
       "complete_snapshot": true,
       "files": 466,
@@ -227,7 +227,7 @@
       "tree": "a2e173683128739f975eed82b3ced147e8fffd1a"
     },
     {
-      "branch": "codex/archive/submission-latency-policy-source",
+      "branch": "archive/submission-latency-policy-source",
       "source": "runs/performance/submission-latency/policy-source",
       "complete_snapshot": true,
       "files": 466,
@@ -238,7 +238,7 @@
       "tree": "227540091e641498005f85fda9c8c2d4608ad6af"
     },
     {
-      "branch": "codex/archive/rejected-bf16-all-partials",
+      "branch": "archive/rejected-bf16-all-partials",
       "source": "runs/performance/metal-training-rejected-source",
       "complete_snapshot": false,
       "files": 2,
@@ -249,7 +249,7 @@
       "tree": "4513ef055a33dabcd6e713e201e04ed46899da36"
     },
     {
-      "branch": "codex/explore/raster-gpu-all",
+      "branch": "explore/raster-gpu-all",
       "source": "runs/performance/raster-search-20261127/experiment-source-v2",
       "complete_snapshot": true,
       "files": 468,
@@ -262,7 +262,7 @@
       "tree": "e4c1a29f57caffc6458d03f48852923720ea52fd"
     },
     {
-      "branch": "codex/explore/raster-ellipse",
+      "branch": "explore/raster-ellipse",
       "source": "runs/performance/raster-search-20261127/experiment-source-v2",
       "complete_snapshot": true,
       "files": 468,
@@ -275,7 +275,7 @@
       "tree": "5c8347a3b07cac79b00265eddcb85a3df3a4959a"
     },
     {
-      "branch": "codex/explore/raster-subgroup16",
+      "branch": "explore/raster-subgroup16",
       "source": "runs/performance/raster-search-20261127/experiment-source-v2",
       "complete_snapshot": true,
       "files": 468,
@@ -288,7 +288,7 @@
       "tree": "988855b45c5045eb07a9ebb4f845060d3bb11ca5"
     },
     {
-      "branch": "codex/explore/raster-half-stage",
+      "branch": "explore/raster-half-stage",
       "source": "runs/performance/raster-search-20261127/experiment-source-v2",
       "complete_snapshot": true,
       "files": 468,
@@ -301,7 +301,7 @@
       "tree": "ef6427126dcedb5f7e838eb8e1d1a1d1e75c53c4"
     },
     {
-      "branch": "codex/explore/raster-cutoff",
+      "branch": "explore/raster-cutoff",
       "source": "runs/performance/raster-search-20261127/experiment-source-v2",
       "complete_snapshot": true,
       "files": 468,
@@ -314,7 +314,7 @@
       "tree": "05e8312e066600e4bd3bbcf4d35ec778141abd9e"
     },
     {
-      "branch": "codex/explore/raster-ballot",
+      "branch": "explore/raster-ballot",
       "source": "runs/performance/raster-search-20261127/experiment-source-v2",
       "complete_snapshot": true,
       "files": 468,
@@ -327,7 +327,7 @@
       "tree": "de9fafbec62f0fa99cea43ad3ce595fb9fef0de5"
     },
     {
-      "branch": "codex/explore/raster-gpu-ellipse",
+      "branch": "explore/raster-gpu-ellipse",
       "source": "runs/performance/raster-search-20261127/experiment-source-v2",
       "complete_snapshot": true,
       "files": 468,
@@ -340,7 +340,7 @@
       "tree": "5c2d1391d96aa290ea5c003d90c480f20cdc37b5"
     },
     {
-      "branch": "codex/explore/raster-gpu-subgroup",
+      "branch": "explore/raster-gpu-subgroup",
       "source": "runs/performance/raster-search-20261127/experiment-source-v2",
       "complete_snapshot": true,
       "files": 468,
@@ -353,7 +353,7 @@
       "tree": "b99badf891a76aaef59976989f5c5060be4a5fcd"
     },
     {
-      "branch": "codex/explore/raster-combo3",
+      "branch": "explore/raster-combo3",
       "source": "runs/performance/raster-search-20261127/experiment-source-v2",
       "complete_snapshot": true,
       "files": 468,
@@ -366,7 +366,7 @@
       "tree": "d837a7dbd3d32fa5769fabef59ca248ca79b5b3f"
     },
     {
-      "branch": "codex/explore/raster-combo4",
+      "branch": "explore/raster-combo4",
       "source": "runs/performance/raster-search-20261127/experiment-source-v2",
       "complete_snapshot": true,
       "files": 468,
@@ -379,7 +379,7 @@
       "tree": "14baf20b5db85c7d5acda34bc97247022833a842"
     },
     {
-      "branch": "codex/explore/raster-combo-half",
+      "branch": "explore/raster-combo-half",
       "source": "runs/performance/raster-search-20261127/experiment-source-v2",
       "complete_snapshot": true,
       "files": 468,
@@ -392,7 +392,7 @@
       "tree": "723881e1bad27813cb19841fdee2114b80cd9d21"
     },
     {
-      "branch": "codex/explore/raster-combo-cutoff",
+      "branch": "explore/raster-combo-cutoff",
       "source": "runs/performance/raster-search-20261127/experiment-source-v2",
       "complete_snapshot": true,
       "files": 468,
@@ -405,7 +405,7 @@
       "tree": "93b5c2a8ca682685a64d47bf34d5c9e9fc16d450"
     },
     {
-      "branch": "codex/explore/raster-combo-all",
+      "branch": "explore/raster-combo-all",
       "source": "runs/performance/raster-search-20261127/experiment-source-v2",
       "complete_snapshot": true,
       "files": 468,
@@ -418,7 +418,7 @@
       "tree": "26ec3b46a753196cef5215931c38e6f9b7bcd9bb"
     },
     {
-      "branch": "codex/explore/forward-small",
+      "branch": "explore/forward-small",
       "source": "runs/performance/forward-search-20261127/experiment-source-v3",
       "complete_snapshot": true,
       "files": 468,
@@ -431,7 +431,7 @@
       "tree": "7cbf1919b786df740c526ab8f06ed33f757c19d9"
     },
     {
-      "branch": "codex/explore/forward-quad",
+      "branch": "explore/forward-quad",
       "source": "runs/performance/forward-search-20261127/experiment-source-v3",
       "complete_snapshot": true,
       "files": 468,
@@ -444,7 +444,7 @@
       "tree": "e12fd7b52dec0db40fa71e2f93e1999c3c9c17bd"
     },
     {
-      "branch": "codex/explore/forward-exp2",
+      "branch": "explore/forward-exp2",
       "source": "runs/performance/forward-search-20261127/experiment-source-v3",
       "complete_snapshot": true,
       "files": 468,
@@ -457,7 +457,7 @@
       "tree": "5a59bf15a97ab255a63d3b241e5fb32044745f93"
     },
     {
-      "branch": "codex/explore/forward-batch32",
+      "branch": "explore/forward-batch32",
       "source": "runs/performance/forward-search-20261127/experiment-source-v3",
       "complete_snapshot": true,
       "files": 468,
@@ -470,7 +470,7 @@
       "tree": "6017b37729685e3c5e633dfac1af497ebbb4dac3"
     },
     {
-      "branch": "codex/explore/forward-pair",
+      "branch": "explore/forward-pair",
       "source": "runs/performance/forward-search-20261127/experiment-source-v3",
       "complete_snapshot": true,
       "files": 468,
@@ -483,7 +483,7 @@
       "tree": "8d3f7192b40fc41a25e3fb38bdc1ea2d17701133"
     },
     {
-      "branch": "codex/explore/forward-pixel",
+      "branch": "explore/forward-pixel",
       "source": "runs/performance/forward-search-20261127/experiment-source-v3",
       "complete_snapshot": true,
       "files": 468,
@@ -496,7 +496,7 @@
       "tree": "3559336daf9b3988d3d4e6e799aa7f58da1f0f23"
     },
     {
-      "branch": "codex/explore/forward-tight",
+      "branch": "explore/forward-tight",
       "source": "runs/performance/forward-search-20261127/experiment-source-v3",
       "complete_snapshot": true,
       "files": 468,
@@ -509,7 +509,7 @@
       "tree": "8e29988dea1cb5af547c36dda3be0260fa01d631"
     },
     {
-      "branch": "codex/explore/forward-wide",
+      "branch": "explore/forward-wide",
       "source": "runs/performance/forward-search-20261127/experiment-source-v3",
       "complete_snapshot": true,
       "files": 468,
@@ -522,7 +522,7 @@
       "tree": "989f662e0c25d078276249d8aa2923cbc4c956c9"
     },
     {
-      "branch": "codex/explore/forward-tight-batch32",
+      "branch": "explore/forward-tight-batch32",
       "source": "runs/performance/forward-search-20261127/experiment-source-v3",
       "complete_snapshot": true,
       "files": 468,
@@ -535,7 +535,7 @@
       "tree": "67b3789477d119c150b7f2a175e4296e9671668d"
     },
     {
-      "branch": "codex/explore/forward-wide-batch32",
+      "branch": "explore/forward-wide-batch32",
       "source": "runs/performance/forward-search-20261127/experiment-source-v3",
       "complete_snapshot": true,
       "files": 468,
@@ -548,7 +548,7 @@
       "tree": "6f17c4e9c188ea73b3f5ea219ea3f8b417581864"
     },
     {
-      "branch": "codex/archive/loose-big-images-20261126",
+      "branch": "archive/loose-big-images-20261126",
       "source": "runs/performance/big-images-20261126",
       "complete_snapshot": false,
       "files": 4,
@@ -566,7 +566,7 @@
       "tree": "05cff5e24def8ffeb9d4a13e8dc01189346d794c"
     },
     {
-      "branch": "codex/archive/loose-compatibility-review-20261126",
+      "branch": "archive/loose-compatibility-review-20261126",
       "source": "runs/performance/compatibility-review-20261126",
       "complete_snapshot": false,
       "files": 2,
@@ -582,7 +582,7 @@
       "tree": "79466c7ed0c482b6238380281d5e9434ea3b9cea"
     },
     {
-      "branch": "codex/archive/loose-dense-tiles-20261127",
+      "branch": "archive/loose-dense-tiles-20261127",
       "source": "runs/performance/dense-tiles-20261127",
       "complete_snapshot": false,
       "files": 2,
@@ -598,7 +598,7 @@
       "tree": "9c987912924f0b142c1df1acc18b8164951e4020"
     },
     {
-      "branch": "codex/archive/loose-generality-20261126",
+      "branch": "archive/loose-generality-20261126",
       "source": "runs/performance/generality-20261126",
       "complete_snapshot": false,
       "files": 5,
@@ -617,7 +617,7 @@
       "tree": "c03cdbde438392218c86a7bc4d95540b11d42ade"
     },
     {
-      "branch": "codex/archive/loose-hotspot-opt",
+      "branch": "archive/loose-hotspot-opt",
       "source": "runs/performance/hotspot-opt",
       "complete_snapshot": false,
       "files": 1,
@@ -632,7 +632,7 @@
       "tree": "3276f6ff9a80af9a380f9b62b6b795117fc5e33a"
     },
     {
-      "branch": "codex/archive/loose-latency-forward",
+      "branch": "archive/loose-latency-forward",
       "source": "runs/performance/latency-forward",
       "complete_snapshot": false,
       "files": 2,
@@ -648,7 +648,7 @@
       "tree": "0311177822525cf8664310a21b777077639c7540"
     },
     {
-      "branch": "codex/archive/loose-metal-hotpaths-20261125",
+      "branch": "archive/loose-metal-hotpaths-20261125",
       "source": "runs/performance/metal-hotpaths-20261125",
       "complete_snapshot": false,
       "files": 3,
@@ -665,7 +665,7 @@
       "tree": "6e88baa2c3b16044023cf416d3118cc7d338d654"
     },
     {
-      "branch": "codex/archive/loose-metal-operators-20261125",
+      "branch": "archive/loose-metal-operators-20261125",
       "source": "runs/performance/metal-operators-20261125",
       "complete_snapshot": false,
       "files": 4,
@@ -683,7 +683,7 @@
       "tree": "ddfb85c6573101ef98ce8cb2cc999afe359f3f15"
     },
     {
-      "branch": "codex/archive/loose-mse-reduction-20261125",
+      "branch": "archive/loose-mse-reduction-20261125",
       "source": "runs/performance/mse-reduction-20261125",
       "complete_snapshot": false,
       "files": 4,
@@ -701,7 +701,7 @@
       "tree": "949d5fc34698f140ba5cc575b009ea4a303449bc"
     },
     {
-      "branch": "codex/archive/loose-near-exact-20261125",
+      "branch": "archive/loose-near-exact-20261125",
       "source": "runs/performance/near-exact-20261125",
       "complete_snapshot": false,
       "files": 8,
@@ -723,7 +723,7 @@
       "tree": "523cf6c7faddf256e4bc343c2f40f874a69fb26a"
     },
     {
-      "branch": "codex/archive/loose-optimization-followup",
+      "branch": "archive/loose-optimization-followup",
       "source": "runs/performance/optimization-followup",
       "complete_snapshot": false,
       "files": 4,
@@ -741,7 +741,7 @@
       "tree": "33de156333b76fbdba29dfea644e479039b44a40"
     },
     {
-      "branch": "codex/archive/loose-portable-final-20261126",
+      "branch": "archive/loose-portable-final-20261126",
       "source": "runs/performance/portable-final-20261126",
       "complete_snapshot": false,
       "files": 3,
@@ -758,7 +758,7 @@
       "tree": "eeb056f889d5f1ec91bd3e143773b01066cf0c52"
     },
     {
-      "branch": "codex/archive/loose-raster-detail-20261125",
+      "branch": "archive/loose-raster-detail-20261125",
       "source": "runs/performance/raster-detail-20261125",
       "complete_snapshot": false,
       "files": 5,
@@ -777,7 +777,7 @@
       "tree": "a493604119ae36a1a7900d7ebf00ecb746cafd4f"
     },
     {
-      "branch": "codex/archive/loose-relaxed-math-20261126",
+      "branch": "archive/loose-relaxed-math-20261126",
       "source": "runs/performance/relaxed-math-20261126",
       "complete_snapshot": false,
       "files": 10,
@@ -801,7 +801,7 @@
       "tree": "89915ccc510bee8d87ec2224adaba70cef42b578"
     },
     {
-      "branch": "codex/archive/loose-render-copy-20261125",
+      "branch": "archive/loose-render-copy-20261125",
       "source": "runs/performance/render-copy-20261125",
       "complete_snapshot": false,
       "files": 2,
@@ -817,7 +817,7 @@
       "tree": "57487d789099b1b0c3afcf14c60b2639f6b190ab"
     },
     {
-      "branch": "codex/archive/loose-render-forward",
+      "branch": "archive/loose-render-forward",
       "source": "runs/performance/render-forward",
       "complete_snapshot": false,
       "files": 1,
@@ -832,7 +832,7 @@
       "tree": "e6a898c391268695cbe0faa57ddaae772703b395"
     },
     {
-      "branch": "codex/archive/loose-reproduction",
+      "branch": "archive/loose-reproduction",
       "source": "runs/reproduction",
       "complete_snapshot": false,
       "files": 10,
@@ -856,7 +856,7 @@
       "tree": "f532f2fcb76efeae72155c6b8b883606fe5cbfb2"
     },
     {
-      "branch": "codex/archive/loose-roofline-reference",
+      "branch": "archive/loose-roofline-reference",
       "source": "runs/performance/roofline-reference",
       "complete_snapshot": false,
       "files": 1,
@@ -871,7 +871,7 @@
       "tree": "0abea7d1ad1fef09f320ae54394854dd09ade70a"
     },
     {
-      "branch": "codex/archive/loose-submission-latency",
+      "branch": "archive/loose-submission-latency",
       "source": "runs/performance/submission-latency",
       "complete_snapshot": false,
       "files": 5,
@@ -890,61 +890,61 @@
       "tree": "f4319e110bdc9f582b233245136260f91bdc5a1b"
     },
     {
-      "branch": "codex/history/32e8fd6",
+      "branch": "history/32e8fd6",
       "commit": "32e8fd63b1e1d38d9382279fb18fee8cf5fbf2da",
       "subject": "Finalize upstream-compatible mainline and paper option matrix",
       "type": "original complete historical commit"
     },
     {
-      "branch": "codex/history/3e505e1",
+      "branch": "history/3e505e1",
       "commit": "3e505e198eace0bd3fdaf800100c100d70685467",
       "subject": "Add manual Kodak paper benchmark with fast math ablations",
       "type": "original complete historical commit"
     },
     {
-      "branch": "codex/history/7ff8eff",
+      "branch": "history/7ff8eff",
       "commit": "7ff8eff0ae8522abd824432fc5b181468c4225a8",
       "subject": "Validate paper Table 3 settings on two full training runs",
       "type": "original complete historical commit"
     },
     {
-      "branch": "codex/history/4ee3ed3",
+      "branch": "history/4ee3ed3",
       "commit": "4ee3ed31025a90e7f40e1b95b0a0bef92fb0f472",
       "subject": "Optimize FP32 Metal forward and atomic-free raster backward",
       "type": "original complete historical commit"
     },
     {
-      "branch": "codex/history/72a7ed1",
+      "branch": "history/72a7ed1",
       "commit": "72a7ed111001d1d82fe06ad9a2c53f6391e674b2",
       "subject": "Optimize FP32 Metal tile sorting and raster memory access",
       "type": "original complete historical commit"
     },
     {
-      "branch": "codex/history/60bf689",
+      "branch": "history/60bf689",
       "commit": "60bf689dd5e10aeb509d13d28d01d854ad5c125d",
       "subject": "Train 2D GaussianImage loss and Adan entirely on Metal",
       "type": "original complete historical commit"
     },
     {
-      "branch": "codex/history/e5f80c3",
+      "branch": "history/e5f80c3",
       "commit": "e5f80c3ef11942b96fad824efcc261bc046191b5",
       "subject": "Keep 2D Metal intermediates resident across autograd",
       "type": "original complete historical commit"
     },
     {
-      "branch": "codex/history/7912ec3",
+      "branch": "history/7912ec3",
       "commit": "7912ec32918ad1e5bda8900f4aa0151b8e6138c9",
       "subject": "Optimize Metal rasterization and Gaussian binning",
       "type": "original complete historical commit"
     },
     {
-      "branch": "codex/history/59342d5",
+      "branch": "history/59342d5",
       "commit": "59342d52927a2f3d2ef2644fac91b7d982e89252",
       "subject": "Record profiling baseline before Metal optimization",
       "type": "original complete historical commit"
     },
     {
-      "branch": "codex/history/58ec594",
+      "branch": "history/58ec594",
       "commit": "58ec5948dce8dffc00552a5e0486e4148ae37e61",
       "subject": "Port GaussianImage kernels to Metal and C++",
       "type": "original complete historical commit"

@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 from benchmarks.archive_explorations import git
 
 DATA = ROOT/"runs/performance/mainline-finalization-20261127"
-BASE = "codex/explore/full-sum-forward-20261127"
+BASE = "explore/full-sum-forward-20261127"
 BLOBS = {}
 
 
@@ -86,22 +86,22 @@ def main():
     for name in inventory["roots"]:
         root = ROOT/name
         slug = "-".join(root.relative_to(ROOT/"runs/performance").parts)
-        rows.append(create("codex/archive/"+slug, root,
+        rows.append(create("archive/"+slug, root,
             (root/"gsplat/native/dispatch.cpp").exists() and (root/"gaussianimage_cholesky.py").exists()))
         print("archived", rows[-1]["branch"], flush=True)
     rejected = ROOT/"runs/performance/metal-training-rejected-source"
-    if rejected.exists(): rows.append(create("codex/archive/rejected-bf16-all-partials", rejected, False))
+    if rejected.exists(): rows.append(create("archive/rejected-bf16-all-partials", rejected, False))
     raster = {"gpu-all":1024, "ellipse":2048, "subgroup16":4096, "half-stage":8192, "cutoff":16384, "ballot":32768,
               "gpu-ellipse":3072, "gpu-subgroup":5120, "combo3":7168, "combo4":39936,
               "combo-half":15360, "combo-cutoff":23552, "combo-all":31744}
     for name, flags in raster.items():
-        rows.append(create("codex/explore/raster-"+name,
+        rows.append(create("explore/raster-"+name,
             ROOT/"runs/performance/raster-search-20261127/experiment-source-v2", True, dict(raster=flags)))
     forward = {"small":65536, "quad":131072, "exp2":262144, "batch32":524288,
                "pair":1048576, "pixel":2097152, "tight":4194304, "wide":8388608,
                "tight-batch32":4718592, "wide-batch32":8912896}
     for name, flags in forward.items():
-        rows.append(create("codex/explore/forward-"+name,
+        rows.append(create("explore/forward-"+name,
             ROOT/"runs/performance/forward-search-20261127/experiment-source-v3", True, dict(forward=flags)))
     covered = inventory["roots"]+["runs/performance/metal-training-rejected-source"]
     files = subprocess.check_output(["rg", "--files", "--hidden", "--no-ignore", "runs"], cwd=ROOT).decode().splitlines()
@@ -114,10 +114,10 @@ def main():
         key = (parts[2] if depth == 3 else parts[1], str(Path(*parts[:depth])))
         groups.setdefault(key, []).append(str(Path(*parts[depth:])))
     for (group, folder), names in sorted(groups.items()):
-        rows.append(create("codex/archive/loose-"+group, ROOT/folder, False, file_names=names))
+        rows.append(create("archive/loose-"+group, ROOT/folder, False, file_names=names))
     for line in git("log", "--format=%H %s", head).splitlines():
         commit, subject = line.split(" ", 1)
-        branch = "codex/history/"+commit[:7]
+        branch = "history/"+commit[:7]
         ref = "refs/heads/"+branch
         exists = subprocess.run(["git", "show-ref", "--verify", "--quiet", ref], cwd=ROOT).returncode == 0
         if exists: assert git("rev-parse", ref) == commit

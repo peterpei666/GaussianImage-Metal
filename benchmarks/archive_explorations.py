@@ -15,8 +15,8 @@ def git(*args, env=None, data=None):
 
 
 def snapshot(manifest, branch):
-    if not branch.startswith("codex/"):
-        raise ValueError("Archive branches must use codex/")
+    if not branch.startswith(("archive/", "explore/", "history/")):
+        raise ValueError("Archive branches must use archive/, explore/ or history/")
     git("check-ref-format", "refs/heads/"+branch)
     if subprocess.run(["git", "show-ref", "--verify", "--quiet", "refs/heads/"+branch], cwd=ROOT).returncode == 0:
         raise ValueError("Ref already exists: "+branch)
