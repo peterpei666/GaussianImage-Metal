@@ -2,13 +2,17 @@
 constant bool all_raster_splats [[function_constant(7)]];
 constant bool elliptic_raster_bounds [[function_constant(8)]];
 constant bool backward_subgroup16 [[function_constant(9)]];
+constant bool half_raster_stage [[function_constant(10)]];
+constant bool coarse_raster_cutoff [[function_constant(11)]];
 constant bool raster_ballot_masks [[function_constant(12)]];
 constant bool use_all_splats = is_function_constant_defined(all_raster_splats) && all_raster_splats;
 constant bool use_ellipse_bounds = is_function_constant_defined(elliptic_raster_bounds) && elliptic_raster_bounds;
 constant bool use_subgroup16 = is_function_constant_defined(backward_subgroup16) && backward_subgroup16;
+constant bool use_half_stage = is_function_constant_defined(half_raster_stage) && half_raster_stage;
+constant bool use_coarse_cutoff = is_function_constant_defined(coarse_raster_cutoff) && coarse_raster_cutoff;
 constant bool use_ballot_masks = is_function_constant_defined(raster_ballot_masks) && raster_ballot_masks;
-constant float raster_alpha_cutoff = 1.f/255.f;
-constant float raster_sigma_limit = 6.f;
+constant float raster_alpha_cutoff = use_coarse_cutoff ? 1.f/128.f : 1.f/255.f;
+constant float raster_sigma_limit = use_coarse_cutoff ? 5.f : 6.f;
 // The 2D projections have zero depth. Preserve the existing (tile, Gaussian ID)
 // order without carrying a redundant 64-bit depth key through every pass.
 kernel void bin2d_count(
@@ -376,46 +380,6 @@ kernel void bin2d_sort_fixed(
     else sort_tile_ids<8>(ids, start, count, lane);
 }
 
-// Bounded 32-bit lists extend the four-dispatch inference path to large
-// images/counts. Only accepted entries consume capacity; overflow is explicit.
-kernel void bin2d_append_wide(
-    constant uint& count [[buffer(0)]], device const int* radii [[buffer(1)]],
-    constant Dimensions& bounds [[buffer(2)]], device const SplatParameters* parameters [[buffer(3)]],
-    device atomic_uint* counts [[buffer(4)]], device uint* ids [[buffer(5)]],
-    constant uint& prune [[buffer(6)]], uint g [[thread_position_in_grid]]
-) {
-    if (g >= count || radii[g] <= 0) return;
-    const SplatParameters item = parameters[g];
-    const float2 center = item.spatial.xy, extent = float2(item.extent_x, item.extent_y);
-    uint2 first, end;
-    get_tile_bbox(center, radii[g], bounds, first, end);
-    for (uint y = first.y; y < end.y; ++y) {
-        for (uint x = first.x; x < end.x; ++x) {
-            if (prune && splat_misses_tile(center, extent, uint2(x,y))) continue;
-            const uint tile = y*bounds.x+x;
-            const uint index = atomic_fetch_add_explicit(counts+tile, 1u, memory_order_relaxed);
-            if (index < 256) ids[tile*256+index] = g;
-        }
-    }
-}
-
-kernel void bin2d_finish_wide(
-    constant uint& tiles [[buffer(0)]], device const uint* counts [[buffer(1)]],
-    device const uint* ids [[buffer(2)]], device int2* bins [[buffer(3)]],
-    device atomic_uint* metadata [[buffer(4)]], device atomic_int* overflow [[buffer(5)]],
-    uint i [[thread_position_in_grid]], uint lane [[thread_index_in_simdgroup]]
-) {
-    const uint tile = i/32;
-    if (tile >= tiles || lane) return;
-    const uint count = counts[tile];
-    if (count) atomic_fetch_add_explicit(metadata, count, memory_order_relaxed);
-    if (count > 256) {
-        atomic_store_explicit(overflow, 1, memory_order_relaxed);
-        atomic_store_explicit(metadata+1, 4u, memory_order_relaxed);
-    }
-    bins[tile] = count && count <= 256 ? int2(tile*256, tile*256+count) : int2(0);
-}
-
 constant bool use_unit_opacity [[function_constant(0)]];
 constant bool unit_opacity_raster = is_function_constant_defined(use_unit_opacity) && use_unit_opacity;
 
@@ -433,7 +397,7 @@ inline void pack_splat(uint g, float2 center, float3 conic, device const packed_
     const float upper = max(conic.x, conic.z)+off;
     float bound = INFINITY;
     if (bounded && isfinite(upper) && lower > upper*0.001f)
-        bound = ceil(sqrt(16.f/lower))+1.f;
+        bound = ceil(sqrt((use_coarse_cutoff ? 12.f : 16.f)/lower))+1.f;
     output[g].reserved = as_type<uint>(bound);
     // Project the sigma=6 ellipse onto the pixel axes. Reject poorly
     // conditioned and extreme conics before relying on the FP32 determinant.
@@ -441,7 +405,7 @@ inline void pack_splat(uint g, float2 center, float3 conic, device const packed_
     const float product = conic.x*conic.z, det = product - conic.y*conic.y;
     if (bounded && conic.x > 0.f && conic.z > 0.f &&
         product > 1.e-30f && product < 1.e30f && det > 0.001f*product) {
-        extent = min(extent, sqrt(12.5f*(conic.zx/det)) + 0.25f);
+        extent = min(extent, sqrt((use_coarse_cutoff ? 10.f : 12.5f)*(conic.zx/det)) + 0.25f);
     }
     if (use_ellipse_bounds && bounded && opacity >= raster_alpha_cutoff &&
         conic.x > 0.f && conic.z > 0.f && product > 1.e-30f && product < 1.e30f && det > 1.e-5f*product) {
@@ -540,6 +504,8 @@ constant bool narrow_tile_ids = is_function_constant_defined(use_narrow_tile_ids
 
 struct RasterTileScratch {
     float4 geometry[64], appearance[64];
+    half4 geometry_half[64], appearance_half[64];
+    uint half_masks[2];
     float opacity[64];
     uint column_masks[2][8], row_masks[2][8];
 };
@@ -556,6 +522,7 @@ inline void raster_sum_tile(int2 range, uint2 origin, uint tid, uint lane, uint 
     for (int base = 0; base < count; base += 64) {
         const bool valid = base+int(tid) < count;
         float2 center = float2(0.f), extent = float2(0.f);
+        bool reduced = false;
         if (valid) {
             const uint index = range.x+base+tid;
             uint parameter_index = index;
@@ -565,10 +532,20 @@ inline void raster_sum_tile(int2 range, uint2 origin, uint tid, uint lane, uint 
             }
             const SplatParameters item = parameters[parameter_index];
             if (Build) cached_parameters[index] = item;
-            shared.geometry[tid] = item.spatial; shared.appearance[tid] = item.appearance;
+            reduced = use_half_stage && !Build && all(abs(item.spatial.xy-float2(origin)) < 32.f) &&
+                all(abs(item.spatial.zw) < 60000.f) && abs(item.appearance.x) < 60000.f &&
+                item.spatial.z > 1.e-5f && item.appearance.x > 1.e-5f && all(abs(item.appearance.yzw) < 16.f);
+            if (reduced) {
+                shared.geometry_half[tid] = half4(float4(item.spatial.xy-float2(origin), item.spatial.zw));
+                shared.appearance_half[tid] = half4(item.appearance);
+            } else { shared.geometry[tid] = item.spatial; shared.appearance[tid] = item.appearance; }
             if (!unit_opacity_raster) shared.opacity[tid] = item.opacity;
             center = item.spatial.xy-float2(origin);
             extent = float2(item.extent_x, item.extent_y);
+        }
+        if (use_half_stage) {
+            const uint bits = simd_or(reduced ? 1u << lane : 0u);
+            if (lane == 0) shared.half_masks[simd] = bits;
         }
         if (!Cached) {
             const uint bit = valid ? 1u << lane : 0u;
@@ -597,10 +574,13 @@ inline void raster_sum_tile(int2 range, uint2 origin, uint tid, uint lane, uint 
             while (mask) {
                 const uint j = group*32+ctz(mask);
                 mask &= mask-1;
-                const float4 a = shared.geometry[j], b = shared.appearance[j];
+                const bool reduced_parameter = use_half_stage && (shared.half_masks[group] & (1u << (j&31)));
+                const float4 a = reduced_parameter ? float4(shared.geometry_half[j]) : shared.geometry[j];
+                const float4 b = reduced_parameter ? float4(shared.appearance_half[j]) : shared.appearance[j];
                 const float op = unit_opacity_raster ? 1.f : shared.opacity[j];
-                const float2 dx = a.xx - float2(float(origin.x+col), float(origin.x+col+1));
-                const float2 dy = a.yy - float2(float(origin.y+row), float(origin.y+row+1));
+                const uint2 offset = reduced_parameter ? uint2(0) : origin;
+                const float2 dx = a.xx - float2(float(offset.x+col), float(offset.x+col+1));
+                const float2 dy = a.yy - float2(float(offset.y+row), float(offset.y+row+1));
                 const float2 xx = (a.z*dx)*dx, yy = (b.x*dy)*dy, cross = a.w*dx;
 #pragma unroll
                 for (uint k = 0; k < 4; ++k) {
@@ -610,7 +590,7 @@ inline void raster_sum_tile(int2 range, uint2 origin, uint tid, uint lane, uint 
                         // A wider sigma=6 bound and cancellation-scaled margin
                         // keep the cache conservative across shader variants.
                         const float magnitude = abs(xx[k&1])+abs(yy[k/2])+abs(xy);
-                        if (!(op >= 0.f && op <= 1.f && sigma > 6.f+1.e-4f*(1.f+magnitude)))
+                        if (!(op >= 0.f && op <= 1.f && sigma > (use_half_stage ? 6.1f : 6.f)+1.e-4f*(1.f+magnitude)))
                             accepted |= 1u << (j&31);
                         continue;
                     }
