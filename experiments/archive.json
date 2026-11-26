@@ -1,0 +1,9 @@
+{
+  "branch": "codex/archive/forward-search-20261127-experiment-source-v1",
+  "source": "runs/performance/forward-search-20261127/experiment-source-v1",
+  "complete_snapshot": true,
+  "files": 468,
+  "source_sha256": "cfd71dd86c34541fc37f97fd586ed8ea7743a92c6254176377de0ffd30020dbf",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only."
+}

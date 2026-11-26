@@ -7,6 +7,12 @@ constant bool use_all_splats = is_function_constant_defined(all_raster_splats) &
 constant bool use_ellipse_bounds = is_function_constant_defined(elliptic_raster_bounds) && elliptic_raster_bounds;
 constant bool use_subgroup16 = is_function_constant_defined(backward_subgroup16) && backward_subgroup16;
 constant bool use_ballot_masks = is_function_constant_defined(raster_ballot_masks) && raster_ballot_masks;
+constant bool forward_small_tiles [[function_constant(13)]];
+constant bool forward_quad_cull [[function_constant(14)]];
+constant bool forward_exp2 [[function_constant(15)]];
+constant bool use_small_tiles = is_function_constant_defined(forward_small_tiles) && forward_small_tiles;
+constant bool use_quad_cull = is_function_constant_defined(forward_quad_cull) && forward_quad_cull;
+constant bool use_exp2 = is_function_constant_defined(forward_exp2) && forward_exp2;
 constant float raster_alpha_cutoff = 1.f/255.f;
 constant float raster_sigma_limit = 6.f;
 // The 2D projections have zero depth. Preserve the existing (tile, Gaussian ID)
@@ -376,46 +382,6 @@ kernel void bin2d_sort_fixed(
     else sort_tile_ids<8>(ids, start, count, lane);
 }
 
-// Bounded 32-bit lists extend the four-dispatch inference path to large
-// images/counts. Only accepted entries consume capacity; overflow is explicit.
-kernel void bin2d_append_wide(
-    constant uint& count [[buffer(0)]], device const int* radii [[buffer(1)]],
-    constant Dimensions& bounds [[buffer(2)]], device const SplatParameters* parameters [[buffer(3)]],
-    device atomic_uint* counts [[buffer(4)]], device uint* ids [[buffer(5)]],
-    constant uint& prune [[buffer(6)]], uint g [[thread_position_in_grid]]
-) {
-    if (g >= count || radii[g] <= 0) return;
-    const SplatParameters item = parameters[g];
-    const float2 center = item.spatial.xy, extent = float2(item.extent_x, item.extent_y);
-    uint2 first, end;
-    get_tile_bbox(center, radii[g], bounds, first, end);
-    for (uint y = first.y; y < end.y; ++y) {
-        for (uint x = first.x; x < end.x; ++x) {
-            if (prune && splat_misses_tile(center, extent, uint2(x,y))) continue;
-            const uint tile = y*bounds.x+x;
-            const uint index = atomic_fetch_add_explicit(counts+tile, 1u, memory_order_relaxed);
-            if (index < 256) ids[tile*256+index] = g;
-        }
-    }
-}
-
-kernel void bin2d_finish_wide(
-    constant uint& tiles [[buffer(0)]], device const uint* counts [[buffer(1)]],
-    device const uint* ids [[buffer(2)]], device int2* bins [[buffer(3)]],
-    device atomic_uint* metadata [[buffer(4)]], device atomic_int* overflow [[buffer(5)]],
-    uint i [[thread_position_in_grid]], uint lane [[thread_index_in_simdgroup]]
-) {
-    const uint tile = i/32;
-    if (tile >= tiles || lane) return;
-    const uint count = counts[tile];
-    if (count) atomic_fetch_add_explicit(metadata, count, memory_order_relaxed);
-    if (count > 256) {
-        atomic_store_explicit(overflow, 1, memory_order_relaxed);
-        atomic_store_explicit(metadata+1, 4u, memory_order_relaxed);
-    }
-    bins[tile] = count && count <= 256 ? int2(tile*256, tile*256+count) : int2(0);
-}
-
 constant bool use_unit_opacity [[function_constant(0)]];
 constant bool unit_opacity_raster = is_function_constant_defined(use_unit_opacity) && use_unit_opacity;
 
@@ -538,23 +504,25 @@ kernel void raster_sum_backward_packed(
 constant bool use_narrow_tile_ids [[function_constant(2)]];
 constant bool narrow_tile_ids = is_function_constant_defined(use_narrow_tile_ids) && use_narrow_tile_ids;
 
-struct RasterTileScratch {
-    float4 geometry[64], appearance[64];
-    float opacity[64];
-    uint column_masks[2][8], row_masks[2][8];
+template<uint Batch>
+struct RasterTileScratchBase {
+    float4 geometry[Batch], appearance[Batch];
+    float opacity[Batch];
+    uint column_masks[Batch/32][8], row_masks[Batch/32][8];
 };
+using RasterTileScratch = RasterTileScratchBase<64>;
 
 // Each SIMD group builds axis coverage masks for 32 consecutive splats.
 // A 2x2 pixel group walks its candidate bits in the original Gaussian order.
-template<bool Cached = false, bool Build = false, bool FastExp = false>
+template<bool Cached = false, bool Build = false, bool FastExp = false, uint Batch = 64>
 inline void raster_sum_tile(int2 range, uint2 origin, uint tid, uint lane, uint simd,
-    device const int* ids, device const SplatParameters* parameters, threadgroup RasterTileScratch& shared,
+    device const int* ids, device const SplatParameters* parameters, threadgroup RasterTileScratchBase<Batch>& shared,
     thread float3 (&values)[4], thread int (&last)[4], uint tile = 0,
     device uint* masks = nullptr, device SplatParameters* cached_parameters = nullptr) {
     const int count = use_all_splats ? range.y-range.x : min(range.y-range.x, 256);
     const uint col = (tid&7)*2, row = (tid/8)*2;
-    for (int base = 0; base < count; base += 64) {
-        const bool valid = base+int(tid) < count;
+    for (int base = 0; base < count; base += Batch) {
+        const bool valid = tid < Batch && base+int(tid) < count;
         float2 center = float2(0.f), extent = float2(0.f);
         if (valid) {
             const uint index = range.x+base+tid;
@@ -570,7 +538,8 @@ inline void raster_sum_tile(int2 range, uint2 origin, uint tid, uint lane, uint 
             center = item.spatial.xy-float2(origin);
             extent = float2(item.extent_x, item.extent_y);
         }
-        if (!Cached) {
+        const bool direct = use_small_tiles && !Cached && count <= 8;
+        if (!Cached && !direct && tid < Batch) {
             const uint bit = valid ? 1u << lane : 0u;
 #pragma unroll
             for (uint pair = 0; pair < 8; ++pair) {
@@ -584,10 +553,11 @@ inline void raster_sum_tile(int2 range, uint2 origin, uint tid, uint lane, uint 
             }
         }
         threadgroup_barrier(mem_flags::mem_threadgroup);
-        for (int group = 0; group < min(2, (count-base+31)/32); ++group) {
+        for (int group = 0; group < min(int(Batch/32), (count-base+31)/32); ++group) {
             const uint mask_index = tile*512+(base/64)*128+group*64+tid;
             uint mask;
             if (Cached) mask = masks[mask_index];
+            else if (direct) mask = (1u << uint(count))-1u;
             else {
                 const uint xs = shared.column_masks[group][col/2];
                 const uint ys = shared.row_masks[group][row/2];
@@ -601,6 +571,14 @@ inline void raster_sum_tile(int2 range, uint2 origin, uint tid, uint lane, uint 
                 const float op = unit_opacity_raster ? 1.f : shared.opacity[j];
                 const float2 dx = a.xx - float2(float(origin.x+col), float(origin.x+col+1));
                 const float2 dy = a.yy - float2(float(origin.y+row), float(origin.y+row+1));
+                if (use_quad_cull && !Build && op >= 0.f && op <= 1.f &&
+                    a.z > 0.f && b.x > 0.f && a.z*b.x-a.w*a.w > .001f*a.z*b.x) {
+                    const float qx = (dx.x+dx.y)*.5f, qy = (dy.x+dy.y)*.5f;
+                    const float xx = a.z*qx*qx, yy = b.x*qy*qy, xy = a.w*qx*qy;
+                    const float lower = .5f*(xx+yy)+xy
+                        -.5f*(abs(a.z*qx+a.w*qy)+abs(a.w*qx+b.x*qy));
+                    if (lower > 6.f+.01f+.0001f*(abs(xx)+abs(yy)+abs(xy))) continue;
+                }
                 const float2 xx = (a.z*dx)*dx, yy = (b.x*dy)*dy, cross = a.w*dx;
 #pragma unroll
                 for (uint k = 0; k < 4; ++k) {
@@ -616,7 +594,8 @@ inline void raster_sum_tile(int2 range, uint2 origin, uint tid, uint lane, uint 
                     }
                     if (sigma < 0.f || (op >= 0.f && op <= 1.f && sigma > raster_sigma_limit)) continue;
                     float alpha;
-                    if constexpr (FastExp) alpha = min(1.f, op*fast::exp(-sigma));
+                    if constexpr (FastExp) alpha = min(1.f, op*(use_exp2
+                        ? fast::exp2(-sigma*1.4426950408889634f) : fast::exp(-sigma)));
                     else alpha = min(1.f, op*precise::exp(-sigma));
                     if (alpha < raster_alpha_cutoff) continue;
                     accepted |= 1u << (j&31);
@@ -626,7 +605,7 @@ inline void raster_sum_tile(int2 range, uint2 origin, uint tid, uint lane, uint 
             }
             if (Build) masks[mask_index] = accepted;
         }
-        if (base+64 < count) threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (base+int(Batch) < count) threadgroup_barrier(mem_flags::mem_threadgroup);
     }
 }
 
@@ -711,6 +690,28 @@ kernel void raster_sum_forward_image(
 ) {
     if (metadata[1]) return;
     threadgroup RasterTileScratch shared;
+    const uint2 origin = uint2(tile%p.tiles_x, tile/p.tiles_x)*16;
+    const int2 range = bins[tile];
+    float3 values[4] = {};
+    int last[4] = {};
+    if (fast_raster_exp)
+        raster_sum_tile<false, false, true>(range, origin, tid, lane, simd, ids, parameters, shared, values, last);
+    else
+        raster_sum_tile(range, origin, tid, lane, simd, ids, parameters, shared, values, last);
+    store_raster_quad(p, range, origin, tid, metadata, background, image, final_idx, outputs & ~2u, values, last);
+}
+
+kernel void raster_sum_forward_batch32(
+    constant RasterParams& p [[buffer(0)]], device const int* ids [[buffer(1)]],
+    device const int2* bins [[buffer(2)]], device const uint* metadata [[buffer(3)]],
+    device const packed_float3* background [[buffer(7)]], device packed_float3* image [[buffer(11)]],
+    device int* final_idx [[buffer(13)]], constant uint& outputs [[buffer(14)]],
+    device const SplatParameters* parameters [[buffer(26)]],
+    uint tile [[threadgroup_position_in_grid]], uint tid [[thread_index_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]], uint simd [[simdgroup_index_in_threadgroup]]
+) {
+    if (metadata[1]) return;
+    threadgroup RasterTileScratchBase<32> shared;
     const uint2 origin = uint2(tile%p.tiles_x, tile/p.tiles_x)*16;
     const int2 range = bins[tile];
     float3 values[4] = {};
