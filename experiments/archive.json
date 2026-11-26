@@ -1,0 +1,17 @@
+{
+  "branch": "codex/archive/loose-submission-latency",
+  "source": "runs/performance/submission-latency",
+  "complete_snapshot": false,
+  "files": 5,
+  "source_sha256": "5a23415624c3a03e1125b21728e7790efa495ecc735ac8d339645089fa759cef",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+  "type": "loose analysis scripts and source evidence",
+  "file_selection": [
+    "gi-forward-submit-experiments.py",
+    "gi-fused-clear-paired.py",
+    "gi-submit-latency.mm",
+    "pre-paired/gsplat/native/metal_2d.inc",
+    "pre-paired/gsplat/native/metal_resident_host.h"
+  ]
+}
