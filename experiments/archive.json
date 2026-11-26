@@ -1,0 +1,16 @@
+{
+  "branch": "codex/archive/loose-mse-reduction-20261125",
+  "source": "runs/performance/mse-reduction-20261125",
+  "complete_snapshot": false,
+  "files": 4,
+  "source_sha256": "36c19e0793167c9943641a762cb98cc5b1d0abfcd3b3117307f1f1dd4758f37a",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+  "type": "loose analysis scripts and source evidence",
+  "file_selection": [
+    "batch_exp.py",
+    "compare.py",
+    "exp_compare.py",
+    "worker.py"
+  ]
+}
