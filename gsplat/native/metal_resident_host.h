@@ -300,7 +300,7 @@ struct ResidentSession {
     std::vector<CompatTilePair> compat_pairs;
     bool full_compat_ready = false;
     bool prefer_general = false;
-    NSMutableDictionary<NSString*, id<MTLComputePipelineState>>* local_pipelines[2*(RasterBallotMasks << 1)] = {};
+    std::unordered_map<unsigned, NSMutableDictionary<NSString*, id<MTLComputePipelineState>>*> local_pipelines;
 
     MetalContext& context() { return metal_context(); }
     unsigned tiles() const { return raster.tiles_x * ((raster.height + 15) / 16); }
@@ -391,6 +391,9 @@ struct ResidentSession {
         specialization |= (metal_options & 2048) ? EllipticRasterBounds : 0;
         specialization |= (metal_options & 4096) ? BackwardSubgroup16 : 0;
         specialization |= (metal_options & 32768) ? RasterBallotMasks : 0;
+        specialization |= (metal_options & 65536) ? ForwardSmallTiles : 0;
+        specialization |= (metal_options & 131072) ? ForwardQuadCull : 0;
+        specialization |= (metal_options & 262144) ? ForwardExp2 : 0;
         if (profile.profiling_mode) encoder.label = name;
         const bool fast = (metal_options & 4) || ((metal_options & 2) && [name hasPrefix:@"raster_"]);
         auto& pipelines = local_pipelines[unsigned(fast)+2*specialization];
@@ -537,37 +540,29 @@ struct ResidentSession {
     }
 
     void encode_fixed_sort(ResidentCommands& commands, unsigned prune = 1) {
-        const bool wide = wide_tiles();
-        profile.fixed_tile_id_bytes = wide ? 4 : 2;
+        profile.fixed_tile_id_bytes = sizeof(std::uint16_t);
         const unsigned bounds[] = {raster.tiles_x, (raster.height+15)/16, 1};
         const unsigned tile_count = tiles();
         auto encoder = commands.stage(16);
-        select(encoder, wide ? @"bin2d_append_wide" : @"bin2d_append_fixed");
+        select(encoder, @"bin2d_append_fixed");
         scalar(encoder, &n, 4, 0); bind(encoder, Radii, 1); scalar(encoder, bounds, 12, 2);
         bind(encoder, PackedParameters, 3); bind(encoder, TileCounts, 4); bind(encoder, FixedIds, 5);
         scalar(encoder, &prune, 4, 6); linear(encoder, n, 128);
         encoder = commands.stage(17);
         const bool unordered = (metal_options & 1) || (prune && (metal_options & 512)) || (metal_options & 1024);
-        select(encoder, wide ? @"bin2d_finish_wide" : @"bin2d_sort_fixed", unordered ? UnorderedTileIds : 0);
+        select(encoder, @"bin2d_sort_fixed", unordered ? UnorderedTileIds : 0);
         scalar(encoder, &tile_count, 4, 0); bind(encoder, TileCounts, 1);
         bind(encoder, FixedIds, 2); bind(encoder, Bins, 3);
         bind(encoder, Metadata, 4); bind(encoder, SortFlag, 5);
         linear(encoder, tile_count*32, 128);
     }
 
-    bool wide_tiles() const {
-        // The broad experiment regressed on 24MP images. Keep the compact
-        // four-dispatch extension within the existing 8192-tile working set.
-        return (metal_options & 65536) && (metal_options & 1024) && (metal_options & 8) &&
-            n > 65535 && tiles() <= 8192;
-    }
-
     bool supports_fixed_tiles() const {
-        return ((n <= 65535 && tiles() <= 8192) || wide_tiles()) && !prefer_general;
+        return n <= 65535 && tiles() <= 8192 && !prefer_general;
     }
 
     void allocate_fixed_ids() {
-        buffer(FixedIds, std::size_t(tiles())*256*(wide_tiles() ? 4 : 2));
+        buffer(FixedIds, std::size_t(tiles())*256*sizeof(std::uint16_t));
     }
 
     void encode_fixed_forward(ResidentCommands& commands) {
@@ -600,13 +595,16 @@ struct ResidentSession {
 
     void encode_render(ResidentCommands& commands, unsigned outputs = 1, const unsigned* clamp_mask = nullptr, ResidentBuffer ids = SortedIds) {
         auto encoder = commands.stage(clamp_mask ? 22 : 3);
-        unsigned variant = (unit_opacity ? UnitOpacity : 0) | (ids == FixedIds && !wide_tiles() ? NarrowTileIds : 0);
+        const bool cells = !clamp_mask && !(outputs & 2) && !raster_cached && (metal_options & (1048576 | 2097152));
+        unsigned variant = (unit_opacity ? UnitOpacity : 0) | (ids == FixedIds ? NarrowTileIds : 0);
         if (clamp_mask && !(outputs & 2)) variant |= NoTrainIndices;
         if ((clamp_mask || !(outputs & 2)) && (metal_options & 128)) variant |= FastRasterExp;
         if (!clamp_mask && !(outputs & 2) && (metal_options & 128)) variant |= FusedRasterArithmetic;
         select(encoder, clamp_mask ? @"raster_sum_training_mse" :
             (raster_cached ? @"raster_sum_forward_cached" :
-             (outputs & 2 ? @"raster_sum_forward_batched" : @"raster_sum_forward_image")), variant);
+             (outputs & 2 ? @"raster_sum_forward_batched" :
+              (cells ? ((metal_options & 2097152) ? @"raster_sum_forward_pixel" : @"raster_sum_forward_pair") :
+               ((metal_options & 524288) ? @"raster_sum_forward_batch32" : @"raster_sum_forward_image")))), variant);
         if (raster_cached) bind(encoder, RasterMasks, 27);
         if (clamp_mask) {
             bind(encoder, TrainTarget, 15); bind(encoder, TrainLossParts, 16);
@@ -620,7 +618,7 @@ struct ResidentSession {
         if (metal_options & 8) outputs |= 4;  // Clamped, contiguous NCHW inference output.
         scalar(encoder, &outputs, sizeof(outputs), 14);
         bind(encoder, raster_cached ? TileParameters : PackedParameters, 26);
-        indirect(encoder, 2, 64);
+        indirect(encoder, 2, cells ? ((metal_options & 2097152) ? 256 : 128) : 64);
     }
 
     void forward(const Buffer* inputs, const Buffer* outputs, bool detailed, int* status) {
@@ -1086,7 +1084,7 @@ const char* resident_api(Function function) {
 
 // The resident host and Metal source share the dense-deferral status protocol.
 // Reject mixed source/library benchmarking instead of using stale metadata.
-extern "C" unsigned gi_resident_protocol_version() { return 4; }
+extern "C" unsigned gi_resident_protocol_version() { return 3; }
 
 extern "C" const char* gi_resident_create(
     const char* source, unsigned n, unsigned width, unsigned height, unsigned kind, unsigned options, void** result
