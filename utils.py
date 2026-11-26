@@ -2,10 +2,19 @@ import torch.nn.functional as F
 from pytorch_msssim import ms_ssim, ssim
 import torch
 
+from gsplat import backend
+
 def loss_fn(pred, target, loss_type='L2', lambda_value=0.7):
     target = target.detach()
     pred = pred.float()
     target  = target.float()
+    result_device = pred.device
+    # The Metal renderer exposes CPU tensors to autograd. Run the large
+    # separable SSIM convolutions and their gradients on the same Apple GPU.
+    if (loss_type in ('Fusion2', 'Fusion1', 'SSIM') and backend._BACKEND.get() == 'metal'
+            and pred.device.type == target.device.type == 'cpu' and pred.ndim == 4
+            and min(pred.shape[-2:]) >= 11 and torch.backends.mps.is_available()):
+        pred, target = pred.to('mps'), target.to('mps')
     if loss_type == 'L2':
         loss = F.mse_loss(pred, target)
     elif loss_type == 'L1':
@@ -22,7 +31,7 @@ def loss_fn(pred, target, loss_type='L2', lambda_value=0.7):
         loss = lambda_value * F.l1_loss(pred, target) + (1-lambda_value) * (1 - ms_ssim(pred, target, data_range=1, size_average=True))
     elif loss_type == 'Fusion_hinerv':
         loss = lambda_value * F.l1_loss(pred, target) + (1-lambda_value)  * (1 - ms_ssim(pred, target, data_range=1, size_average=True, win_size=5))
-    return loss
+    return loss.to(result_device)
 
 def strip_lowerdiag(L):
     if L.shape[1] == 3:

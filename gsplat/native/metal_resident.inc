@@ -7,18 +7,19 @@ kernel void resident_scan_blocks(
     uint group [[threadgroup_position_in_grid]],
     uint tid [[thread_index_in_threadgroup]]
 ) {
-    threadgroup uint values[256];
-    const uint i = group * 256 + tid;
-    values[tid] = i < count ? uint(hits[i]) : 0;
+    threadgroup uint subtotals[8];
+    const uint i = group*256 + tid;
+    uint prefix = simd_prefix_inclusive_sum(i < count ? uint(hits[i]) : 0u);
+    if ((tid & 31) == 31) subtotals[tid/32] = prefix;
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    for (uint stride = 1; stride < 256; stride <<= 1) {
-        const uint previous = tid >= stride ? values[tid - stride] : 0;
-        threadgroup_barrier(mem_flags::mem_threadgroup);
-        values[tid] += previous;
-        threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (tid < 32) {
+        const uint offset = simd_prefix_exclusive_sum(tid < 8 ? subtotals[tid] : 0u);
+        if (tid < 8) subtotals[tid] = offset;
     }
-    if (i < count) cumulative[i] = int(values[tid]);
-    if (tid == 255) totals[group] = values[tid];
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    prefix += subtotals[tid/32];
+    if (i < count) cumulative[i] = int(prefix);
+    if (tid == 255) totals[group] = prefix;
 }
 
 kernel void resident_scan_offsets(
@@ -67,13 +68,8 @@ kernel void resident_add_xy(
     if (i < count) gradient[i] += extra[i];
 }
 
-// The Python reference returns the background when there are no intersections.
-kernel void resident_empty_image(
-    constant RasterParams& p [[buffer(0)]],
-    device const uint* metadata [[buffer(1)]],
-    device const packed_float3* background [[buffer(2)]],
-    device packed_float3* image [[buffer(3)]],
-    uint pixel [[thread_position_in_grid]]
-) {
-    if (pixel < p.width * p.height && metadata[0] == 0) image[pixel] = background[0];
+// Diagnostic-only streaming traffic; never dispatched by rendering/training.
+kernel void profile_memory_stream(device uint4* values [[buffer(0)]],
+    constant uint& count [[buffer(1)]], uint i [[thread_position_in_grid]]) {
+    if (i < count) values[i] = values[i] * uint4(1664525u) + uint4(i+1013904223u);
 }

@@ -1,7 +1,7 @@
 // Derived from the GaussianImage gsplat rasterizers. See ../LICENSE.
 // Each invocation processes one pixel using its tile's sorted Gaussian list.
 
-enum RasterMode : unsigned { Composited, Sum, Generalized, Video };
+enum RasterMode : unsigned { Composited, Sum, Generalized, Video, FullSum };
 
 struct RasterParams {
     unsigned width, height, block_width, block_height, tiles_x, channels, mode;
@@ -15,7 +15,7 @@ inline int2 pixel_tile(const RasterParams p, unsigned pixel, DEVICE const int2* 
 }
 
 inline bool additive(const RasterParams p) {
-    return p.mode == Sum || p.mode == Generalized;
+    return p.mode == Sum || p.mode == Generalized || p.mode == FullSum;
 }
 
 inline float spatial_sigma(float3 conic, float2 d) {
@@ -48,7 +48,7 @@ KERNEL void raster_forward(
     const bool is_sum = additive(p);
     const bool rgb = p.channels == 3;
     // The upstream RGB sum kernels visit only the first batch in each tile.
-    const int end = is_sum && rgb ? min(range.y, range.x + BLOCK_X * BLOCK_Y) : range.y;
+    const int end = is_sum && rgb && p.mode != FullSum ? min(range.y, range.x + BLOCK_X * BLOCK_Y) : range.y;
     float transmittance = 1.f;
     int last = 0;
     int index = range.x;

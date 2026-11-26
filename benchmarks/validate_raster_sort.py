@@ -56,7 +56,9 @@ def main(args):
                 # Packing, key removal and conservative zero tests must preserve
                 # every FP32 forward value and every tile/Gaussian partial.
                 # Gaussian reduction uses scheduling-dependent linked-list order.
-                if not key.startswith("snapshot."):
+                if key == "loss" and args.loss_atol:
+                    torch.testing.assert_close(value, expected, atol=args.loss_atol, rtol=0)
+                elif not key.startswith("snapshot."):
                     assert bitwise, (name, key, errors[key])
                 assert torch.isfinite(value).all(), (name, key)
             records.append(dict(name=name, errors=errors))
@@ -69,6 +71,7 @@ def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--loss-atol", type=float, default=0, help="Absolute tolerance for a changed FP32 scalar reduction tree")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--capture", type=Path)
     mode.add_argument("--reference", type=Path)

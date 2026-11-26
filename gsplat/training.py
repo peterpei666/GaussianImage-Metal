@@ -7,6 +7,7 @@ parameters; step() reads back only status and the scalar pre-update MSE.
 import ctypes as c
 from functools import lru_cache
 import math
+import operator
 from time import perf_counter
 
 import torch
@@ -26,6 +27,7 @@ class _Options(c.Structure):
         ("no_prox", c.c_uint),
         *((name, c.c_float) for name in ("complement1", "complement2", "complement3", "decay_factor")),
         ("clamp_mask", c.c_uint),
+        ("bound_stride", c.c_uint),
     ]
 
 
@@ -44,6 +46,7 @@ def _training_library():
     signatures = {
         "gi_training_create": [c.c_char_p, c.c_uint, c.c_uint, c.c_uint, c.c_uint, c.c_uint, pointer, c.POINTER(c.c_void_p)],
         "gi_training_step": [c.c_void_p, c.POINTER(_Options), c.c_int, c.POINTER(c.c_float), c.POINTER(c.c_int)],
+        "gi_training_batch": [c.c_void_p, c.POINTER(_Options), c.c_uint, c.c_int, c.POINTER(c.c_float), c.POINTER(c.c_uint)],
         "gi_training_sorted": [c.c_void_p, pointer, c.POINTER(_Options), c.c_int, c.POINTER(c.c_float)],
         "gi_training_snapshot": [c.c_void_p, pointer],
         "gi_training_geometry": [c.c_void_p, pointer],
@@ -57,12 +60,15 @@ def _training_library():
 
 
 class _TrainingState(_State):
-    def __init__(self, count, width, height, kind, inputs):
+    def __init__(self, count, width, height, kind, inputs, precision="fp32"):
         self.handle = c.c_void_p()
         self.library = _training_library()
         _check(self.library.gi_training_create(
             backend._metal_source(), count, width, height, kind,
-            backend._METAL_OPTIONS.get(), _buffers(inputs), c.byref(self.handle),
+            backend._METAL_OPTIONS.get() | (backend._raster_flags() if precision == "fp32" else 0)
+            | (128 if backend._FAST_TRAINING_EXP.get() else 0)
+            | (256 if backend._RELAXED_TRAINING_REDUCTION.get() else 0),
+            _buffers(inputs), c.byref(self.handle),
         ))
 
     def __del__(self):
@@ -108,6 +114,15 @@ class MetalTrainer:
         self.count = model.init_num_points
         if self.count < 1 or any(not p.requires_grad for p in self.parameters):
             raise ValueError("Training requires nonempty trainable parameters")
+        dimensions = 2 if self.kind else 3
+        shapes = [(self.count, 2), (self.count, dimensions)]
+        if self.kind:
+            shapes.append((self.count, 1))
+        shapes.append((self.count, 3))
+        if [tuple(p.shape) for p in self.parameters] != shapes:
+            raise ValueError("Training parameter shapes must agree with init_num_points")
+        if self.kind and model.rotation_activation is not torch.sigmoid:
+            raise ValueError("MetalTrainer requires sigmoid rotation; use model.train_iter for custom activations")
         if target.shape != (1, 3, model.H, model.W) or target.device.type != "cpu" or target.dtype != torch.float32:
             raise ValueError("Target must be CPU float32 with shape (1, 3, H, W)")
         self.steps = self.group.get("step", 0)
@@ -118,18 +133,43 @@ class MetalTrainer:
                 model.optimizer.state[p].get(name, torch.zeros_like(p)) for p in self.parameters
             ]))
         bound = model.bound if self.kind else model.cholesky_bound
-        initial += [model._opacity, model.background, bound, target[0].permute(1, 2, 0).contiguous()]
-        self._state = _TrainingState(self.count, model.W, model.H, self.kind, initial)
+        buffers = (model._opacity, model.background, bound)
+        if any(t.device.type != 'cpu' or t.dtype != torch.float32 or t.requires_grad for t in buffers):
+            raise ValueError("Opacity, background and covariance offsets must be frozen CPU float32 tensors")
+        if model._opacity.numel() != self.count or model.background.shape != (3,):
+            raise ValueError("Invalid opacity or background shape")
+        try:
+            expanded_bound = torch.broadcast_to(bound, (self.count, dimensions))
+        except RuntimeError as error:
+            raise ValueError("Covariance offsets must broadcast to the Gaussian shape parameters") from error
+        self.bound_stride = 0 if self.count == 1 or expanded_bound.stride(0) == 0 else dimensions
+        native_bound = expanded_bound.contiguous() if self.bound_stride else expanded_bound[0].contiguous()
+        initial += [model._opacity.contiguous(), model.background.contiguous(), native_bound,
+                    target[0].permute(1, 2, 0).contiguous()]
+        work_order = None
+        if precision == "fp32":
+            # Visit nearby Gaussian centers together so their gradient reads
+            # can share cache lines. Each Gaussian retains its original ID.
+            size = model._xyz.new_tensor((model.W, model.H))
+            centers = (model._xyz.detach().tanh()*0.5+0.5)*size
+            cells = (centers/8).to(torch.int64).clamp_min_(0)
+            key = cells[:, 1]*((model.W+7)//8+1) + cells[:, 0]
+            work_order = torch.argsort(key, stable=True).to(torch.int32)
+        initial.append(work_order)
+        self._state = _TrainingState(self.count, model.W, model.H, self.kind, initial, precision)
         self._closed = False
         self._completed_steps = 0
+        self._dense_step = False
 
     @staticmethod
     def _flatten(values):
         return torch.cat([value.detach().reshape(-1) for value in values])
 
-    def _options(self):
+    def _options(self, step=None, lr=None):
         beta1, beta2, beta3 = self.group["betas"]
-        step, lr, decay = self.steps + 1, self.group["lr"], self.group["weight_decay"]
+        step = self.steps + 1 if step is None else step
+        lr = self.group["lr"] if lr is None else lr
+        decay = self.group["weight_decay"]
         return _Options(
             self.count, self.kind, step, self.precision == "bf16",
             lr, beta1, beta2, beta3, self.group["eps"], decay,
@@ -137,6 +177,7 @@ class MetalTrainer:
             self.group["no_prox"], 1-beta1, 1-beta2, 1-beta3,
             1-lr*decay if self.group["no_prox"] else 1+lr*decay,
             _clamp_mask(),
+            self.bound_stride,
         )
 
     def step(self):
@@ -149,18 +190,18 @@ class MetalTrainer:
         _check(state.library.gi_training_step(
             state.handle, c.byref(options), detailed, c.byref(loss), c.byref(status),
         ))
+        self._dense_step = bool(status.value)
         if status.value:
-            _, count = state.profile()
-            keys, ids = torch.empty(count, dtype=torch.int64), torch.empty(count, dtype=torch.int32)
-            _check(state.library.gi_resident_intersections(state.handle, _buffers((keys, ids))))
-            _, permutation = torch.sort(keys)
-            sorted_ids = ids[permutation].contiguous()
+            sorted_ids = state.sort_indices()
             _check(state.library.gi_training_sorted(
                 state.handle, _buffers((sorted_ids,)), c.byref(options), detailed, c.byref(loss),
             ))
         if detailed:
             profile, _ = state.profile()
-            state.record("training_step", started, profile)
+            state.record("training_step", started, profile, steps_requested=1, steps_completed=1)
+        return self._accept_step(loss.value)
+
+    def _accept_step(self, loss):
         self.steps += 1
         self._completed_steps += 1
         self.group["step"] = self.steps
@@ -170,10 +211,47 @@ class MetalTrainer:
         if scheduler.last_epoch % scheduler.step_size == 0:
             self.group["lr"] *= scheduler.gamma
         scheduler._last_lr = [self.group["lr"]]
-        if not math.isfinite(loss.value):
+        if not math.isfinite(loss):
             raise RuntimeError("Non-finite Metal training loss")
-        psnr = -10*math.log10(loss.value) if loss.value else float("inf")
-        return torch.tensor(loss.value, dtype=torch.float32), psnr
+        psnr = -10*math.log10(loss) if loss else float("inf")
+        return torch.tensor(loss, dtype=torch.float32), psnr
+
+    def step_many(self, count, *, profile_batches=False):
+        """Advance count steps, using at most 16 FP32 steps per submission."""
+        if self._closed:
+            raise RuntimeError("MetalTrainer is closed")
+        count = operator.index(count)
+        if count < 1:
+            raise ValueError("count must be positive")
+        if count > 16:
+            results = []
+            for start in range(0, count, 16):
+                results.extend(self.step_many(min(16, count-start), profile_batches=profile_batches))
+            return results
+        profiling = backend._PROFILE_SINK.get() is not None
+        if self._dense_step or self.precision != "fp32" or (profiling and not profile_batches):
+            return [self.step() for _ in range(count)]
+
+        scheduler = self.model.scheduler
+        lr = self.group["lr"]
+        options = (_Options * count)()
+        for i in range(count):
+            options[i] = self._options(self.steps + i + 1, lr)
+            if (scheduler.last_epoch + i + 1) % scheduler.step_size == 0:
+                lr *= scheduler.gamma
+
+        losses, completed = (c.c_float * count)(), c.c_uint()
+        state = self._state
+        started = perf_counter() if profiling else 0
+        _check(state.library.gi_training_batch(
+            state.handle, options, count, int(profiling), losses, c.byref(completed)))
+        if profiling:
+            profile, intersections = state.profile()
+            state.record("training_batch", started, profile, steps_requested=count,
+                         steps_completed=completed.value, intersections=intersections)
+        results = [self._accept_step(losses[i]) for i in range(completed.value)]
+        results.extend(self.step() for _ in range(count - completed.value))
+        return results
 
     def snapshot(self, optimizer=True, gradients=False):
         if self._closed:

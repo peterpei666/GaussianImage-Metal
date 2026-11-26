@@ -1,0 +1,786 @@
+{
+  "code_sha256": "527c4cda3bc9abaf7710bcea40284afbe4a61ac821e77b8533e219a7ac365140",
+  "runtime": {
+    "python": "3.11.14 (main, Apr 23 2026, 20:45:37) [Clang 17.0.0 (clang-1700.0.13.3)]",
+    "macos": "26.5.2",
+    "packages": {
+      "torch": "2.15.0",
+      "numpy": "2.4.6",
+      "Pillow": "13.0.0",
+      "pytorch-msssim": "1.0.0"
+    }
+  },
+  "full_run_started": false,
+  "big_plan": {
+    "images": 11,
+    "cases": 33,
+    "iterations": 20000,
+    "points": [
+      50000,
+      100000,
+      200000
+    ],
+    "checkpoints": 330,
+    "source_pixels": 24000000,
+    "resized": false
+  },
+  "correctness": {
+    "regression_tests": 58,
+    "all_passed": true,
+    "ms_ssim_stripe_absolute_tolerance": 3e-07,
+    "resume_verified": true,
+    "portrait_and_landscape_200k_32step_weights_bitwise_equal": true
+  },
+  "cache_ab": {
+    "records": [
+      {
+        "mode": "old",
+        "timing": {
+          "sync_seconds_per_frame": 0.012417966666301556,
+          "sync_fps": 80.5284815841618,
+          "frames": 30,
+          "output": "completed full-resolution CPU RGB tensor",
+          "full_gpu_batch": {
+            "frames": 16,
+            "wall_seconds_per_frame": 0.004546606749499915,
+            "wall_fps": 219.94424745663142,
+            "gpu_seconds_per_frame": 0.0045247161460792995,
+            "gpu_fps": 221.00833902398662,
+            "output": "GPU buffer reused; only final image retained"
+          }
+        },
+        "events": []
+      },
+      {
+        "mode": "new",
+        "timing": {
+          "sync_seconds_per_frame": 0.005700856966723222,
+          "sync_fps": 175.41222413352125,
+          "frames": 30,
+          "output": "completed full-resolution CPU RGB tensor",
+          "full_gpu_batch": {
+            "frames": 16,
+            "wall_seconds_per_frame": 0.004759083312819712,
+            "wall_fps": 210.12449967124223,
+            "gpu_seconds_per_frame": 0.004739518229143869,
+            "gpu_fps": 210.9919092305373,
+            "output": "GPU buffer reused; only final image retained"
+          }
+        },
+        "events": []
+      },
+      {
+        "mode": "new",
+        "timing": {
+          "sync_seconds_per_frame": 0.005600158333254513,
+          "sync_fps": 178.56637982213147,
+          "frames": 30,
+          "output": "completed full-resolution CPU RGB tensor",
+          "full_gpu_batch": {
+            "frames": 16,
+            "wall_seconds_per_frame": 0.00470499481252773,
+            "wall_fps": 212.54008555702447,
+            "gpu_seconds_per_frame": 0.004683320312324213,
+            "gpu_fps": 213.52372532975977,
+            "output": "GPU buffer reused; only final image retained"
+          }
+        },
+        "events": [
+          {
+            "name": "resident_forward",
+            "backend": "metal",
+            "invocations": 1,
+            "prepare_seconds": 0,
+            "native_seconds": 0.01165391699760221,
+            "total_seconds": 0.01165391699760221,
+            "pipeline_seconds": 1.1042000000000002e-05,
+            "allocation_seconds": 7.6e-05,
+            "copy_in_seconds": 9.779199999999999e-05,
+            "encoding_seconds": 8.7e-05,
+            "submit_wait_seconds": 0.01123975,
+            "copy_out_seconds": 7.1666e-05,
+            "gpu_seconds": 0.009711874998174608,
+            "buffer_bytes": 303144960,
+            "copy_in_bytes": 1600012,
+            "copy_out_bytes": 1200048,
+            "device_allocated_bytes": 919683072,
+            "submissions": 1,
+            "production_submissions": 1,
+            "synchronizations": 1,
+            "capacity_retries": 0,
+            "commit_seconds": 2.667e-06,
+            "wait_seconds": 0.011223541,
+            "counter_resolve_seconds": 1.3e-05,
+            "profiling_setup_seconds": 3.2375e-05,
+            "counter_seconds": 0.004577584,
+            "gpu_span_seconds": 0.009711874998174608,
+            "commit_to_gpu_seconds": 0.001381041671265848,
+            "gpu_to_return_seconds": 0.00013333333481568843,
+            "driver_schedule_seconds": 0.007361916665104218,
+            "counter_union_seconds": 0.004577584,
+            "counter_overlap_seconds": 0.0,
+            "encoders": 6,
+            "dispatches": 6,
+            "barriers": 0,
+            "clear_bytes": 0,
+            "allocated_buffers": 19,
+            "allocated_bytes": 301142016,
+            "profiling_mode": 2,
+            "fixed_tile_id_bytes": 0,
+            "backward_work_order_bytes": 0,
+            "intersections": 378506,
+            "cpu_parameter_seconds": 0.0006052919925423339,
+            "cpu_prepare_seconds": 0.0006539580062963068,
+            "helper_total_seconds": 0.012306625008932315
+          },
+          {
+            "name": "resident_stage.bin_and_sort",
+            "backend": "metal",
+            "invocations": 1,
+            "gpu_seconds": 0.0007842080000000001,
+            "stage_only": true,
+            "aggregate": true
+          },
+          {
+            "name": "resident_stage.project",
+            "backend": "metal",
+            "invocations": 1,
+            "gpu_seconds": 0.00015158400000000002,
+            "stage_only": true
+          },
+          {
+            "name": "resident_stage.raster_forward",
+            "backend": "metal",
+            "invocations": 1,
+            "gpu_seconds": 0.003641792,
+            "stage_only": true
+          },
+          {
+            "name": "resident_stage.bin2d_count",
+            "backend": "metal",
+            "invocations": 1,
+            "gpu_seconds": 4.6666000000000003e-05,
+            "stage_only": true
+          },
+          {
+            "name": "resident_stage.bin2d_prefix",
+            "backend": "metal",
+            "invocations": 1,
+            "gpu_seconds": 0.0005202080000000001,
+            "stage_only": true
+          },
+          {
+            "name": "resident_stage.bin2d_scatter",
+            "backend": "metal",
+            "invocations": 1,
+            "gpu_seconds": 0.000161167,
+            "stage_only": true
+          },
+          {
+            "name": "resident_stage.bin2d_simd_sort",
+            "backend": "metal",
+            "invocations": 1,
+            "gpu_seconds": 5.6167000000000006e-05,
+            "stage_only": true
+          }
+        ]
+      },
+      {
+        "mode": "old",
+        "timing": {
+          "sync_seconds_per_frame": 0.011981969432963525,
+          "sync_fps": 83.45873402488459,
+          "frames": 30,
+          "output": "completed full-resolution CPU RGB tensor",
+          "full_gpu_batch": {
+            "frames": 16,
+            "wall_seconds_per_frame": 0.0053128568124520825,
+            "wall_fps": 188.22265220026935,
+            "gpu_seconds_per_frame": 0.005290554688144766,
+            "gpu_fps": 189.01609735569505,
+            "output": "GPU buffer reused; only final image retained"
+          }
+        },
+        "events": []
+      }
+    ],
+    "median_sync_fps": {
+      "old": 81.9936078045232,
+      "new": 176.98930197782636
+    }
+  },
+  "prefix_ab": {
+    "records": [
+      {
+        "mode": "old",
+        "timing": {
+          "sync_seconds_per_frame": 0.006035484733486859,
+          "sync_fps": 165.6867748255033,
+          "frames": 30,
+          "output": "completed full-resolution CPU RGB tensor",
+          "full_gpu_batch": {
+            "frames": 16,
+            "wall_seconds_per_frame": 0.005116888061820646,
+            "wall_fps": 195.4312832171257,
+            "gpu_seconds_per_frame": 0.0050975598951481516,
+            "gpu_fps": 196.17229038383604,
+            "output": "GPU buffer reused; only final image retained"
+          }
+        },
+        "events": []
+      },
+      {
+        "mode": "new",
+        "timing": {
+          "sync_seconds_per_frame": 0.005138158333526614,
+          "sync_fps": 194.62226250891774,
+          "frames": 30,
+          "output": "completed full-resolution CPU RGB tensor",
+          "full_gpu_batch": {
+            "frames": 16,
+            "wall_seconds_per_frame": 0.0045458281247192645,
+            "wall_fps": 219.98192024951598,
+            "gpu_seconds_per_frame": 0.004528221354121342,
+            "gpu_fps": 220.83726076903332,
+            "output": "GPU buffer reused; only final image retained"
+          }
+        },
+        "events": []
+      },
+      {
+        "mode": "new",
+        "timing": {
+          "sync_seconds_per_frame": 0.005343881933367811,
+          "sync_fps": 187.12988282092937,
+          "frames": 30,
+          "output": "completed full-resolution CPU RGB tensor",
+          "full_gpu_batch": {
+            "frames": 16,
+            "wall_seconds_per_frame": 0.004204020812721865,
+            "wall_fps": 237.86751887000216,
+            "gpu_seconds_per_frame": 0.004182317708909977,
+            "gpu_fps": 239.101873554371,
+            "output": "GPU buffer reused; only final image retained"
+          }
+        },
+        "events": [
+          {
+            "name": "resident_forward",
+            "backend": "metal",
+            "invocations": 1,
+            "prepare_seconds": 0,
+            "native_seconds": 0.012342792004346848,
+            "total_seconds": 0.012342792004346848,
+            "pipeline_seconds": 1.1209e-05,
+            "allocation_seconds": 7.766900000000002e-05,
+            "copy_in_seconds": 9.5959e-05,
+            "encoding_seconds": 8.25e-05,
+            "submit_wait_seconds": 0.011918917,
+            "copy_out_seconds": 7.0707e-05,
+            "gpu_seconds": 0.010402583327959292,
+            "buffer_bytes": 303144960,
+            "copy_in_bytes": 1600012,
+            "copy_out_bytes": 1200048,
+            "device_allocated_bytes": 919683072,
+            "submissions": 1,
+            "production_submissions": 1,
+            "synchronizations": 1,
+            "capacity_retries": 0,
+            "commit_seconds": 2.708e-06,
+            "wait_seconds": 0.011873459,
+            "counter_resolve_seconds": 4.1125e-05,
+            "profiling_setup_seconds": 3.1834e-05,
+            "counter_seconds": 0.0042009180000000005,
+            "gpu_span_seconds": 0.010402583327959292,
+            "commit_to_gpu_seconds": 0.0013054583250777796,
+            "gpu_to_return_seconds": 0.0001682083384366706,
+            "driver_schedule_seconds": 0.007972374995006248,
+            "counter_union_seconds": 0.0042009180000000005,
+            "counter_overlap_seconds": 0.0,
+            "encoders": 6,
+            "dispatches": 6,
+            "barriers": 0,
+            "clear_bytes": 0,
+            "allocated_buffers": 19,
+            "allocated_bytes": 301142016,
+            "profiling_mode": 2,
+            "fixed_tile_id_bytes": 0,
+            "backward_work_order_bytes": 0,
+            "intersections": 378506,
+            "cpu_parameter_seconds": 0.000588916998822242,
+            "cpu_prepare_seconds": 0.0006361659907270223,
+            "helper_total_seconds": 0.012977165999473073
+          },
+          {
+            "name": "resident_stage.bin_and_sort",
+            "backend": "metal",
+            "invocations": 1,
+            "gpu_seconds": 0.00041921,
+            "stage_only": true,
+            "aggregate": true
+          },
+          {
+            "name": "resident_stage.project",
+            "backend": "metal",
+            "invocations": 1,
+            "gpu_seconds": 0.000140583,
+            "stage_only": true
+          },
+          {
+            "name": "resident_stage.raster_forward",
+            "backend": "metal",
+            "invocations": 1,
+            "gpu_seconds": 0.0036411250000000003,
+            "stage_only": true
+          },
+          {
+            "name": "resident_stage.bin2d_count",
+            "backend": "metal",
+            "invocations": 1,
+            "gpu_seconds": 4.4792e-05,
+            "stage_only": true
+          },
+          {
+            "name": "resident_stage.bin2d_prefix",
+            "backend": "metal",
+            "invocations": 1,
+            "gpu_seconds": 0.000171084,
+            "stage_only": true
+          },
+          {
+            "name": "resident_stage.bin2d_scatter",
+            "backend": "metal",
+            "invocations": 1,
+            "gpu_seconds": 0.000148584,
+            "stage_only": true
+          },
+          {
+            "name": "resident_stage.bin2d_simd_sort",
+            "backend": "metal",
+            "invocations": 1,
+            "gpu_seconds": 5.475e-05,
+            "stage_only": true
+          }
+        ]
+      },
+      {
+        "mode": "old",
+        "timing": {
+          "sync_seconds_per_frame": 0.005214195833347427,
+          "sync_fps": 191.78412778524597,
+          "frames": 30,
+          "output": "completed full-resolution CPU RGB tensor",
+          "full_gpu_batch": {
+            "frames": 16,
+            "wall_seconds_per_frame": 0.004468359375096043,
+            "wall_fps": 223.79578634014996,
+            "gpu_seconds_per_frame": 0.004448085936928692,
+            "gpu_fps": 224.81580036434246,
+            "output": "GPU buffer reused; only final image retained"
+          }
+        },
+        "events": []
+      }
+    ],
+    "median_sync_fps": {
+      "old": 178.73545130537462,
+      "new": 190.87607266492356
+    }
+  },
+  "pilot_training": [
+    {
+      "points": 100000,
+      "step": 2000,
+      "seconds_per_step": 0.010562620541495562,
+      "psnr": 13.27198585720347,
+      "ms_ssim": 0.5438892841339111,
+      "rendering": {
+        "sync_seconds_per_frame": 0.014466745799290947,
+        "sync_fps": 69.12404585480535,
+        "frames": 10,
+        "output": "completed full-resolution CPU RGB tensor",
+        "full_gpu_batch": {
+          "frames": 16,
+          "wall_seconds_per_frame": 0.004589190062688431,
+          "wall_fps": 217.90337430787991,
+          "gpu_seconds_per_frame": 0.004569080729197594,
+          "gpu_fps": 218.86240564972823,
+          "output": "GPU buffer reused; only final image retained"
+        }
+      },
+      "training_memory": {
+        "process_lifetime_peak_rss_bytes": 1630289920,
+        "metal_current_bytes": 616448000,
+        "metal_observed_peak_bytes": 616448000
+      },
+      "evaluation_memory": {
+        "process_lifetime_peak_rss_bytes": 2062417920,
+        "metal_current_bytes": 616448000,
+        "metal_observed_peak_bytes": 1207681024
+      }
+    },
+    {
+      "points": 200000,
+      "step": 2000,
+      "seconds_per_step": 0.013219178208499216,
+      "psnr": 18.715677422817766,
+      "ms_ssim": 0.5909514427185059,
+      "rendering": {
+        "sync_seconds_per_frame": 0.006679483299376443,
+        "sync_fps": 149.71217909824762,
+        "frames": 10,
+        "output": "completed full-resolution CPU RGB tensor",
+        "full_gpu_batch": {
+          "frames": 16,
+          "wall_seconds_per_frame": 0.0053784166875630035,
+          "wall_fps": 185.92832390848218,
+          "gpu_seconds_per_frame": 0.005360958333767485,
+          "gpu_fps": 186.53381312464646,
+          "output": "GPU buffer reused; only final image retained"
+        }
+      },
+      "training_memory": {
+        "process_lifetime_peak_rss_bytes": 1668677632,
+        "metal_current_bytes": 653557760,
+        "metal_observed_peak_bytes": 653557760
+      },
+      "evaluation_memory": {
+        "process_lifetime_peak_rss_bytes": 2121678848,
+        "metal_current_bytes": 653557760,
+        "metal_observed_peak_bytes": 1258356736
+      }
+    },
+    {
+      "points": 200000,
+      "step": 4000,
+      "seconds_per_step": 0.015365439395500289,
+      "psnr": 24.20152015965001,
+      "ms_ssim": 0.7035858631134033,
+      "rendering": {
+        "sync_seconds_per_frame": 0.00708523339999374,
+        "sync_fps": 141.13861090318966,
+        "frames": 10,
+        "output": "completed full-resolution CPU RGB tensor",
+        "full_gpu_batch": {
+          "frames": 16,
+          "wall_seconds_per_frame": 0.0062398515628956375,
+          "wall_fps": 160.2602225261821,
+          "gpu_seconds_per_frame": 0.006211960937434924,
+          "gpu_fps": 160.97976308475072,
+          "output": "GPU buffer reused; only final image retained"
+        }
+      },
+      "training_memory": {
+        "process_lifetime_peak_rss_bytes": 2121678848,
+        "metal_current_bytes": 654409728,
+        "metal_observed_peak_bytes": 1258356736
+      },
+      "evaluation_memory": {
+        "process_lifetime_peak_rss_bytes": 2181758976,
+        "metal_current_bytes": 654409728,
+        "metal_observed_peak_bytes": 1259995136
+      }
+    },
+    {
+      "points": 200000,
+      "step": 6000,
+      "seconds_per_step": 0.017316995749999477,
+      "psnr": 28.221391002780507,
+      "ms_ssim": 0.805799663066864,
+      "rendering": {
+        "sync_seconds_per_frame": 0.007154754099610727,
+        "sync_fps": 139.76720738095074,
+        "frames": 10,
+        "output": "completed full-resolution CPU RGB tensor",
+        "full_gpu_batch": {
+          "frames": 16,
+          "wall_seconds_per_frame": 0.0061026744997434434,
+          "wall_fps": 163.86258189618994,
+          "gpu_seconds_per_frame": 0.006084361978537345,
+          "gpu_fps": 164.35577033837092,
+          "output": "GPU buffer reused; only final image retained"
+        }
+      },
+      "training_memory": {
+        "process_lifetime_peak_rss_bytes": 2181758976,
+        "metal_current_bytes": 655491072,
+        "metal_observed_peak_bytes": 1259995136
+      },
+      "evaluation_memory": {
+        "process_lifetime_peak_rss_bytes": 2250260480,
+        "metal_current_bytes": 655491072,
+        "metal_observed_peak_bytes": 1261879296
+      }
+    },
+    {
+      "points": 50000,
+      "step": 2000,
+      "seconds_per_step": 0.009453376604004006,
+      "psnr": 10.674328277594643,
+      "ms_ssim": 0.5255241394042969,
+      "rendering": {
+        "sync_seconds_per_frame": 0.006196770899987314,
+        "sync_fps": 161.37436999680708,
+        "frames": 10,
+        "output": "completed full-resolution CPU RGB tensor",
+        "full_gpu_batch": {
+          "frames": 16,
+          "wall_seconds_per_frame": 0.0044247916875974624,
+          "wall_fps": 225.99933976620082,
+          "gpu_seconds_per_frame": 0.004296843750125845,
+          "gpu_fps": 232.7289652947497,
+          "output": "GPU buffer reused; only final image retained"
+        }
+      },
+      "training_memory": {
+        "process_lifetime_peak_rss_bytes": 1602732032,
+        "metal_current_bytes": 597835776,
+        "metal_observed_peak_bytes": 597835776
+      },
+      "evaluation_memory": {
+        "process_lifetime_peak_rss_bytes": 2060943360,
+        "metal_current_bytes": 597835776,
+        "metal_observed_peak_bytes": 1182285824
+      }
+    }
+  ],
+  "wide_training": {
+    "wide-train-8037.JPG-new.json": {
+      "size": [
+        4000,
+        6000
+      ],
+      "points": 200000,
+      "steps": 32,
+      "seconds": 0.5793823749991134,
+      "steady_seconds_per_step": 0.017820466156535986,
+      "steady_samples": [
+        0.01806348828085902,
+        0.017820466156535986,
+        0.01658635937519648
+      ],
+      "memory": {
+        "process_lifetime_peak_rss_bytes": 1676197888,
+        "metal_current_bytes": 655753216,
+        "metal_observed_peak_bytes": 655753216
+      }
+    },
+    "wide-train-8037.JPG-old.json": {
+      "size": [
+        4000,
+        6000
+      ],
+      "points": 200000,
+      "steps": 32,
+      "seconds": 0.6335495829989668,
+      "steady_seconds_per_step": 0.01804833203095768,
+      "steady_samples": [
+        0.017125960937391937,
+        0.018184335937803553,
+        0.01804833203095768
+      ],
+      "memory": {
+        "process_lifetime_peak_rss_bytes": 1676247040,
+        "metal_current_bytes": 655753216,
+        "metal_observed_peak_bytes": 655753216
+      }
+    },
+    "wide-train-IMG_2932.JPG-new.json": {
+      "size": [
+        6000,
+        4000
+      ],
+      "points": 200000,
+      "steps": 32,
+      "seconds": 0.6292760829965118,
+      "steady_seconds_per_step": 0.01758333331281392,
+      "steady_samples": [
+        0.016697947937245772,
+        0.01758333331281392,
+        0.01813160546907966
+      ],
+      "memory": {
+        "process_lifetime_peak_rss_bytes": 1681850368,
+        "metal_current_bytes": 655753216,
+        "metal_observed_peak_bytes": 655753216
+      }
+    },
+    "wide-train-IMG_2932.JPG-old.json": {
+      "size": [
+        6000,
+        4000
+      ],
+      "points": 200000,
+      "steps": 32,
+      "seconds": 0.6349922920053359,
+      "steady_seconds_per_step": 0.018088255218572158,
+      "steady_samples": [
+        0.018088255218572158,
+        0.0172864935002508,
+        0.01903479168731792
+      ],
+      "memory": {
+        "process_lifetime_peak_rss_bytes": 1681768448,
+        "metal_current_bytes": 655753216,
+        "metal_observed_peak_bytes": 655753216
+      }
+    }
+  },
+  "estimate": {
+    "hours": [
+      3,
+      5
+    ],
+    "scope": "Additional 33-case large-image stage only; includes interval evaluations, saves and rendering.",
+    "uncertainty": "Extrapolated from up to 6000 actual training steps on one 24MP image. Late training and other images may differ.",
+    "disk_gib_reserve": 15
+  },
+  "input_decode_validation": {
+    "images": [
+      {
+        "name": "8037",
+        "shape": [
+          1,
+          3,
+          6000,
+          4000
+        ],
+        "dtype": "torch.float32",
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "pixels": 24000000
+      },
+      {
+        "name": "IMG_0500",
+        "shape": [
+          1,
+          3,
+          6000,
+          4000
+        ],
+        "dtype": "torch.float32",
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "pixels": 24000000
+      },
+      {
+        "name": "IMG_0960",
+        "shape": [
+          1,
+          3,
+          6000,
+          4000
+        ],
+        "dtype": "torch.float32",
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "pixels": 24000000
+      },
+      {
+        "name": "IMG_1456",
+        "shape": [
+          1,
+          3,
+          6000,
+          4000
+        ],
+        "dtype": "torch.float32",
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "pixels": 24000000
+      },
+      {
+        "name": "IMG_1605",
+        "shape": [
+          1,
+          3,
+          6000,
+          4000
+        ],
+        "dtype": "torch.float32",
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "pixels": 24000000
+      },
+      {
+        "name": "IMG_2174",
+        "shape": [
+          1,
+          3,
+          6000,
+          4000
+        ],
+        "dtype": "torch.float32",
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "pixels": 24000000
+      },
+      {
+        "name": "IMG_2256",
+        "shape": [
+          1,
+          3,
+          6000,
+          4000
+        ],
+        "dtype": "torch.float32",
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "pixels": 24000000
+      },
+      {
+        "name": "IMG_2470",
+        "shape": [
+          1,
+          3,
+          6000,
+          4000
+        ],
+        "dtype": "torch.float32",
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "pixels": 24000000
+      },
+      {
+        "name": "IMG_2704",
+        "shape": [
+          1,
+          3,
+          6000,
+          4000
+        ],
+        "dtype": "torch.float32",
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "pixels": 24000000
+      },
+      {
+        "name": "IMG_2866",
+        "shape": [
+          1,
+          3,
+          6000,
+          4000
+        ],
+        "dtype": "torch.float32",
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "pixels": 24000000
+      },
+      {
+        "name": "IMG_2932",
+        "shape": [
+          1,
+          3,
+          4000,
+          6000
+        ],
+        "dtype": "torch.float32",
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "pixels": 24000000
+      }
+    ],
+    "all_full_resolution": true
+  }
+}

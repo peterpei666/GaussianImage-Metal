@@ -14,16 +14,23 @@ kernel void bin_sort_prefix(
     device int2* bins [[buffer(2)]],
     device uint* cursors [[buffer(3)]],
     constant uint& limit [[buffer(4)]],
-    device int* overflow [[buffer(5)]]
+    device int* overflow [[buffer(5)]], uint lane [[thread_index_in_simdgroup]],
+    uint width [[threads_per_simdgroup]]
 ) {
     uint offset = 0;
-    for (uint tile = 0; tile < tiles; ++tile) {
-        const uint count = counts[tile];
-        bins[tile] = count ? int2(offset, offset + count) : int2(0);
-        cursors[tile] = offset;
-        if (count > limit) *overflow = 1;
-        offset += count;
+    bool dense = false;
+    for (uint base = 0; base < tiles; base += width) {
+        const uint tile = base+lane;
+        const uint count = tile < tiles ? counts[tile] : 0;
+        const uint prefix = offset+simd_prefix_exclusive_sum(count);
+        if (tile < tiles) {
+            bins[tile] = count ? int2(prefix, prefix+count) : int2(0);
+            cursors[tile] = prefix;
+        }
+        dense = dense || simd_any(count > limit);
+        offset += simd_sum(count);
     }
+    if (lane == 0) overflow[0] = int(dense);
 }
 
 kernel void bin_sort_scatter(
@@ -43,12 +50,33 @@ kernel void bin_sort_scatter(
     sorted_ids[target] = ids[i];
 }
 
+// An isolated same-depth pair is interchangeable for alpha compositing
+// only when no pixel in this tile accepts both splats. Reuse the raster's
+// FP32 sigma and cutoff, including its strict comparison at the boundary.
+inline bool overlap_in_tile(uint tile, uint tiles_x, int lhs, int rhs,
+    device const float2* centers, device const packed_float3* conics, device const float* opacity) {
+    const float2 origin = float2(tile % tiles_x * 16, tile / tiles_x * 16);
+    const float2 a = centers[lhs], b = centers[rhs];
+    const float3 qa = conics[lhs], qb = conics[rhs];
+    const float opa = opacity[lhs], opb = opacity[rhs];
+    for (uint i = 0; i < 256; ++i) {
+        const float2 pixel = origin + float2(i & 15, i / 16);
+        const float sa = spatial_sigma(qa, a-pixel);
+        if (sa < 0.f || min(0.999f, opa*exp(-sa)) < 1.f/255.f) continue;
+        const float sb = spatial_sigma(qb, b-pixel);
+        if (!(sb < 0.f || min(0.999f, opb*exp(-sb)) < 1.f/255.f)) return true;
+    }
+    return false;
+}
+
 kernel void bin_sort_tiles(
     device const int2* bins [[buffer(0)]],
     device long* keys [[buffer(1)]],
     device int* ids [[buffer(2)]],
     device atomic_int* overflow [[buffer(3)]],
-    constant uint& limit [[buffer(4)]],
+    constant uint& limit [[buffer(4)]], constant uint& check_visibility [[buffer(5)]],
+    device const float2* centers [[buffer(6)]], device const packed_float3* conics [[buffer(7)]],
+    device const float* opacity [[buffer(8)]], constant Dimensions& bounds [[buffer(9)]],
     uint tile [[threadgroup_position_in_grid]],
     uint tid [[thread_index_in_threadgroup]]
 ) {
@@ -85,10 +113,13 @@ kernel void bin_sort_tiles(
         }
     }
     for (uint i = tid; i < count; i += 256) {
-        // Equal-depth ordering affects alpha compositing. Let the existing
-        // global sort choose the same tie order when such a tile is present.
+        // Preserve global tie order whenever it can affect a rendered pixel.
         if (limit == 1024 && i && local_keys[i] == local_keys[i - 1]) {
-            atomic_store_explicit(overflow, 1, memory_order_relaxed);
+            const bool larger_tie = (i > 1 && local_keys[i-2] == local_keys[i]) ||
+                                    (i+1 < count && local_keys[i+1] == local_keys[i]);
+            if (!check_visibility || larger_tie ||
+                overlap_in_tile(tile, bounds.x, local_ids[i-1], local_ids[i], centers, conics, opacity))
+                atomic_store_explicit(overflow, 1, memory_order_relaxed);
         }
         keys[range.x + i] = local_keys[i];
         ids[range.x + i] = local_ids[i];

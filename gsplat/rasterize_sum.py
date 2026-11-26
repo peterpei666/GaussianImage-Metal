@@ -10,7 +10,8 @@ from torch import Tensor
 from torch.autograd import Function
 
 from . import backend as _C
-from .utils import bin_and_sort_gaussians, compute_cumulative_intersects
+from ._validation import raster_inputs
+from .utils import raster_bins, compute_cumulative_intersects
 
 
 def rasterize_gaussians_sum(
@@ -59,20 +60,10 @@ def rasterize_gaussians_sum(
         # make sure colors are float [0,1]
         colors = colors.float() / 255
 
-    if background is not None:
-        assert (
-            background.shape[0] == colors.shape[-1]
-        ), f"incorrect shape of background color tensor, expected shape {colors.shape[-1]}"
-    else:
-        background = torch.ones(
-            colors.shape[-1], dtype=torch.float32, device=colors.device
-        )
-
-    if xys.ndimension() != 2 or xys.size(1) != 2:
-        raise ValueError("xys must have dimensions (N, 2)")
-
-    if colors.ndimension() != 2:
-        raise ValueError("colors must have dimensions (N, D)")
+    raster_inputs(xys, depths, radii, conics, num_tiles_hit, colors, opacity,
+                  img_height, img_width, background)
+    if background is None:
+        background = torch.ones(colors.shape[-1], dtype=torch.float32)
 
     return _RasterizeGaussiansSum.apply(
         xys.contiguous(),
@@ -131,16 +122,10 @@ class _RasterizeGaussiansSum(Function):
             )
             gaussian_ids_sorted = torch.zeros(0, 1, device=xys.device)
             tile_bins = torch.zeros(0, 2, device=xys.device)
-            final_Ts = torch.zeros(img_height, img_width, device=xys.device)
+            final_Ts = torch.ones(img_height, img_width, device=xys.device)
             final_idx = torch.zeros(img_height, img_width, device=xys.device)
         else:
-            (
-                isect_ids_unsorted,
-                gaussian_ids_unsorted,
-                isect_ids_sorted,
-                gaussian_ids_sorted,
-                tile_bins,
-            ) = bin_and_sort_gaussians(
+            gaussian_ids_sorted, tile_bins = raster_bins(
                 num_points,
                 num_intersects,
                 xys,

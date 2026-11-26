@@ -1,0 +1,1878 @@
+{
+  "code_sha256": "3a10782ece1de5fb9e9d6f3be45edabddc78fe99d555ce899e66047c4a294007",
+  "runtime": {
+    "python": "3.11.14 (main, Apr 23 2026, 20:45:37) [Clang 17.0.0 (clang-1700.0.13.3)]",
+    "macos": "26.5.2",
+    "packages": {
+      "torch": "2.15.0",
+      "numpy": "2.4.6",
+      "Pillow": "13.0.0",
+      "pytorch-msssim": "1.0.0"
+    }
+  },
+  "formal_full_run_started": false,
+  "validation": {
+    "tests": 64,
+    "tests_all_passed": true,
+    "synthetic_cases": 20,
+    "inference_option_cases": 72,
+    "general_batch_training_cases": 24,
+    "full_product_codec_big_image_smoke_complete": true,
+    "full_resolution_24mp_short_budgets": [
+      50000,
+      200000
+    ],
+    "progress_stdout_and_log_verified": true,
+    "dataset_name_checks_in_core": []
+  },
+  "large_state_cache": {
+    "records": [
+      {
+        "mode": "old",
+        "rows": [
+          {
+            "model": "cholesky",
+            "case": {
+              "name": "large-state",
+              "size": [
+                1603,
+                1201
+              ],
+              "points": 500000
+            },
+            "seconds_per_frame": 0.0077285104380280245,
+            "samples": [
+              0.008651833312796953,
+              0.007721770874923095,
+              0.0077285104380280245,
+              0.0076563046877708985,
+              0.00784380206187052
+            ],
+            "max_sampled_absolute_error": 7.450580596923828e-09,
+            "profile": {
+              "allocated_bytes": 58179584,
+              "allocated_buffers": 18,
+              "copy_in_bytes": 8000012,
+              "copy_out_bytes": 6000048,
+              "fixed_tile_id_bytes": 0,
+              "dispatches": 6,
+              "capacity_retries": 0,
+              "cpu_parameter_seconds": 0.00287874999048654,
+              "intersections": 1246505
+            }
+          },
+          {
+            "model": "rs",
+            "case": {
+              "name": "large-state",
+              "size": [
+                1603,
+                1201
+              ],
+              "points": 500000
+            },
+            "seconds_per_frame": 0.008344856750227336,
+            "samples": [
+              0.008136283875501249,
+              0.008502536437845265,
+              0.008679466187459184,
+              0.008344856750227336,
+              0.008069968749623513
+            ],
+            "max_sampled_absolute_error": 3.725290298461914e-09,
+            "profile": {
+              "allocated_bytes": 58179584,
+              "allocated_buffers": 18,
+              "copy_in_bytes": 8000012,
+              "copy_out_bytes": 6000048,
+              "fixed_tile_id_bytes": 0,
+              "dispatches": 6,
+              "capacity_retries": 0,
+              "cpu_parameter_seconds": 0.003161417000228539,
+              "intersections": 1153536
+            }
+          }
+        ]
+      },
+      {
+        "mode": "new",
+        "rows": [
+          {
+            "model": "cholesky",
+            "case": {
+              "name": "large-state",
+              "size": [
+                1603,
+                1201
+              ],
+              "points": 500000
+            },
+            "seconds_per_frame": 0.0035192318118788535,
+            "samples": [
+              0.003769843749978463,
+              0.003462398437477532,
+              0.0035192318118788535,
+              0.0035269193122076103,
+              0.003356716124471859
+            ],
+            "max_sampled_absolute_error": 7.450580596923828e-09,
+            "profile": {
+              "allocated_bytes": 0,
+              "allocated_buffers": 0,
+              "copy_in_bytes": 6000012,
+              "copy_out_bytes": 6000048,
+              "fixed_tile_id_bytes": 0,
+              "dispatches": 6,
+              "capacity_retries": 0,
+              "cpu_parameter_seconds": 0.0002214580017607659,
+              "intersections": 1246505
+            }
+          },
+          {
+            "model": "rs",
+            "case": {
+              "name": "large-state",
+              "size": [
+                1603,
+                1201
+              ],
+              "points": 500000
+            },
+            "seconds_per_frame": 0.0035997812501591397,
+            "samples": [
+              0.004294643250432273,
+              0.0035997812501591397,
+              0.003510252625346766,
+              0.0036032395628353697,
+              0.003531278687660233
+            ],
+            "max_sampled_absolute_error": 3.725290298461914e-09,
+            "profile": {
+              "allocated_bytes": 0,
+              "allocated_buffers": 0,
+              "copy_in_bytes": 6000012,
+              "copy_out_bytes": 6000048,
+              "fixed_tile_id_bytes": 0,
+              "dispatches": 6,
+              "capacity_retries": 0,
+              "cpu_parameter_seconds": 0.0002887090086005628,
+              "intersections": 1153536
+            }
+          }
+        ]
+      },
+      {
+        "mode": "new",
+        "rows": [
+          {
+            "model": "cholesky",
+            "case": {
+              "name": "large-state",
+              "size": [
+                1603,
+                1201
+              ],
+              "points": 500000
+            },
+            "seconds_per_frame": 0.0032031822493081563,
+            "samples": [
+              0.0037896432495472254,
+              0.0032585130002189544,
+              0.0031739791247673566,
+              0.0031631822503186413,
+              0.0032031822493081563
+            ],
+            "max_sampled_absolute_error": 7.450580596923828e-09,
+            "profile": {
+              "allocated_bytes": 0,
+              "allocated_buffers": 0,
+              "copy_in_bytes": 6000012,
+              "copy_out_bytes": 6000048,
+              "fixed_tile_id_bytes": 0,
+              "dispatches": 6,
+              "capacity_retries": 0,
+              "cpu_parameter_seconds": 0.0002246249932795763,
+              "intersections": 1246505
+            }
+          },
+          {
+            "model": "rs",
+            "case": {
+              "name": "large-state",
+              "size": [
+                1603,
+                1201
+              ],
+              "points": 500000
+            },
+            "seconds_per_frame": 0.003446554686888703,
+            "samples": [
+              0.0037823828124601278,
+              0.003446554686888703,
+              0.0031900885624054354,
+              0.0034967161245731404,
+              0.003326919312712562
+            ],
+            "max_sampled_absolute_error": 3.725290298461914e-09,
+            "profile": {
+              "allocated_bytes": 0,
+              "allocated_buffers": 0,
+              "copy_in_bytes": 6000012,
+              "copy_out_bytes": 6000048,
+              "fixed_tile_id_bytes": 0,
+              "dispatches": 6,
+              "capacity_retries": 0,
+              "cpu_parameter_seconds": 0.00022383399482350796,
+              "intersections": 1153536
+            }
+          }
+        ]
+      },
+      {
+        "mode": "old",
+        "rows": [
+          {
+            "model": "cholesky",
+            "case": {
+              "name": "large-state",
+              "size": [
+                1603,
+                1201
+              ],
+              "points": 500000
+            },
+            "seconds_per_frame": 0.008074294250036473,
+            "samples": [
+              0.008155390624779102,
+              0.007650773437489988,
+              0.008074294250036473,
+              0.00783799481268943,
+              0.008125252625177382
+            ],
+            "max_sampled_absolute_error": 7.450580596923828e-09,
+            "profile": {
+              "allocated_bytes": 58179584,
+              "allocated_buffers": 18,
+              "copy_in_bytes": 8000012,
+              "copy_out_bytes": 6000048,
+              "fixed_tile_id_bytes": 0,
+              "dispatches": 6,
+              "capacity_retries": 0,
+              "cpu_parameter_seconds": 0.0028714159998344257,
+              "intersections": 1246505
+            }
+          },
+          {
+            "model": "rs",
+            "case": {
+              "name": "large-state",
+              "size": [
+                1603,
+                1201
+              ],
+              "points": 500000
+            },
+            "seconds_per_frame": 0.008428289062976546,
+            "samples": [
+              0.00885016406300565,
+              0.008323421874592896,
+              0.008765872374169703,
+              0.008428289062976546,
+              0.008324369749971083
+            ],
+            "max_sampled_absolute_error": 3.725290298461914e-09,
+            "profile": {
+              "allocated_bytes": 58179584,
+              "allocated_buffers": 18,
+              "copy_in_bytes": 8000012,
+              "copy_out_bytes": 6000048,
+              "fixed_tile_id_bytes": 0,
+              "dispatches": 6,
+              "capacity_retries": 0,
+              "cpu_parameter_seconds": 0.0034572500007925555,
+              "intersections": 1153536
+            }
+          }
+        ]
+      }
+    ],
+    "summary": [
+      {
+        "model": "cholesky",
+        "old_seconds_per_frame": 0.007901402344032249,
+        "old_allocated_bytes": [
+          58179584,
+          58179584
+        ],
+        "new_seconds_per_frame": 0.003361207030593505,
+        "new_allocated_bytes": [
+          0,
+          0
+        ]
+      },
+      {
+        "model": "rs",
+        "old_seconds_per_frame": 0.008386572906601941,
+        "old_allocated_bytes": [
+          58179584,
+          58179584
+        ],
+        "new_seconds_per_frame": 0.0035231679685239214,
+        "new_allocated_bytes": [
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "synthetic_before": {
+    "code_sha256": "e871505222dafb6c865aa400e65ed617907c631f2f212439720f7b69d1bd792a",
+    "runtime": {
+      "python": "3.11.14 (main, Apr 23 2026, 20:45:37) [Clang 17.0.0 (clang-1700.0.13.3)]",
+      "macos": "26.5.2",
+      "packages": {
+        "torch": "2.15.0",
+        "numpy": "2.4.6",
+        "Pillow": "13.0.0",
+        "pytorch-msssim": "1.0.0"
+      }
+    },
+    "library": null,
+    "sampled_quality_tolerance": {
+      "atol": 2e-06,
+      "rtol": 2e-05
+    },
+    "rows": [
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "tiny",
+          "size": [
+            1,
+            1
+          ],
+          "points": 1
+        },
+        "seconds_per_frame": 0.000342078124958789,
+        "samples": [
+          0.0004962500006513437,
+          0.00026407812583784107,
+          0.000342078124958789
+        ],
+        "max_sampled_absolute_error": 0.0,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 24,
+          "copy_out_bytes": 60,
+          "fixed_tile_id_bytes": 2,
+          "dispatches": 4,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 1.812499249354005e-05,
+          "intersections": 1
+        }
+      },
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "row",
+          "size": [
+            257,
+            1
+          ],
+          "points": 33
+        },
+        "seconds_per_frame": 0.00027475000024423935,
+        "samples": [
+          0.0002490104998287279,
+          0.00039723962436255533,
+          0.00027475000024423935
+        ],
+        "max_sampled_absolute_error": 9.313225746154785e-10,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 408,
+          "copy_out_bytes": 444,
+          "fixed_tile_id_bytes": 2,
+          "dispatches": 4,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 5.707988748326898e-06,
+          "intersections": 53
+        }
+      },
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "column",
+          "size": [
+            1,
+            263
+          ],
+          "points": 33
+        },
+        "seconds_per_frame": 0.0002356927507207729,
+        "samples": [
+          0.0002356927507207729,
+          0.00037698437517974526,
+          0.00023239575057232287
+        ],
+        "max_sampled_absolute_error": 9.313225746154785e-10,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 408,
+          "copy_out_bytes": 444,
+          "fixed_tile_id_bytes": 2,
+          "dispatches": 4,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 4.708999767899513e-06,
+          "intersections": 54
+        }
+      },
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "odd",
+          "size": [
+            513,
+            379
+          ],
+          "points": 4000
+        },
+        "seconds_per_frame": 0.0007059635008772602,
+        "samples": [
+          0.0007096250010363292,
+          0.00035594274959294125,
+          0.0007059635008772602
+        ],
+        "max_sampled_absolute_error": 1.862645149230957e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 48012,
+          "copy_out_bytes": 48048,
+          "fixed_tile_id_bytes": 2,
+          "dispatches": 4,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 6.875008693896234e-06,
+          "intersections": 9787
+        }
+      },
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "scalar-bound",
+          "size": [
+            1023,
+            769
+          ],
+          "points": 100000,
+          "bound": "scalar"
+        },
+        "seconds_per_frame": 0.0013954478745290544,
+        "samples": [
+          0.002656224000020302,
+          0.0013954478745290544,
+          0.0012010156242467929
+        ],
+        "max_sampled_absolute_error": 7.450580596923828e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 1200012,
+          "copy_out_bytes": 1200048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 0.000457709000329487,
+          "intersections": 247678
+        }
+      },
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "per-point-bound",
+          "size": [
+            1023,
+            769
+          ],
+          "points": 100000,
+          "bound": "full"
+        },
+        "seconds_per_frame": 0.0015095884991751518,
+        "samples": [
+          0.0020583281257131603,
+          0.0014405728761630598,
+          0.0015095884991751518
+        ],
+        "max_sampled_absolute_error": 3.725290298461914e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 1200012,
+          "copy_out_bytes": 1200048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 0.00046549999387934804,
+          "intersections": 245829
+        }
+      },
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "strided",
+          "size": [
+            1023,
+            769
+          ],
+          "points": 100000,
+          "strided": true
+        },
+        "seconds_per_frame": 0.0016482448736496735,
+        "samples": [
+          0.0018744478747976245,
+          0.001586572874657577,
+          0.0016482448736496735
+        ],
+        "max_sampled_absolute_error": 3.725290298461914e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 1200012,
+          "copy_out_bytes": 1200048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 0.0005875409988220781,
+          "intersections": 247511
+        }
+      },
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "tile-limit",
+          "size": [
+            2049,
+            1025
+          ],
+          "points": 4000
+        },
+        "seconds_per_frame": 0.001298104125453392,
+        "samples": [
+          0.0017309791255684104,
+          0.0010950781252176967,
+          0.001298104125453392
+        ],
+        "max_sampled_absolute_error": 2.3283064365386963e-10,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 48012,
+          "copy_out_bytes": 48048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 7.334005204029381e-06,
+          "intersections": 10013
+        }
+      },
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "id-limit",
+          "size": [
+            513,
+            379
+          ],
+          "points": 65536
+        },
+        "seconds_per_frame": 0.006108416626375401,
+        "samples": [
+          0.00642533337486384,
+          0.006108416626375401,
+          0.005686619748303201
+        ],
+        "max_sampled_absolute_error": 7.450580596923828e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 1433560,
+          "copy_out_bytes": 786480,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 7,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 4.287499177735299e-05,
+          "intersections": 161779
+        }
+      },
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "large-state",
+          "size": [
+            1603,
+            1201
+          ],
+          "points": 500000
+        },
+        "seconds_per_frame": 0.008078083248619805,
+        "samples": [
+          0.007906979124527425,
+          0.008078083248619805,
+          0.009035364500959986
+        ],
+        "max_sampled_absolute_error": 7.450580596923828e-09,
+        "profile": {
+          "allocated_bytes": 58179584,
+          "allocated_buffers": 18,
+          "copy_in_bytes": 8000012,
+          "copy_out_bytes": 6000048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 0.002980582998134196,
+          "intersections": 1246505
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "tiny",
+          "size": [
+            1,
+            1
+          ],
+          "points": 1
+        },
+        "seconds_per_frame": 0.0003429011248954339,
+        "samples": [
+          0.0004838802487938665,
+          0.0003429011248954339,
+          0.00030676562346343417
+        ],
+        "max_sampled_absolute_error": 0.0,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 24,
+          "copy_out_bytes": 60,
+          "fixed_tile_id_bytes": 2,
+          "dispatches": 4,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 5.3340045269578695e-06,
+          "intersections": 1
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "row",
+          "size": [
+            257,
+            1
+          ],
+          "points": 33
+        },
+        "seconds_per_frame": 0.00028071875021851156,
+        "samples": [
+          0.0003967082502640551,
+          0.0002466509995429078,
+          0.00028071875021851156
+        ],
+        "max_sampled_absolute_error": 9.313225746154785e-10,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 408,
+          "copy_out_bytes": 444,
+          "fixed_tile_id_bytes": 2,
+          "dispatches": 4,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 7.333001121878624e-06,
+          "intersections": 52
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "column",
+          "size": [
+            1,
+            263
+          ],
+          "points": 33
+        },
+        "seconds_per_frame": 0.0007945312499941792,
+        "samples": [
+          0.0007945312499941792,
+          0.0002983906251756707,
+          0.0008696666263858788
+        ],
+        "max_sampled_absolute_error": 4.656612873077393e-10,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 408,
+          "copy_out_bytes": 444,
+          "fixed_tile_id_bytes": 2,
+          "dispatches": 4,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 5.54099096916616e-06,
+          "intersections": 51
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "odd",
+          "size": [
+            513,
+            379
+          ],
+          "points": 4000
+        },
+        "seconds_per_frame": 0.000285848873318173,
+        "samples": [
+          0.00030371875072887633,
+          0.000285848873318173,
+          0.0002844322498276597
+        ],
+        "max_sampled_absolute_error": 1.862645149230957e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 48012,
+          "copy_out_bytes": 48048,
+          "fixed_tile_id_bytes": 2,
+          "dispatches": 4,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 7.624999852851033e-06,
+          "intersections": 9089
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "scalar-bound",
+          "size": [
+            1023,
+            769
+          ],
+          "points": 100000,
+          "bound": "scalar"
+        },
+        "seconds_per_frame": 0.0015142552492761752,
+        "samples": [
+          0.002352781250010594,
+          0.0014192292492225533,
+          0.0015142552492761752
+        ],
+        "max_sampled_absolute_error": 3.725290298461914e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 1200012,
+          "copy_out_bytes": 1200048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 0.000582583001232706,
+          "intersections": 209202
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "per-point-bound",
+          "size": [
+            1023,
+            769
+          ],
+          "points": 100000,
+          "bound": "full"
+        },
+        "seconds_per_frame": 0.0016304687487718184,
+        "samples": [
+          0.0019970572502643336,
+          0.0016304687487718184,
+          0.0013658698753715726
+        ],
+        "max_sampled_absolute_error": 1.862645149230957e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 1200012,
+          "copy_out_bytes": 1200048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 0.0005471249896800146,
+          "intersections": 209051
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "strided",
+          "size": [
+            1023,
+            769
+          ],
+          "points": 100000,
+          "strided": true
+        },
+        "seconds_per_frame": 0.0014911666239640908,
+        "samples": [
+          0.0020759166254720185,
+          0.001482187499277643,
+          0.0014911666239640908
+        ],
+        "max_sampled_absolute_error": 3.725290298461914e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 1200012,
+          "copy_out_bytes": 1200048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 0.0006725420098518953,
+          "intersections": 229281
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "tile-limit",
+          "size": [
+            2049,
+            1025
+          ],
+          "points": 4000
+        },
+        "seconds_per_frame": 0.0009562499999447027,
+        "samples": [
+          0.0014544062487402698,
+          0.0009562499999447027,
+          0.0007325624992517987
+        ],
+        "max_sampled_absolute_error": 2.3283064365386963e-10,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 48012,
+          "copy_out_bytes": 48048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 7.499998901039362e-06,
+          "intersections": 9249
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "id-limit",
+          "size": [
+            513,
+            379
+          ],
+          "points": 65536
+        },
+        "seconds_per_frame": 0.0006279218741838122,
+        "samples": [
+          0.0010502708737476496,
+          0.0006279218741838122,
+          0.0006157499992696103
+        ],
+        "max_sampled_absolute_error": 1.1175870895385742e-08,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 786444,
+          "copy_out_bytes": 786480,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 2.8167007258161902e-05,
+          "intersections": 149427
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "large-state",
+          "size": [
+            1603,
+            1201
+          ],
+          "points": 500000
+        },
+        "seconds_per_frame": 0.008090057248409721,
+        "samples": [
+          0.008160671875884873,
+          0.007932369750051294,
+          0.008090057248409721
+        ],
+        "max_sampled_absolute_error": 3.725290298461914e-09,
+        "profile": {
+          "allocated_bytes": 58179584,
+          "allocated_buffers": 18,
+          "copy_in_bytes": 8000012,
+          "copy_out_bytes": 6000048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 0.003519208010402508,
+          "intersections": 1153536
+        }
+      }
+    ]
+  },
+  "synthetic_after": {
+    "code_sha256": "bcdd93538b9e9894873ac3674f0f70daa652e310ed04d554e223353ef6656da2",
+    "runtime": {
+      "python": "3.11.14 (main, Apr 23 2026, 20:45:37) [Clang 17.0.0 (clang-1700.0.13.3)]",
+      "macos": "26.5.2",
+      "packages": {
+        "torch": "2.15.0",
+        "numpy": "2.4.6",
+        "Pillow": "13.0.0",
+        "pytorch-msssim": "1.0.0"
+      }
+    },
+    "library": null,
+    "sampled_quality_tolerance": {
+      "atol": 2e-06,
+      "rtol": 2e-05
+    },
+    "rows": [
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "tiny",
+          "size": [
+            1,
+            1
+          ],
+          "points": 1
+        },
+        "seconds_per_frame": 0.0006013072488713078,
+        "samples": [
+          0.0006013072488713078,
+          0.0008132968760037329,
+          0.000290369749563979
+        ],
+        "max_sampled_absolute_error": 0.0,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 24,
+          "copy_out_bytes": 60,
+          "fixed_tile_id_bytes": 2,
+          "dispatches": 4,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 1.6125006368383765e-05,
+          "intersections": 1
+        }
+      },
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "row",
+          "size": [
+            257,
+            1
+          ],
+          "points": 33
+        },
+        "seconds_per_frame": 0.00023006250012258533,
+        "samples": [
+          0.00023006250012258533,
+          0.00022133337370178197,
+          0.00024065112484095152
+        ],
+        "max_sampled_absolute_error": 9.313225746154785e-10,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 408,
+          "copy_out_bytes": 444,
+          "fixed_tile_id_bytes": 2,
+          "dispatches": 4,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 4.582994733937085e-06,
+          "intersections": 53
+        }
+      },
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "column",
+          "size": [
+            1,
+            263
+          ],
+          "points": 33
+        },
+        "seconds_per_frame": 0.000282546874586842,
+        "samples": [
+          0.0002293957495567156,
+          0.0005533542498596944,
+          0.000282546874586842
+        ],
+        "max_sampled_absolute_error": 9.313225746154785e-10,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 408,
+          "copy_out_bytes": 444,
+          "fixed_tile_id_bytes": 2,
+          "dispatches": 4,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 4.583998816087842e-06,
+          "intersections": 54
+        }
+      },
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "odd",
+          "size": [
+            513,
+            379
+          ],
+          "points": 4000
+        },
+        "seconds_per_frame": 0.00045528637383540627,
+        "samples": [
+          0.0007931250002002344,
+          0.00038477075031551067,
+          0.00045528637383540627
+        ],
+        "max_sampled_absolute_error": 1.862645149230957e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 48012,
+          "copy_out_bytes": 48048,
+          "fixed_tile_id_bytes": 2,
+          "dispatches": 4,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 6.000002031214535e-06,
+          "intersections": 9787
+        }
+      },
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "scalar-bound",
+          "size": [
+            1023,
+            769
+          ],
+          "points": 100000,
+          "bound": "scalar"
+        },
+        "seconds_per_frame": 0.000949494875385426,
+        "samples": [
+          0.002157619750505546,
+          0.000949494875385426,
+          0.0009101666255446617
+        ],
+        "max_sampled_absolute_error": 7.450580596923828e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 1200012,
+          "copy_out_bytes": 1200048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 5.1333001465536654e-05,
+          "intersections": 247678
+        }
+      },
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "per-point-bound",
+          "size": [
+            1023,
+            769
+          ],
+          "points": 100000,
+          "bound": "full"
+        },
+        "seconds_per_frame": 0.0008960260001913412,
+        "samples": [
+          0.0017037239995261189,
+          0.0008837603745632805,
+          0.0008960260001913412
+        ],
+        "max_sampled_absolute_error": 3.725290298461914e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 1200012,
+          "copy_out_bytes": 1200048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 6.8582987296395e-05,
+          "intersections": 245829
+        }
+      },
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "strided",
+          "size": [
+            1023,
+            769
+          ],
+          "points": 100000,
+          "strided": true
+        },
+        "seconds_per_frame": 0.0015858073766139569,
+        "samples": [
+          0.002790203125186963,
+          0.0015858073766139569,
+          0.0009855156240519136
+        ],
+        "max_sampled_absolute_error": 3.725290298461914e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 1200012,
+          "copy_out_bytes": 1200048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 0.00011908399756066501,
+          "intersections": 247511
+        }
+      },
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "tile-limit",
+          "size": [
+            2049,
+            1025
+          ],
+          "points": 4000
+        },
+        "seconds_per_frame": 0.000707666624293779,
+        "samples": [
+          0.0011574167510843836,
+          0.0007026093753665918,
+          0.000707666624293779
+        ],
+        "max_sampled_absolute_error": 2.3283064365386963e-10,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 48012,
+          "copy_out_bytes": 48048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 6.50000583846122e-06,
+          "intersections": 10013
+        }
+      },
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "id-limit",
+          "size": [
+            513,
+            379
+          ],
+          "points": 65536
+        },
+        "seconds_per_frame": 0.005946791625319747,
+        "samples": [
+          0.006048088500392623,
+          0.005946791625319747,
+          0.00569501037534792
+        ],
+        "max_sampled_absolute_error": 7.450580596923828e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 1433560,
+          "copy_out_bytes": 786480,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 7,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 3.4791999496519566e-05,
+          "intersections": 161779
+        }
+      },
+      {
+        "model": "cholesky",
+        "case": {
+          "name": "large-state",
+          "size": [
+            1603,
+            1201
+          ],
+          "points": 500000
+        },
+        "seconds_per_frame": 0.0036115365001023747,
+        "samples": [
+          0.0044175105012982385,
+          0.0031702864998806035,
+          0.0036115365001023747
+        ],
+        "max_sampled_absolute_error": 7.450580596923828e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 6000012,
+          "copy_out_bytes": 6000048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 0.00022249999165069312,
+          "intersections": 1246505
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "tiny",
+          "size": [
+            1,
+            1
+          ],
+          "points": 1
+        },
+        "seconds_per_frame": 0.0005106614989927039,
+        "samples": [
+          0.0005367552512325346,
+          0.0005106614989927039,
+          0.0003130781242361991
+        ],
+        "max_sampled_absolute_error": 0.0,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 24,
+          "copy_out_bytes": 60,
+          "fixed_tile_id_bytes": 2,
+          "dispatches": 4,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 4.874993464909494e-06,
+          "intersections": 1
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "row",
+          "size": [
+            257,
+            1
+          ],
+          "points": 33
+        },
+        "seconds_per_frame": 0.0003510624992486555,
+        "samples": [
+          0.0003962968748965068,
+          0.0003510624992486555,
+          0.0003417865009396337
+        ],
+        "max_sampled_absolute_error": 9.313225746154785e-10,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 408,
+          "copy_out_bytes": 444,
+          "fixed_tile_id_bytes": 2,
+          "dispatches": 4,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 4.875008016824722e-06,
+          "intersections": 52
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "column",
+          "size": [
+            1,
+            263
+          ],
+          "points": 33
+        },
+        "seconds_per_frame": 0.00023710412460786756,
+        "samples": [
+          0.0003495261262287386,
+          0.00023710412460786756,
+          0.00022492712560051586
+        ],
+        "max_sampled_absolute_error": 4.656612873077393e-10,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 408,
+          "copy_out_bytes": 444,
+          "fixed_tile_id_bytes": 2,
+          "dispatches": 4,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 4.749992513097823e-06,
+          "intersections": 51
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "odd",
+          "size": [
+            513,
+            379
+          ],
+          "points": 4000
+        },
+        "seconds_per_frame": 0.0003356666256877361,
+        "samples": [
+          0.000606843750574626,
+          0.0003356666256877361,
+          0.00032855724930414
+        ],
+        "max_sampled_absolute_error": 1.862645149230957e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 48012,
+          "copy_out_bytes": 48048,
+          "fixed_tile_id_bytes": 2,
+          "dispatches": 4,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 7.582988473586738e-06,
+          "intersections": 9089
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "scalar-bound",
+          "size": [
+            1023,
+            769
+          ],
+          "points": 100000,
+          "bound": "scalar"
+        },
+        "seconds_per_frame": 0.000997369874312426,
+        "samples": [
+          0.002078020750559517,
+          0.000997369874312426,
+          0.0008253333744505653
+        ],
+        "max_sampled_absolute_error": 3.725290298461914e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 1200012,
+          "copy_out_bytes": 1200048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 4.25000034738332e-05,
+          "intersections": 209202
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "per-point-bound",
+          "size": [
+            1023,
+            769
+          ],
+          "points": 100000,
+          "bound": "full"
+        },
+        "seconds_per_frame": 0.0010406406254332978,
+        "samples": [
+          0.0019235728741477942,
+          0.0008719375000509899,
+          0.0010406406254332978
+        ],
+        "max_sampled_absolute_error": 1.862645149230957e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 1200012,
+          "copy_out_bytes": 1200048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 5.700001202058047e-05,
+          "intersections": 209051
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "strided",
+          "size": [
+            1023,
+            769
+          ],
+          "points": 100000,
+          "strided": true
+        },
+        "seconds_per_frame": 0.0012349531261861557,
+        "samples": [
+          0.0015947552492434625,
+          0.0012349531261861557,
+          0.0012314636242081178
+        ],
+        "max_sampled_absolute_error": 3.725290298461914e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 1200012,
+          "copy_out_bytes": 1200048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 0.0001202910061692819,
+          "intersections": 229281
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "tile-limit",
+          "size": [
+            2049,
+            1025
+          ],
+          "points": 4000
+        },
+        "seconds_per_frame": 0.0009229426250385586,
+        "samples": [
+          0.002011557249716134,
+          0.0007060573752823984,
+          0.0009229426250385586
+        ],
+        "max_sampled_absolute_error": 2.3283064365386963e-10,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 48012,
+          "copy_out_bytes": 48048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 7.540991646237671e-06,
+          "intersections": 9249
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "id-limit",
+          "size": [
+            513,
+            379
+          ],
+          "points": 65536
+        },
+        "seconds_per_frame": 0.0008879843753675232,
+        "samples": [
+          0.001779578124114778,
+          0.0008879843753675232,
+          0.0005611771248368314
+        ],
+        "max_sampled_absolute_error": 7.450580596923828e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 786444,
+          "copy_out_bytes": 786480,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 2.679199678823352e-05,
+          "intersections": 149427
+        }
+      },
+      {
+        "model": "rs",
+        "case": {
+          "name": "large-state",
+          "size": [
+            1603,
+            1201
+          ],
+          "points": 500000
+        },
+        "seconds_per_frame": 0.0037372916249296395,
+        "samples": [
+          0.00399159900007362,
+          0.0036818488752032863,
+          0.0037372916249296395
+        ],
+        "max_sampled_absolute_error": 3.725290298461914e-09,
+        "profile": {
+          "allocated_bytes": 0,
+          "allocated_buffers": 0,
+          "copy_in_bytes": 6000012,
+          "copy_out_bytes": 6000048,
+          "fixed_tile_id_bytes": 0,
+          "dispatches": 6,
+          "capacity_retries": 0,
+          "cpu_parameter_seconds": 0.00022737499966751784,
+          "intersections": 1153536
+        }
+      }
+    ]
+  },
+  "codec_before": {
+    "rows": [
+      {
+        "model": "cholesky",
+        "seconds_per_decode": 0.0005547656246562838,
+        "samples": [
+          0.0008539218752048328,
+          0.0005984400622764952,
+          0.0005110911870360724,
+          0.00043051043758168817
+        ],
+        "error": 0.0,
+        "dispatches": 6,
+        "fixed_tile_id_bytes": 0
+      },
+      {
+        "model": "rs",
+        "seconds_per_decode": 0.0004893450623058015,
+        "samples": [
+          0.0006688124994980171,
+          0.000430765625424101,
+          0.00043855468720721547,
+          0.0005401354374043876
+        ],
+        "error": 0.0,
+        "dispatches": 6,
+        "fixed_tile_id_bytes": 0
+      }
+    ]
+  },
+  "codec_after": {
+    "rows": [
+      {
+        "model": "cholesky",
+        "seconds_per_decode": 0.0005531393126148032,
+        "samples": [
+          0.0006090521255828207,
+          0.0005588880003415397,
+          0.0004435937507878407,
+          0.0005473906248880667
+        ],
+        "error": 1.1920928955078125e-07,
+        "dispatches": 4,
+        "fixed_tile_id_bytes": 2
+      },
+      {
+        "model": "rs",
+        "seconds_per_decode": 0.00043683721878551296,
+        "samples": [
+          0.0004531119375315029,
+          0.0004938515621688566,
+          0.00040973437444336014,
+          0.000420562500039523
+        ],
+        "error": 1.1920928955078125e-07,
+        "dispatches": 4,
+        "fixed_tile_id_bytes": 2
+      }
+    ]
+  },
+  "spatial_reorder_trial": {
+    "records": [
+      {
+        "mode": "initial",
+        "samples": [
+          0.01850781378152533,
+          0.016842740874835727,
+          0.017136373687208106
+        ],
+        "seconds_per_step": 0.017136373687208106
+      },
+      {
+        "mode": "current",
+        "samples": [
+          0.01811486328142564,
+          0.01652522003132617,
+          0.017383998718742077
+        ],
+        "seconds_per_step": 0.017383998718742077
+      },
+      {
+        "mode": "current",
+        "samples": [
+          0.018521670562677173,
+          0.016858822937592777,
+          0.01765888281261141
+        ],
+        "seconds_per_step": 0.01765888281261141
+      },
+      {
+        "mode": "initial",
+        "samples": [
+          0.01857135937507337,
+          0.017982098968786886,
+          0.01829776821887208
+        ],
+        "seconds_per_step": 0.01829776821887208
+      }
+    ]
+  },
+  "large_image_short": {
+    "iterations": 32,
+    "checkpoint_every": 16,
+    "resolution": "original decoded pixel dimensions; EXIF orientation applied",
+    "records": [
+      {
+        "step": 16,
+        "first_step": 1,
+        "steps": 16,
+        "width": 4000,
+        "height": 6000,
+        "pixels": 24000000,
+        "resized": false,
+        "psnr": 8.983709510388886,
+        "ms_ssim": 0.3491491377353668,
+        "mse": 0.12636565387815024,
+        "training_block_seconds": 0.2252298749954207,
+        "training_seconds_cumulative": 0.2252298749954207,
+        "seconds_per_step": 0.014076867187213793,
+        "export_seconds": 0.006359791994327679,
+        "state_save_seconds": 0.0397749580006348,
+        "first_render_seconds": 0.014752290997421369,
+        "metrics_seconds": 1.444641625013901,
+        "png_seconds": 0.40551420900737867,
+        "render_benchmark_seconds": 0.13624879100825638,
+        "rendering": {
+          "sync_seconds_per_frame": 0.008186687497072853,
+          "sync_fps": 122.14952633254288,
+          "frames": 4,
+          "output": "completed full-resolution CPU RGB tensor",
+          "full_gpu_batch": {
+            "frames": 4,
+            "wall_seconds_per_frame": 0.004792697996890638,
+            "wall_fps": 208.65074341190925,
+            "gpu_seconds_per_frame": 0.004663322917622281,
+            "gpu_fps": 214.43936387529357,
+            "output": "GPU buffer reused; only final image retained"
+          }
+        },
+        "training_memory": {
+          "process_lifetime_peak_rss_bytes": 1670955008,
+          "metal_current_bytes": 653557760,
+          "metal_observed_peak_bytes": 653557760
+        },
+        "evaluation_memory": {
+          "process_lifetime_peak_rss_bytes": 2115354624,
+          "metal_current_bytes": 653557760,
+          "metal_observed_peak_bytes": 1258356736
+        },
+        "training_rss_sampled_peak_bytes": 1670955008,
+        "evaluation_rss_sampled_peak_bytes": 2115354624,
+        "checkpoint_sha256": "90436e086649169376884879ce38c4b5989ce3686d99a810ab34a666307bf388",
+        "resume_sha256": "718c95d1cfa0fb09fcdfab268cea72959e71fa5e2cb550aebef14d319528dd0e",
+        "png_sha256": "847ecaed227b7d200ae8ad5e1181f8125597d6353d5b1c94ca294786a383a254",
+        "checkpoint_interval_wall_seconds": 2.2969141250068787,
+        "image": "8037",
+        "points": 200000,
+        "checkpoint": "8037/200000/step_00016"
+      },
+      {
+        "step": 32,
+        "first_step": 17,
+        "steps": 16,
+        "width": 4000,
+        "height": 6000,
+        "pixels": 24000000,
+        "resized": false,
+        "psnr": 9.01932914497672,
+        "ms_ssim": 0.3628203868865967,
+        "mse": 0.1253334762707347,
+        "training_block_seconds": 0.19774391599639785,
+        "training_seconds_cumulative": 0.42297379099181853,
+        "seconds_per_step": 0.012358994749774865,
+        "export_seconds": 0.002867125003831461,
+        "state_save_seconds": 0.03937004199542571,
+        "first_render_seconds": 0.013408250000793487,
+        "metrics_seconds": 1.4931286669889232,
+        "png_seconds": 0.40062670900078956,
+        "render_benchmark_seconds": 0.12031249998835847,
+        "rendering": {
+          "sync_seconds_per_frame": 0.006888489500852302,
+          "sync_fps": 145.1697066354346,
+          "frames": 4,
+          "output": "completed full-resolution CPU RGB tensor",
+          "full_gpu_batch": {
+            "frames": 4,
+            "wall_seconds_per_frame": 0.004879708500084234,
+            "wall_fps": 204.9302740077072,
+            "gpu_seconds_per_frame": 0.004816270829905989,
+            "gpu_fps": 207.62951987472007,
+            "output": "GPU buffer reused; only final image retained"
+          }
+        },
+        "training_memory": {
+          "process_lifetime_peak_rss_bytes": 2115354624,
+          "metal_current_bytes": 653557760,
+          "metal_observed_peak_bytes": 1258356736
+        },
+        "evaluation_memory": {
+          "process_lifetime_peak_rss_bytes": 2139471872,
+          "metal_current_bytes": 653557760,
+          "metal_observed_peak_bytes": 1258356736
+        },
+        "training_rss_sampled_peak_bytes": 1850507264,
+        "evaluation_rss_sampled_peak_bytes": 2139471872,
+        "checkpoint_sha256": "1946b11954ca04e68b919f5c62f7e6e1ef1fea69c109eadb46f385c7075cbca7",
+        "resume_sha256": "edc569d1296141834fc149790ba1ed1fac03714492c007ca59840b62f067aa19",
+        "png_sha256": "a294c769c3c7da8df511504b7a729da4cfbe3d36b91d4c9630c7786b66a70dc5",
+        "checkpoint_interval_wall_seconds": 2.2908214589988347,
+        "image": "8037",
+        "points": 200000,
+        "checkpoint": "8037/200000/step_00032"
+      },
+      {
+        "step": 16,
+        "first_step": 1,
+        "steps": 16,
+        "width": 4000,
+        "height": 6000,
+        "pixels": 24000000,
+        "resized": false,
+        "psnr": 8.818077386269639,
+        "ms_ssim": 0.45939794182777405,
+        "mse": 0.13127809361176979,
+        "training_block_seconds": 0.15028624999104068,
+        "training_seconds_cumulative": 0.15028624999104068,
+        "seconds_per_step": 0.009392890624440042,
+        "export_seconds": 0.0013487499963957816,
+        "state_save_seconds": 0.013574708005762659,
+        "first_render_seconds": 0.01211558400245849,
+        "metrics_seconds": 1.5111453749996144,
+        "png_seconds": 0.30441162499482743,
+        "render_benchmark_seconds": 0.11642312500043772,
+        "rendering": {
+          "sync_seconds_per_frame": 0.0072153854998759925,
+          "sync_fps": 138.59273354378453,
+          "frames": 4,
+          "output": "completed full-resolution CPU RGB tensor",
+          "full_gpu_batch": {
+            "frames": 4,
+            "wall_seconds_per_frame": 0.004315041747759096,
+            "wall_fps": 231.7474681489058,
+            "gpu_seconds_per_frame": 0.004255812498740852,
+            "gpu_fps": 234.97275791540758,
+            "output": "GPU buffer reused; only final image retained"
+          }
+        },
+        "training_memory": {
+          "process_lifetime_peak_rss_bytes": 1604075520,
+          "metal_current_bytes": 597835776,
+          "metal_observed_peak_bytes": 597835776
+        },
+        "evaluation_memory": {
+          "process_lifetime_peak_rss_bytes": 2047377408,
+          "metal_current_bytes": 597835776,
+          "metal_observed_peak_bytes": 1182285824
+        },
+        "training_rss_sampled_peak_bytes": 1604075520,
+        "evaluation_rss_sampled_peak_bytes": 2047311872,
+        "checkpoint_sha256": "460eb324383784cb8ed034aa86377acb2879a19a673245041851e539e13796c5",
+        "resume_sha256": "cd6095cf6ed6acd0a39982b93deb233cc74476797a262c64e5df219f148443c3",
+        "png_sha256": "e68b7d03d75bc53a2502f08fa540a7564dbae25f63d9a5379ad9cd4bd618ce7f",
+        "checkpoint_interval_wall_seconds": 2.1167282910028007,
+        "image": "8037",
+        "points": 50000,
+        "checkpoint": "8037/50000/step_00016"
+      },
+      {
+        "step": 32,
+        "first_step": 17,
+        "steps": 16,
+        "width": 4000,
+        "height": 6000,
+        "pixels": 24000000,
+        "resized": false,
+        "psnr": 8.82660421818008,
+        "ms_ssim": 0.4617151916027069,
+        "mse": 0.13102059826809012,
+        "training_block_seconds": 0.13961895900138188,
+        "training_seconds_cumulative": 0.28990520899242256,
+        "seconds_per_step": 0.008726184937586368,
+        "export_seconds": 0.0008505409932695329,
+        "state_save_seconds": 0.010980916005792096,
+        "first_render_seconds": 0.010753166992799379,
+        "metrics_seconds": 1.4439339579985244,
+        "png_seconds": 0.28970066699548624,
+        "render_benchmark_seconds": 0.10879683299572207,
+        "rendering": {
+          "sync_seconds_per_frame": 0.0078115727519616485,
+          "sync_fps": 128.01519383518246,
+          "frames": 4,
+          "output": "completed full-resolution CPU RGB tensor",
+          "full_gpu_batch": {
+            "frames": 4,
+            "wall_seconds_per_frame": 0.004454260502825491,
+            "wall_fps": 224.50415716944832,
+            "gpu_seconds_per_frame": 0.00438556250082911,
+            "gpu_fps": 228.02092087638601,
+            "output": "GPU buffer reused; only final image retained"
+          }
+        },
+        "training_memory": {
+          "process_lifetime_peak_rss_bytes": 2047377408,
+          "metal_current_bytes": 597835776,
+          "metal_observed_peak_bytes": 1182285824
+        },
+        "evaluation_memory": {
+          "process_lifetime_peak_rss_bytes": 2047377408,
+          "metal_current_bytes": 597835776,
+          "metal_observed_peak_bytes": 1182285824
+        },
+        "training_rss_sampled_peak_bytes": 1758068736,
+        "evaluation_rss_sampled_peak_bytes": 2046394368,
+        "checkpoint_sha256": "f84b56a94081fa8a3b730540a42242a7c922640336d09c9361eeef49eb246b44",
+        "resume_sha256": "2e878f0ac03fcd40d9f2c5365842162edacd7d76acb43aa6e937d60124d10906",
+        "png_sha256": "0747a645700b9191a5b562d2f0632fbe6aaa499487fe3ef52c845f8514544e78",
+        "checkpoint_interval_wall_seconds": 2.0113857919932343,
+        "image": "8037",
+        "points": 50000,
+        "checkpoint": "8037/50000/step_00032"
+      }
+    ],
+    "memory": "Sampled phase RSS peaks and process lifetime RSS; observed Metal allocations separately, not added."
+  },
+  "final_plan": {
+    "big_images_cases": 33,
+    "checkpoints": 330,
+    "iterations": 20000,
+    "points": [
+      50000,
+      100000,
+      200000
+    ]
+  },
+  "estimated_extra_big_image_hours": [
+    3,
+    5
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "scope": "4 scenes x 12 steps; verification only, not paper results",
+  "checks": [
+    "separate loop/export/fit-ready timing",
+    "main-only peak memory",
+    "exact inference output",
+    "independent diagnostic process"
+  ],
+  "cases": [
+    {
+      "dataset": "kodak",
+      "model": "cholesky",
+      "loop_seconds": 0.10791397094726562,
+      "export_seconds": 0.00593583396403119,
+      "fit_ready_seconds": 0.9264014580403455,
+      "measurement_pid": 68045,
+      "diagnostic_pid": 68062
+    },
+    {
+      "dataset": "kodak",
+      "model": "rs",
+      "loop_seconds": 0.030354022979736328,
+      "export_seconds": 0.0015617079916410148,
+      "fit_ready_seconds": 0.5760718749952503,
+      "measurement_pid": 68052,
+      "diagnostic_pid": 68063
+    },
+    {
+      "dataset": "div2k",
+      "model": "cholesky",
+      "loop_seconds": 0.03293895721435547,
+      "export_seconds": 0.0016385839553549886,
+      "fit_ready_seconds": 0.6016096249804832,
+      "measurement_pid": 68056,
+      "diagnostic_pid": 68065
+    },
+    {
+      "dataset": "div2k",
+      "model": "rs",
+      "loop_seconds": 0.03446221351623535,
+      "export_seconds": 0.001165500027127564,
+      "fit_ready_seconds": 0.5843127919943072,
+      "measurement_pid": 68060,
+      "diagnostic_pid": 68066
+    }
+  ],
+  "code_sha256": "0a91cca538795b9995cc8bb720bcb40de0635db29010a320144503ed87fd6782",
+  "measurements_before_any_diagnostic": true,
+  "immutable_measurements_and_checkpoints": true
+}

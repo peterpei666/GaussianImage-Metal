@@ -3,6 +3,9 @@
 # Modified for the C++ and Metal backends.
 
 from . import backend as _C
+from ._validation import cpu_tensor
+
+import operator
 
 from jaxtyping import Float
 from torch import Tensor
@@ -10,6 +13,9 @@ from torch.autograd import Function
 
 
 def num_sh_bases(degree: int):
+    degree = operator.index(degree)
+    if not 0 <= degree <= 4:
+        raise ValueError("SH degree must be between 0 and 4")
     if degree == 0:
         return 1
     if degree == 1:
@@ -32,7 +38,7 @@ def deg_from_sh(num_bases: int):
         return 3
     if num_bases == 25:
         return 4
-    assert False, "Invalid number of SH bases"
+    raise ValueError("Invalid number of SH bases; expected 1, 4, 9, 16 or 25")
 
 
 def spherical_harmonics(
@@ -53,10 +59,23 @@ def spherical_harmonics(
     Returns:
         The spherical harmonics.
     """
-    assert coeffs.shape[-2] >= num_sh_bases(degrees_to_use)
-    return _SphericalHarmonics.apply(
-        degrees_to_use, viewdirs.contiguous(), coeffs.contiguous()
+    bases = num_sh_bases(degrees_to_use)
+    cpu_tensor("viewdirs", viewdirs)
+    cpu_tensor("coeffs", coeffs)
+    if viewdirs.ndim < 1 or viewdirs.shape[-1] != 3 or coeffs.ndim < 2 or coeffs.shape[-1] != 3:
+        raise ValueError("Expected viewdirs (*batch, 3) and coeffs (*batch, D, 3)")
+    if viewdirs.shape[:-1] != coeffs.shape[:-2]:
+        raise ValueError("SH directions and coefficients must have the same batch shape")
+    deg_from_sh(coeffs.shape[-2])
+    if coeffs.shape[-2] < bases:
+        raise ValueError("Insufficient SH coefficients for the requested degree")
+    # Native kernels use a flat Gaussian index; preserve arbitrary public batch
+    # dimensions, including an empty batch, in both output and autograd.
+    output = _SphericalHarmonics.apply(
+        degrees_to_use, viewdirs.reshape(-1, 3).contiguous(),
+        coeffs.reshape(-1, coeffs.shape[-2], 3).contiguous(),
     )
+    return output.reshape(*viewdirs.shape[:-1], 3)
 
 
 class _SphericalHarmonics(Function):
