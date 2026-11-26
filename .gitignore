@@ -1,8 +1,0 @@
-.venv/
-__pycache__/
-.pytest_cache/
-.gsplat-build/
-runs/
-checkpoints*/
-dataset/
-.DS_Store

@@ -1,9 +1,0 @@
-{
-  "branch": "codex/archive/dense-tiles-20261127-baseline-source",
-  "source": "runs/performance/dense-tiles-20261127/baseline-source",
-  "complete_snapshot": true,
-  "files": 468,
-  "source_sha256": "70ce320dcd3ccc4deb79c077e5d1bf5a9c00f57bb4f7a49856888825bb13efe7",
-  "preset_override": null,
-  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only."
-}

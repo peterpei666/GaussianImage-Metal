@@ -1,0 +1,1143 @@
+{
+  "original_catalog": {
+    "base_archive": "explore/full-sum-forward-20261127",
+    "branches": [
+      {
+        "branch": "explore/full-sum-forward-20261127",
+        "commit": "754696287f29c21655889b718d90cb0a94203689",
+        "type": "complete pre-restoration workspace"
+      },
+      {
+        "branch": "archive/dense-tiles-20261127-baseline-source",
+        "source": "runs/performance/dense-tiles-20261127/baseline-source",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "70ce320dcd3ccc4deb79c077e5d1bf5a9c00f57bb4f7a49856888825bb13efe7",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "018a82eb11e2e38c95a9460216d1219a2e09f3e3",
+        "tree": "81532f75eb2a17bb727514388299f192125ab0bf"
+      },
+      {
+        "branch": "archive/dual-forward-baseline",
+        "source": "runs/performance/dual-forward/baseline",
+        "complete_snapshot": true,
+        "files": 467,
+        "source_sha256": "8d01d8f5f403a06ea98a2feb5f7c6b2dc42d6a872458d094dcf08792a1260a9e",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "d15de5a1db8aa21580998b37ea2a661024e4615f",
+        "tree": "8f727eb74a242aa684f6afa2d03915be982db368"
+      },
+      {
+        "branch": "archive/forward-search-20261127-baseline-source",
+        "source": "runs/performance/forward-search-20261127/baseline-source",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "b3f2a17a21f54497c3c8f93b5a8d34aae5445fc963fad8510cb7fe5ff2f2b8e8",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "84dcb4abb6a8ad8f57a6152626be33494ff4cb77",
+        "tree": "e49a4ef7b977462d43c0e488f4c96e21aad0bf3a"
+      },
+      {
+        "branch": "archive/forward-search-20261127-experiment-source-v1",
+        "source": "runs/performance/forward-search-20261127/experiment-source-v1",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "cfd71dd86c34541fc37f97fd586ed8ea7743a92c6254176377de0ffd30020dbf",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "374a57ac171dd929ba2638a2105bdb090d529d4a",
+        "tree": "05056682e19a294768f19f52c51892b402e842a0"
+      },
+      {
+        "branch": "archive/forward-search-20261127-experiment-source-v2",
+        "source": "runs/performance/forward-search-20261127/experiment-source-v2",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "a7c58bb918ec31ddc92dababb6d4af09427b97b6e4996a1705869d1267f58a64",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "8fc18de8fd93690d0d643a55d62eb6b80d291b20",
+        "tree": "753748d9193404cba0e227cce44ae6292f568fda"
+      },
+      {
+        "branch": "archive/forward-search-20261127-experiment-source-v3",
+        "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "72937458c02d8dea3fd29da73c43945e7ad8874f",
+        "tree": "deace1142dcddf2cd37a1f51831f1446d330f93c"
+      },
+      {
+        "branch": "archive/forward-search-20261127-final-source",
+        "source": "runs/performance/forward-search-20261127/final-source",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "8aedfe2abda5c2002cf79d5ee85c96b8e275f72708d2d3e4efc924ff15920185",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "4f2764c9ddf854ee2a8e29e067e3d04acc7ee895",
+        "tree": "49c3575198490661da09e9efb2d97c6604390fcc"
+      },
+      {
+        "branch": "archive/full-forward-baseline",
+        "source": "runs/performance/full-forward/baseline",
+        "complete_snapshot": true,
+        "files": 467,
+        "source_sha256": "2f61bde4abd2434d8924eecfd45f0ae22b8c06a5c88939f8c1fc4ed378a832e2",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "53e339cdf5227c5f5ac21773c1d32412925cab2b",
+        "tree": "90911c0f34e479ed3fa5dbbdc0ea7f67ea9b5575"
+      },
+      {
+        "branch": "archive/hotspot-opt-baseline",
+        "source": "runs/performance/hotspot-opt/baseline",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "fa2c916c39e1e9b05aef033cb79f1f91eecc2111df28d961334066e9a7b27c47",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "4407f63f0f7777bc35759b91c9156472255fc253",
+        "tree": "8b88146e547d52f5b37ca3c5973b0d6edbb52963"
+      },
+      {
+        "branch": "archive/latency-forward-baseline",
+        "source": "runs/performance/latency-forward/baseline",
+        "complete_snapshot": true,
+        "files": 467,
+        "source_sha256": "0c24c5796b444a86214f3222368d0c208075a5a495c8f3aa6f398f5650d5fbb7",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "92bde8f1cadf258798a0c15a630d0550d768ed19",
+        "tree": "e16f62fa387633a5565a4c5964fdbd6c25aacb69"
+      },
+      {
+        "branch": "archive/latency-forward-pre-event",
+        "source": "runs/performance/latency-forward/pre-event",
+        "complete_snapshot": false,
+        "files": 5,
+        "source_sha256": "d182fe0a63541cc22571baf8c5abd6d2367c8268c1b31f41b50d1076d8f7ba3f",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "30e963f508bbd3fe8a61b3a2361740f9088ce2e0",
+        "tree": "4a9b3efae4dab550292f81144d8cb60859a678ec"
+      },
+      {
+        "branch": "archive/near-exact-20261125-precise-source",
+        "source": "runs/performance/near-exact-20261125/precise-source",
+        "complete_snapshot": false,
+        "files": 8,
+        "source_sha256": "e3a560d89dfa16a166377b210da47eb96e9e8235bbdae5f0e131d54988e15d43",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "5684584e03566e0133dba1e038e7a1fd68e5e138",
+        "tree": "568e598bc8d8a86ae0867d439365051848ae40f1"
+      },
+      {
+        "branch": "archive/raster-search-20261127-baseline-source",
+        "source": "runs/performance/raster-search-20261127/baseline-source",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "8b8c0d8da7f833214e32e498020104c1e43be88ec810a0b8e89950a2ddc4265a",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "2081ade7d13645c391666fc3c13dbcb7b45528ba",
+        "tree": "dcf4727c27f2e87627e28a30d112fb790f51c9d1"
+      },
+      {
+        "branch": "archive/raster-search-20261127-experiment-source",
+        "source": "runs/performance/raster-search-20261127/experiment-source",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "d87b0fca0209da89c2284b27449ce12e18af6623c360f827264b7e3330f4e399",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "636f692bfe0ecada0b7188ba4b188ea3bfc43e1c",
+        "tree": "0df0526a49ce3b9e540e3b0ffd120e6c9b06b318"
+      },
+      {
+        "branch": "archive/raster-search-20261127-experiment-source-v2",
+        "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "760ee8f9c2b0553a7f5d35a8fbe5174c0eff84be",
+        "tree": "173de34e71c545340857aa0162c21db4044db973"
+      },
+      {
+        "branch": "archive/raster-search-20261127-final-source",
+        "source": "runs/performance/raster-search-20261127/final-source",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "b3f2a17a21f54497c3c8f93b5a8d34aae5445fc963fad8510cb7fe5ff2f2b8e8",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "6670375354cac5b5effb82e54e83b499075b3f01",
+        "tree": "309356b4bdc7cbed0bac9c787fcd0c1b8f57ae1c"
+      },
+      {
+        "branch": "archive/relaxed-math-20261126-previous-source",
+        "source": "runs/performance/relaxed-math-20261126/previous-source",
+        "complete_snapshot": false,
+        "files": 7,
+        "source_sha256": "d9f22a60b6b6428d0dcbea7cc97fa74cd33ec1675a06539566fa562cb10db67b",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "56ac7b80550056a48b376df89fb65e46eb1e323e",
+        "tree": "66c27323032de61ec1b5736fa69eed18092f6fe9"
+      },
+      {
+        "branch": "archive/render-forward-baseline",
+        "source": "runs/performance/render-forward/baseline",
+        "complete_snapshot": true,
+        "files": 469,
+        "source_sha256": "044e081005705810039d997909b86eb9afa32f74902927f7d3bc635849123185",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "58d15b7e5ea739339fcf8aef46533c357c6c0833",
+        "tree": "8fd2091eed86891e3e5647b14e22becffe9b8b5d"
+      },
+      {
+        "branch": "archive/submission-latency-baseline",
+        "source": "runs/performance/submission-latency/baseline",
+        "complete_snapshot": true,
+        "files": 467,
+        "source_sha256": "33e4ef21204cdb22b7a4150f4030688a11ad455a464d0cb9b158f2b12491c7df",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "39ebf8c3e41c04735e535d18782ecb138d76487e",
+        "tree": "6a7ca04901a0c5f202aca18d27bdbe690fd77cf3"
+      },
+      {
+        "branch": "archive/submission-latency-paired-source",
+        "source": "runs/performance/submission-latency/paired-source",
+        "complete_snapshot": true,
+        "files": 466,
+        "source_sha256": "ecbacc27c23e0747d9037062512a8806adcdcc59b8b4c8e4668591646bf45ec2",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "4664a772f9ffc4298fa4e0dbdf68a2d4c5650d1d",
+        "tree": "a2e173683128739f975eed82b3ced147e8fffd1a"
+      },
+      {
+        "branch": "archive/submission-latency-policy-source",
+        "source": "runs/performance/submission-latency/policy-source",
+        "complete_snapshot": true,
+        "files": 466,
+        "source_sha256": "0c24a910fbfefae13134ee683fc40cde33c046585af7b19936b886e5e9d9605d",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "c947d13e4375056703f7a7b1af6cf93112495359",
+        "tree": "227540091e641498005f85fda9c8c2d4608ad6af"
+      },
+      {
+        "branch": "archive/rejected-bf16-all-partials",
+        "source": "runs/performance/metal-training-rejected-source",
+        "complete_snapshot": false,
+        "files": 2,
+        "source_sha256": "5a8cdded22daeafda5fccdb2f42e3098aac01d94b9f983b1ef88c5fec7ee8e1f",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "68fc78ac6bc992dfc2b77e3728b275df1f76dece",
+        "tree": "4513ef055a33dabcd6e713e201e04ed46899da36"
+      },
+      {
+        "branch": "explore/raster-gpu-all",
+        "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+        "preset_override": {
+          "raster": 1024
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "d9165025b3526570675839f942d63ba276c87f8e",
+        "tree": "e4c1a29f57caffc6458d03f48852923720ea52fd"
+      },
+      {
+        "branch": "explore/raster-ellipse",
+        "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+        "preset_override": {
+          "raster": 2048
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "cd53288b4c36e5954c871c0c480634a6b31995eb",
+        "tree": "5c8347a3b07cac79b00265eddcb85a3df3a4959a"
+      },
+      {
+        "branch": "explore/raster-subgroup16",
+        "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+        "preset_override": {
+          "raster": 4096
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "1b6e194412f09bd8e9c6814d7b73a8e85f6ab997",
+        "tree": "988855b45c5045eb07a9ebb4f845060d3bb11ca5"
+      },
+      {
+        "branch": "explore/raster-half-stage",
+        "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+        "preset_override": {
+          "raster": 8192
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "09aa23ea817f577b886442281db90935607facdd",
+        "tree": "ef6427126dcedb5f7e838eb8e1d1a1d1e75c53c4"
+      },
+      {
+        "branch": "explore/raster-cutoff",
+        "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+        "preset_override": {
+          "raster": 16384
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "58e48a03337a884585fa6ccf77ab78fc78a0e03e",
+        "tree": "05e8312e066600e4bd3bbcf4d35ec778141abd9e"
+      },
+      {
+        "branch": "explore/raster-ballot",
+        "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+        "preset_override": {
+          "raster": 32768
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "bd25ade8199ae567a27e8f27e52463cc0df9e1e7",
+        "tree": "de9fafbec62f0fa99cea43ad3ce595fb9fef0de5"
+      },
+      {
+        "branch": "explore/raster-gpu-ellipse",
+        "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+        "preset_override": {
+          "raster": 3072
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "48aa5d053071595939895e3305adc9643456a5b3",
+        "tree": "5c2d1391d96aa290ea5c003d90c480f20cdc37b5"
+      },
+      {
+        "branch": "explore/raster-gpu-subgroup",
+        "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+        "preset_override": {
+          "raster": 5120
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "0c0c6645890b5568a812bcc919b555072a5b831f",
+        "tree": "b99badf891a76aaef59976989f5c5060be4a5fcd"
+      },
+      {
+        "branch": "explore/raster-combo3",
+        "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+        "preset_override": {
+          "raster": 7168
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "445baeb014e985838301cc92e48745e0e5cfca2a",
+        "tree": "d837a7dbd3d32fa5769fabef59ca248ca79b5b3f"
+      },
+      {
+        "branch": "explore/raster-combo4",
+        "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+        "preset_override": {
+          "raster": 39936
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "9ec494163020083440e7401d6541999aba6d113f",
+        "tree": "14baf20b5db85c7d5acda34bc97247022833a842"
+      },
+      {
+        "branch": "explore/raster-combo-half",
+        "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+        "preset_override": {
+          "raster": 15360
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "397269cf55cce4bf307ce5cd816e0a3fb9e323cc",
+        "tree": "723881e1bad27813cb19841fdee2114b80cd9d21"
+      },
+      {
+        "branch": "explore/raster-combo-cutoff",
+        "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+        "preset_override": {
+          "raster": 23552
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "510d5a8e380e798934b79e0497053c9a09b11921",
+        "tree": "93b5c2a8ca682685a64d47bf34d5c9e9fc16d450"
+      },
+      {
+        "branch": "explore/raster-combo-all",
+        "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+        "preset_override": {
+          "raster": 31744
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "7176fa988babf9584e454f6b09f9e95f946d0f9e",
+        "tree": "26ec3b46a753196cef5215931c38e6f9b7bcd9bb"
+      },
+      {
+        "branch": "explore/forward-small",
+        "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+        "preset_override": {
+          "forward": 65536
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "800ce3fe0e4aaa68cf6072bfca8862576e2d8826",
+        "tree": "7cbf1919b786df740c526ab8f06ed33f757c19d9"
+      },
+      {
+        "branch": "explore/forward-quad",
+        "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+        "preset_override": {
+          "forward": 131072
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "185fcc4ca876d28d68af456764881f3643eb6c6d",
+        "tree": "e12fd7b52dec0db40fa71e2f93e1999c3c9c17bd"
+      },
+      {
+        "branch": "explore/forward-exp2",
+        "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+        "preset_override": {
+          "forward": 262144
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "11465414bf11656dd84d5b40b89565d43f18feba",
+        "tree": "5a59bf15a97ab255a63d3b241e5fb32044745f93"
+      },
+      {
+        "branch": "explore/forward-batch32",
+        "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+        "preset_override": {
+          "forward": 524288
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "5142f3d8927e55fa9d6752e6d0b526599e29fc09",
+        "tree": "6017b37729685e3c5e633dfac1af497ebbb4dac3"
+      },
+      {
+        "branch": "explore/forward-pair",
+        "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+        "preset_override": {
+          "forward": 1048576
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "2b26f62922021cf20464edc4e731b3809c3e4847",
+        "tree": "8d3f7192b40fc41a25e3fb38bdc1ea2d17701133"
+      },
+      {
+        "branch": "explore/forward-pixel",
+        "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+        "preset_override": {
+          "forward": 2097152
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "41eb29e291300ce4f664f3e29a75c396ac99b52e",
+        "tree": "3559336daf9b3988d3d4e6e799aa7f58da1f0f23"
+      },
+      {
+        "branch": "explore/forward-tight",
+        "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+        "preset_override": {
+          "forward": 4194304
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "dc9b4aa627ee24f9ec784a40eb49caf4caec7ae8",
+        "tree": "8e29988dea1cb5af547c36dda3be0260fa01d631"
+      },
+      {
+        "branch": "explore/forward-wide",
+        "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+        "preset_override": {
+          "forward": 8388608
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "e6802f130b796419c446d7a081898028600127c9",
+        "tree": "989f662e0c25d078276249d8aa2923cbc4c956c9"
+      },
+      {
+        "branch": "explore/forward-tight-batch32",
+        "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+        "preset_override": {
+          "forward": 4718592
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "656c48e0413e74749f062c385c643591684fcab5",
+        "tree": "67b3789477d119c150b7f2a175e4296e9671668d"
+      },
+      {
+        "branch": "explore/forward-wide-batch32",
+        "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+        "complete_snapshot": true,
+        "files": 468,
+        "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+        "preset_override": {
+          "forward": 8912896
+        },
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "commit": "e856a2279849ec3499941d98b44b2deb07de0a3d",
+        "tree": "6f17c4e9c188ea73b3f5ea219ea3f8b417581864"
+      },
+      {
+        "branch": "archive/loose-big-images-20261126",
+        "source": "runs/performance/big-images-20261126",
+        "complete_snapshot": false,
+        "files": 4,
+        "source_sha256": "775890ffcb8a84d70400cd81e3b44484953e8d8c11ddabbc4436e716284a38da",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "check_prefix.py",
+          "check_render_cache.py",
+          "check_resume.py",
+          "check_wide_training.py"
+        ],
+        "commit": "a7926ec03205cd60e276d96cd810ed04ce2b439c",
+        "tree": "05cff5e24def8ffeb9d4a13e8dc01189346d794c"
+      },
+      {
+        "branch": "archive/loose-compatibility-review-20261126",
+        "source": "runs/performance/compatibility-review-20261126",
+        "complete_snapshot": false,
+        "files": 2,
+        "source_sha256": "8ababfdee30cf4026c9037f3dbc8e2216be601eff4029a113ce0ec626d62b25c",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "dense_ab_run.py",
+          "dense_ab_worker.py"
+        ],
+        "commit": "d546e13489b3f676cdb93eb0d861b51f982b7af5",
+        "tree": "79466c7ed0c482b6238380281d5e9434ea3b9cea"
+      },
+      {
+        "branch": "archive/loose-dense-tiles-20261127",
+        "source": "runs/performance/dense-tiles-20261127",
+        "complete_snapshot": false,
+        "files": 2,
+        "source_sha256": "37c4aa166b0f8eef17dc1b896d006b2ffa5abfe67ecb639d1361136e27ffa0e4",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "small_profile.py",
+          "train_diagnose.py"
+        ],
+        "commit": "e0930e4770e90a24eb7905ce2e37288a6b52e61c",
+        "tree": "9c987912924f0b142c1df1acc18b8164951e4020"
+      },
+      {
+        "branch": "archive/loose-generality-20261126",
+        "source": "runs/performance/generality-20261126",
+        "complete_snapshot": false,
+        "files": 5,
+        "source_sha256": "518ee9d423da57c9505e97af33c358a33ebaadb9b61cd5d91e0c529f913b9bc8",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "anisotropy.py",
+          "anisotropy_fractional.py",
+          "cli_check.py",
+          "extra_paths.py",
+          "probe.py"
+        ],
+        "commit": "d14a895e1a4ab0e7f2c350d6da5eb82b0af162d4",
+        "tree": "c03cdbde438392218c86a7bc4d95540b11d42ade"
+      },
+      {
+        "branch": "archive/loose-hotspot-opt",
+        "source": "runs/performance/hotspot-opt",
+        "complete_snapshot": false,
+        "files": 1,
+        "source_sha256": "7c74d52cdbd094575c305c0ee7c281290abd1bb170372182596848a5e785916f",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "check_outcomes.py"
+        ],
+        "commit": "30c6ec8e2e118b69ab4e9d7a333a30bc5b59a92f",
+        "tree": "3276f6ff9a80af9a380f9b62b6b795117fc5e33a"
+      },
+      {
+        "branch": "archive/loose-latency-forward",
+        "source": "runs/performance/latency-forward",
+        "complete_snapshot": false,
+        "files": 2,
+        "source_sha256": "0080d235ce292596fc1f70bb001cada2de9a31ccf413f25b687e4b5ee60206c4",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "gi-cpu-parameter-profile.py",
+          "gi-event-ablation.py"
+        ],
+        "commit": "a8838ab57be45b54aa9b6bc003ba7e891e4a7834",
+        "tree": "0311177822525cf8664310a21b777077639c7540"
+      },
+      {
+        "branch": "archive/loose-metal-hotpaths-20261125",
+        "source": "runs/performance/metal-hotpaths-20261125",
+        "complete_snapshot": false,
+        "files": 3,
+        "source_sha256": "a7cf655425bd77ef1a6de53a00888b16f55b33e0c0d12c70d06b3e358db9dadd",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "paired.py",
+          "verify.py",
+          "verify_training.py"
+        ],
+        "commit": "f8ac6d425301f008843349d568ef6cd78a03d003",
+        "tree": "6e88baa2c3b16044023cf416d3118cc7d338d654"
+      },
+      {
+        "branch": "archive/loose-metal-operators-20261125",
+        "source": "runs/performance/metal-operators-20261125",
+        "complete_snapshot": false,
+        "files": 4,
+        "source_sha256": "492feb62c8ede7fbd833fb12727a04d072f49837f48021a0f36b5cfa264deb38",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "operator_summary.py",
+          "paired.py",
+          "verify.py",
+          "verify_training.py"
+        ],
+        "commit": "f492707e705eb8fa95a003afd13bb1ca6f76a0c5",
+        "tree": "ddfb85c6573101ef98ce8cb2cc999afe359f3f15"
+      },
+      {
+        "branch": "archive/loose-mse-reduction-20261125",
+        "source": "runs/performance/mse-reduction-20261125",
+        "complete_snapshot": false,
+        "files": 4,
+        "source_sha256": "36c19e0793167c9943641a762cb98cc5b1d0abfcd3b3117307f1f1dd4758f37a",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "batch_exp.py",
+          "compare.py",
+          "exp_compare.py",
+          "worker.py"
+        ],
+        "commit": "3976cd1f996daca763a2c676048ce919e99548e6",
+        "tree": "949d5fc34698f140ba5cc575b009ea4a303449bc"
+      },
+      {
+        "branch": "archive/loose-near-exact-20261125",
+        "source": "runs/performance/near-exact-20261125",
+        "complete_snapshot": false,
+        "files": 8,
+        "source_sha256": "cd511ed346f68359d9694487534324e85e309521f02a7a7b0abb0eb5c94ae17f",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "checkpoints.py",
+          "full_compare.py",
+          "matrix.py",
+          "production_check.py",
+          "restore_exp_only_quality.py",
+          "smoke.py",
+          "train_paired.py",
+          "train_quality.py"
+        ],
+        "commit": "1a192bf426f239bf9fb7b9ea5548fe0250a03766",
+        "tree": "523cf6c7faddf256e4bc343c2f40f874a69fb26a"
+      },
+      {
+        "branch": "archive/loose-optimization-followup",
+        "source": "runs/performance/optimization-followup",
+        "complete_snapshot": false,
+        "files": 4,
+        "source_sha256": "6d77847c0ab59a6ebe842bd966770612665381be9f3cb16170d074294d98b410",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "benchmark.py",
+          "compare_wait_modes.py",
+          "profile_render_stages.py",
+          "sweep_render_latency.py"
+        ],
+        "commit": "69edb5f5e1e2630afb778fcf36f81f6f803a5f37",
+        "tree": "33de156333b76fbdba29dfea644e479039b44a40"
+      },
+      {
+        "branch": "archive/loose-portable-final-20261126",
+        "source": "runs/performance/portable-final-20261126",
+        "complete_snapshot": false,
+        "files": 3,
+        "source_sha256": "b9f91341fc8ba1a747c50598ee3729f31697e06b882b2975c70a3ceedeba3c0c",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "check_codec.py",
+          "check_large_cache.py",
+          "check_work_order.py"
+        ],
+        "commit": "feb35d7e547bd7dcf66900d4be8aa0d1c2876b2f",
+        "tree": "eeb056f889d5f1ec91bd3e143773b01066cf0c52"
+      },
+      {
+        "branch": "archive/loose-raster-detail-20261125",
+        "source": "runs/performance/raster-detail-20261125",
+        "complete_snapshot": false,
+        "files": 5,
+        "source_sha256": "6f983d459d6407889dd2afbc1a4f57b306db284d879ce871632825f452d1743d",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "operator_summary.py",
+          "paired.py",
+          "probe.py",
+          "verify.py",
+          "verify_training.py"
+        ],
+        "commit": "10a17273956cebc3a65d0db6963effcb2725ba2f",
+        "tree": "a493604119ae36a1a7900d7ebf00ecb746cafd4f"
+      },
+      {
+        "branch": "archive/loose-relaxed-math-20261126",
+        "source": "runs/performance/relaxed-math-20261126",
+        "complete_snapshot": false,
+        "files": 10,
+        "source_sha256": "c5005210992d2a37bf7d3b9da2e2dd16bea1102fa1dcf8d0bfe0234df255a488",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "checkpoints.py",
+          "combo_matrix.py",
+          "combo_refined.py",
+          "full_compare.py",
+          "long_batch_worker.py",
+          "matrix.py",
+          "production_check.py",
+          "train_quality.py",
+          "training_matrix.py",
+          "training_refined.py"
+        ],
+        "commit": "a7935b2f25fbe2078f09bc1e3a8164ef01a3b80a",
+        "tree": "89915ccc510bee8d87ec2224adaba70cef42b578"
+      },
+      {
+        "branch": "archive/loose-render-copy-20261125",
+        "source": "runs/performance/render-copy-20261125",
+        "complete_snapshot": false,
+        "files": 2,
+        "source_sha256": "4ecbcb685790d23468fc7ad1c7605ae0bb91e943ff4ac5e0eb13f58130415a32",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "compare.py",
+          "verify.py"
+        ],
+        "commit": "4752a350166fe4ceaa56899994bbda31309cb666",
+        "tree": "57487d789099b1b0c3afcf14c60b2639f6b190ab"
+      },
+      {
+        "branch": "archive/loose-render-forward",
+        "source": "runs/performance/render-forward",
+        "complete_snapshot": false,
+        "files": 1,
+        "source_sha256": "fb08731331f1466553a3b62df9808b4f0e9dd9eed029ae2875709811644296c1",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "pre-cache-metal_2d.inc"
+        ],
+        "commit": "083cb7154909fb438c10821342a1e744b78a4034",
+        "tree": "e6a898c391268695cbe0faa57ddaae772703b395"
+      },
+      {
+        "branch": "archive/loose-reproduction",
+        "source": "runs/reproduction",
+        "complete_snapshot": false,
+        "files": 10,
+        "source_sha256": "69f3203a9caad7817d78a28fc9def7fc0e6a97ec92eee11e84b58ce43690786b",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "check_backend_agreement.py",
+          "compare_early.sh",
+          "compare_precise.sh",
+          "diagnose.py",
+          "fit_with_snapshots.py",
+          "run_codec_spot_check.sh",
+          "run_div2k.sh",
+          "run_metal.sh",
+          "run_precision.sh",
+          "summarize.py"
+        ],
+        "commit": "7e394c567ea1ac37b2cdcf5fa5063a6949721a59",
+        "tree": "f532f2fcb76efeae72155c6b8b883606fe5cbfb2"
+      },
+      {
+        "branch": "archive/loose-roofline-reference",
+        "source": "runs/performance/roofline-reference",
+        "complete_snapshot": false,
+        "files": 1,
+        "source_sha256": "eee46bbb6d7ad123ddb5fd3828390f99ba8c68d7d90a65ad42cbf42064e7f147",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "probe.py"
+        ],
+        "commit": "d1baf515f9c9deeb1abd41c6bb608c20ccf327be",
+        "tree": "0abea7d1ad1fef09f320ae54394854dd09ade70a"
+      },
+      {
+        "branch": "archive/loose-submission-latency",
+        "source": "runs/performance/submission-latency",
+        "complete_snapshot": false,
+        "files": 5,
+        "source_sha256": "5a23415624c3a03e1125b21728e7790efa495ecc735ac8d339645089fa759cef",
+        "preset_override": null,
+        "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+        "type": "loose analysis scripts and source evidence",
+        "file_selection": [
+          "gi-forward-submit-experiments.py",
+          "gi-fused-clear-paired.py",
+          "gi-submit-latency.mm",
+          "pre-paired/gsplat/native/metal_2d.inc",
+          "pre-paired/gsplat/native/metal_resident_host.h"
+        ],
+        "commit": "6ab426611b22cc1106ead6c365f5166afb7af410",
+        "tree": "f4319e110bdc9f582b233245136260f91bdc5a1b"
+      },
+      {
+        "branch": "history/32e8fd6",
+        "commit": "32e8fd63b1e1d38d9382279fb18fee8cf5fbf2da",
+        "subject": "Finalize upstream-compatible mainline and paper option matrix",
+        "type": "original complete historical commit"
+      },
+      {
+        "branch": "history/3e505e1",
+        "commit": "3e505e198eace0bd3fdaf800100c100d70685467",
+        "subject": "Add manual Kodak paper benchmark with fast math ablations",
+        "type": "original complete historical commit"
+      },
+      {
+        "branch": "history/7ff8eff",
+        "commit": "7ff8eff0ae8522abd824432fc5b181468c4225a8",
+        "subject": "Validate paper Table 3 settings on two full training runs",
+        "type": "original complete historical commit"
+      },
+      {
+        "branch": "history/4ee3ed3",
+        "commit": "4ee3ed31025a90e7f40e1b95b0a0bef92fb0f472",
+        "subject": "Optimize FP32 Metal forward and atomic-free raster backward",
+        "type": "original complete historical commit"
+      },
+      {
+        "branch": "history/72a7ed1",
+        "commit": "72a7ed111001d1d82fe06ad9a2c53f6391e674b2",
+        "subject": "Optimize FP32 Metal tile sorting and raster memory access",
+        "type": "original complete historical commit"
+      },
+      {
+        "branch": "history/60bf689",
+        "commit": "60bf689dd5e10aeb509d13d28d01d854ad5c125d",
+        "subject": "Train 2D GaussianImage loss and Adan entirely on Metal",
+        "type": "original complete historical commit"
+      },
+      {
+        "branch": "history/e5f80c3",
+        "commit": "e5f80c3ef11942b96fad824efcc261bc046191b5",
+        "subject": "Keep 2D Metal intermediates resident across autograd",
+        "type": "original complete historical commit"
+      },
+      {
+        "branch": "history/7912ec3",
+        "commit": "7912ec32918ad1e5bda8900f4aa0151b8e6138c9",
+        "subject": "Optimize Metal rasterization and Gaussian binning",
+        "type": "original complete historical commit"
+      },
+      {
+        "branch": "history/59342d5",
+        "commit": "59342d52927a2f3d2ef2644fac91b7d982e89252",
+        "subject": "Record profiling baseline before Metal optimization",
+        "type": "original complete historical commit"
+      },
+      {
+        "branch": "history/58ec594",
+        "commit": "58ec5948dce8dffc00552a5e0486e4148ae37e61",
+        "subject": "Port GaussianImage kernels to Metal and C++",
+        "type": "original complete historical commit"
+      }
+    ],
+    "count": 75,
+    "loose_source_files": 76,
+    "partial_snapshots_preserved": true,
+    "checkout_and_real_index_unchanged": true,
+    "missing_sources": "No reconstruction invented for pilot variants lacking source snapshots; their retained reports remain in the archive.",
+    "usage": "git switch <branch>; inspect experiments/archive.json. Variant branches set balanced to the recorded flags; original_backend.py preserves unmodified bytes. These refs are local and have not been pushed."
+  },
+  "archived_refs": {
+    "archive/dense-tiles-20261127-baseline-source": "018a82eb11e2e38c95a9460216d1219a2e09f3e3",
+    "archive/dual-forward-baseline": "d15de5a1db8aa21580998b37ea2a661024e4615f",
+    "archive/forward-search-20261127-baseline-source": "84dcb4abb6a8ad8f57a6152626be33494ff4cb77",
+    "archive/forward-search-20261127-experiment-source-v1": "374a57ac171dd929ba2638a2105bdb090d529d4a",
+    "archive/forward-search-20261127-experiment-source-v2": "8fc18de8fd93690d0d643a55d62eb6b80d291b20",
+    "archive/forward-search-20261127-experiment-source-v3": "72937458c02d8dea3fd29da73c43945e7ad8874f",
+    "archive/forward-search-20261127-final-source": "4f2764c9ddf854ee2a8e29e067e3d04acc7ee895",
+    "archive/full-forward-baseline": "53e339cdf5227c5f5ac21773c1d32412925cab2b",
+    "archive/hotspot-opt-baseline": "4407f63f0f7777bc35759b91c9156472255fc253",
+    "archive/latency-forward-baseline": "92bde8f1cadf258798a0c15a630d0550d768ed19",
+    "archive/latency-forward-pre-event": "30e963f508bbd3fe8a61b3a2361740f9088ce2e0",
+    "archive/loose-big-images-20261126": "a7926ec03205cd60e276d96cd810ed04ce2b439c",
+    "archive/loose-compatibility-review-20261126": "d546e13489b3f676cdb93eb0d861b51f982b7af5",
+    "archive/loose-dense-tiles-20261127": "e0930e4770e90a24eb7905ce2e37288a6b52e61c",
+    "archive/loose-generality-20261126": "d14a895e1a4ab0e7f2c350d6da5eb82b0af162d4",
+    "archive/loose-hotspot-opt": "30c6ec8e2e118b69ab4e9d7a333a30bc5b59a92f",
+    "archive/loose-latency-forward": "a8838ab57be45b54aa9b6bc003ba7e891e4a7834",
+    "archive/loose-metal-hotpaths-20261125": "f8ac6d425301f008843349d568ef6cd78a03d003",
+    "archive/loose-metal-operators-20261125": "f492707e705eb8fa95a003afd13bb1ca6f76a0c5",
+    "archive/loose-mse-reduction-20261125": "3976cd1f996daca763a2c676048ce919e99548e6",
+    "archive/loose-near-exact-20261125": "1a192bf426f239bf9fb7b9ea5548fe0250a03766",
+    "archive/loose-optimization-followup": "69edb5f5e1e2630afb778fcf36f81f6f803a5f37",
+    "archive/loose-portable-final-20261126": "feb35d7e547bd7dcf66900d4be8aa0d1c2876b2f",
+    "archive/loose-raster-detail-20261125": "10a17273956cebc3a65d0db6963effcb2725ba2f",
+    "archive/loose-relaxed-math-20261126": "a7935b2f25fbe2078f09bc1e3a8164ef01a3b80a",
+    "archive/loose-render-copy-20261125": "4752a350166fe4ceaa56899994bbda31309cb666",
+    "archive/loose-render-forward": "083cb7154909fb438c10821342a1e744b78a4034",
+    "archive/loose-reproduction": "7e394c567ea1ac37b2cdcf5fa5063a6949721a59",
+    "archive/loose-roofline-reference": "d1baf515f9c9deeb1abd41c6bb608c20ccf327be",
+    "archive/loose-submission-latency": "6ab426611b22cc1106ead6c365f5166afb7af410",
+    "archive/near-exact-20261125-precise-source": "5684584e03566e0133dba1e038e7a1fd68e5e138",
+    "archive/raster-search-20261127-baseline-source": "2081ade7d13645c391666fc3c13dbcb7b45528ba",
+    "archive/raster-search-20261127-experiment-source": "636f692bfe0ecada0b7188ba4b188ea3bfc43e1c",
+    "archive/raster-search-20261127-experiment-source-v2": "760ee8f9c2b0553a7f5d35a8fbe5174c0eff84be",
+    "archive/raster-search-20261127-final-source": "6670375354cac5b5effb82e54e83b499075b3f01",
+    "archive/rejected-bf16-all-partials": "68fc78ac6bc992dfc2b77e3728b275df1f76dece",
+    "archive/relaxed-math-20261126-previous-source": "56ac7b80550056a48b376df89fb65e46eb1e323e",
+    "archive/render-forward-baseline": "58d15b7e5ea739339fcf8aef46533c357c6c0833",
+    "archive/submission-latency-baseline": "39ebf8c3e41c04735e535d18782ecb138d76487e",
+    "archive/submission-latency-paired-source": "4664a772f9ffc4298fa4e0dbdf68a2d4c5650d1d",
+    "archive/submission-latency-policy-source": "c947d13e4375056703f7a7b1af6cf93112495359",
+    "history/32e8fd6": "32e8fd63b1e1d38d9382279fb18fee8cf5fbf2da",
+    "history/3e505e1": "3e505e198eace0bd3fdaf800100c100d70685467",
+    "history/4ee3ed3": "4ee3ed31025a90e7f40e1b95b0a0bef92fb0f472",
+    "history/58ec594": "58ec5948dce8dffc00552a5e0486e4148ae37e61",
+    "history/59342d5": "59342d52927a2f3d2ef2644fac91b7d982e89252",
+    "history/60bf689": "60bf689dd5e10aeb509d13d28d01d854ad5c125d",
+    "history/72a7ed1": "72a7ed111001d1d82fe06ad9a2c53f6391e674b2",
+    "history/7912ec3": "7912ec32918ad1e5bda8900f4aa0151b8e6138c9",
+    "history/7ff8eff": "7ff8eff0ae8522abd824432fc5b181468c4225a8",
+    "history/e5f80c3": "e5f80c3ef11942b96fad824efcc261bc046191b5"
+  },
+  "retained_refs": {
+    "explore/forward-batch32": "5142f3d8927e55fa9d6752e6d0b526599e29fc09",
+    "explore/forward-exp2": "11465414bf11656dd84d5b40b89565d43f18feba",
+    "explore/forward-pair": "2b26f62922021cf20464edc4e731b3809c3e4847",
+    "explore/forward-pixel": "41eb29e291300ce4f664f3e29a75c396ac99b52e",
+    "explore/forward-quad": "185fcc4ca876d28d68af456764881f3643eb6c6d",
+    "explore/forward-small": "800ce3fe0e4aaa68cf6072bfca8862576e2d8826",
+    "explore/forward-tight": "dc9b4aa627ee24f9ec784a40eb49caf4caec7ae8",
+    "explore/forward-tight-batch32": "656c48e0413e74749f062c385c643591684fcab5",
+    "explore/forward-wide": "e6802f130b796419c446d7a081898028600127c9",
+    "explore/forward-wide-batch32": "e856a2279849ec3499941d98b44b2deb07de0a3d",
+    "explore/full-sum-forward-20261127": "754696287f29c21655889b718d90cb0a94203689",
+    "explore/raster-ballot": "bd25ade8199ae567a27e8f27e52463cc0df9e1e7",
+    "explore/raster-combo-all": "7176fa988babf9584e454f6b09f9e95f946d0f9e",
+    "explore/raster-combo-cutoff": "510d5a8e380e798934b79e0497053c9a09b11921",
+    "explore/raster-combo-half": "397269cf55cce4bf307ce5cd816e0a3fb9e323cc",
+    "explore/raster-combo3": "445baeb014e985838301cc92e48745e0e5cfca2a",
+    "explore/raster-combo4": "9ec494163020083440e7401d6541999aba6d113f",
+    "explore/raster-cutoff": "58e48a03337a884585fa6ccf77ab78fc78a0e03e",
+    "explore/raster-ellipse": "cd53288b4c36e5954c871c0c480634a6b31995eb",
+    "explore/raster-gpu-all": "d9165025b3526570675839f942d63ba276c87f8e",
+    "explore/raster-gpu-ellipse": "48aa5d053071595939895e3305adc9643456a5b3",
+    "explore/raster-gpu-subgroup": "0c0c6645890b5568a812bcc919b555072a5b831f",
+    "explore/raster-half-stage": "09aa23ea817f577b886442281db90935607facdd",
+    "explore/raster-subgroup16": "1b6e194412f09bd8e9c6814d7b73a8e85f6ab997",
+    "main": "e0606358df726af4fdcabe1e7bc8bc1eba98a6b3"
+  },
+  "evidence_files": {
+    "evidence/archive/latency-forward-pre-event/benchmarks/benchmark_render.py": "a9e6620a2eccabe416119761044a4627987ced39e7bef9f04466e34cc4a8b56b",
+    "evidence/archive/latency-forward-pre-event/gsplat/backend.py": "2e8fb0550040b4b4fbe1fb22018330e203ceb4c5a9d62cac753f2207668b41c8",
+    "evidence/archive/latency-forward-pre-event/gsplat/native/metal_resident_host.h": "3cf7d4910822102e848db4790323258d41ed2032f2abb402beccbdbc19c6f270",
+    "evidence/archive/latency-forward-pre-event/gsplat/resident.py": "aaff56c6ff7b03d3b0899441368fa7d5c5693e663586fba771eebcc8e3f1a54d",
+    "evidence/archive/latency-forward-pre-event/tests/test_training.py": "c6d657959c853f33fdcdbc81571273f8d82cf117fd0ca8fa17dfa5197877715d",
+    "evidence/archive/loose-big-images-20261126/check_prefix.py": "48e6e57b605afe15a6008e4cf843e193918ac4bec0dec084ee9ae526db2f6d7d",
+    "evidence/archive/loose-big-images-20261126/check_render_cache.py": "e355f902d986ae55b946adcb9e054e20b0d0193ba42602bbe975a6a1b47a1b2e",
+    "evidence/archive/loose-big-images-20261126/check_resume.py": "6f7eb88f04d648459015619f339f56a517fcbe577019b829858a0700001c67fc",
+    "evidence/archive/loose-big-images-20261126/check_wide_training.py": "c3d368bd9ac4189227edcd50864118066827f2233d2e80b9de57c11654aedc48",
+    "evidence/archive/loose-compatibility-review-20261126/dense_ab_run.py": "752cc42309b38307398fff68b914d8cc15ea2aca27cfa075ced16b4ee1704fda",
+    "evidence/archive/loose-compatibility-review-20261126/dense_ab_worker.py": "11c17a87b013efc036e0b8a845ddaef60f8bba3e268d3d03d5d9db98f457b549",
+    "evidence/archive/loose-dense-tiles-20261127/small_profile.py": "32997a4d78df5ab3d01656938072245d85490451ca80e8cad2d0fa2d8b044db0",
+    "evidence/archive/loose-dense-tiles-20261127/train_diagnose.py": "22a50a449cf72a9c722fa86897a8c43b7655d1e69bff599a8846157ebeda2210",
+    "evidence/archive/loose-generality-20261126/anisotropy.py": "84207a1fb83fa893ecb1fd578ed85808cfa7f8ce3680d8d459f6cb8f400ce112",
+    "evidence/archive/loose-generality-20261126/anisotropy_fractional.py": "316d462793a115618b1ad290816c726fb1d9ba0fd889ddf24e587d03953d69a6",
+    "evidence/archive/loose-generality-20261126/cli_check.py": "9463d61095ea2cfffe1abb4279d48a55b76f0c34c4fade24d30f070e4d9cbc43",
+    "evidence/archive/loose-generality-20261126/extra_paths.py": "b372ba2351902a51ba3d6aaa282bde5708b50bab361f9780ac7278095951c186",
+    "evidence/archive/loose-generality-20261126/probe.py": "bc4838ec0fa0ec512f5c29278f998d505776de7fdf200018a51178c971204bb0",
+    "evidence/archive/loose-hotspot-opt/check_outcomes.py": "486aec8ff9053cc703f193520f15131bdfe0da1e9f6f5b19811ab99a92559d7e",
+    "evidence/archive/loose-latency-forward/gi-cpu-parameter-profile.py": "cf533e8c29f5acfaf0f61e6cde2d42fc29ac5219d57225a5c6c9e286c9de937d",
+    "evidence/archive/loose-latency-forward/gi-event-ablation.py": "d76765b608d64d069c5c2aa62d14fdf0c14575e122677e58ad62284345743172",
+    "evidence/archive/loose-metal-hotpaths-20261125/paired.py": "f4df8405a57fd0ccc83f78c8215ee87dd36d97f0c642e7d99797253df3580847",
+    "evidence/archive/loose-metal-hotpaths-20261125/verify.py": "3804b93449a18a3b02f9976966001ca5db9b5788b1fd0fbf220eb1258d3a7820",
+    "evidence/archive/loose-metal-hotpaths-20261125/verify_training.py": "7744da30c3e817ec681267c34226781dbd5a5b32935d9e6dd990d1651340f3f9",
+    "evidence/archive/loose-metal-operators-20261125/operator_summary.py": "2b0f0a7cfd02855d5837d163fd1c04678c93468284e7c34e4871da6a7a93818e",
+    "evidence/archive/loose-metal-operators-20261125/paired.py": "caec3a4926188f06c1add08f2cfc56f1128ce3c52169726fad72cc3453bffba5",
+    "evidence/archive/loose-metal-operators-20261125/verify.py": "3804b93449a18a3b02f9976966001ca5db9b5788b1fd0fbf220eb1258d3a7820",
+    "evidence/archive/loose-metal-operators-20261125/verify_training.py": "7744da30c3e817ec681267c34226781dbd5a5b32935d9e6dd990d1651340f3f9",
+    "evidence/archive/loose-mse-reduction-20261125/batch_exp.py": "12c6f0d03d98b83afff04163cb3c0acdd37055a493a46059f273fc0dbb99630f",
+    "evidence/archive/loose-mse-reduction-20261125/compare.py": "70f88fa1da61587b53abd21806b0b7e7574617c43006a84cecdadb56f47dc455",
+    "evidence/archive/loose-mse-reduction-20261125/exp_compare.py": "3ce48a1f32e77e8bac6533dff27856595338a3c8ce27e18160f243e37fd5ebf0",
+    "evidence/archive/loose-mse-reduction-20261125/worker.py": "3bc6cb8b1b53820394c3db48d8afdfcb1645f47bea2c4cfa71d1d78e482bdafd",
+    "evidence/archive/loose-near-exact-20261125/checkpoints.py": "545403efe695fd0c42916a34f844fa2069041fa7d23f974f3bc06f6e5f432cb7",
+    "evidence/archive/loose-near-exact-20261125/full_compare.py": "c99189a1bad1ac54ca168c04194b621f412338fd67b56b22de1993d2fa8fe577",
+    "evidence/archive/loose-near-exact-20261125/matrix.py": "b4b9984934308e5e57909bb2e3310438ec29714efbb14fdc3cfd0ad372320775",
+    "evidence/archive/loose-near-exact-20261125/production_check.py": "1f5c1f013a48d020417617784c2f3b259c8b4e2776f066301dd53972619688f2",
+    "evidence/archive/loose-near-exact-20261125/restore_exp_only_quality.py": "afc6d4f3b5455a3f238f52d0ccd72eaed98827c585c885112ae9550f08cf5185",
+    "evidence/archive/loose-near-exact-20261125/smoke.py": "1ea1495064d807a09542ddb4278bf430d0c4188e0a6b098d74543d4d8cbb9473",
+    "evidence/archive/loose-near-exact-20261125/train_paired.py": "2ac75b78ff22e100da512bc779cf4dfcd329c5bad0d6c61ec4552df014183259",
+    "evidence/archive/loose-near-exact-20261125/train_quality.py": "ce7fd482e1525dee3aaa4e7f27c26643996bf434a4a5edb08804599e6ec62c66",
+    "evidence/archive/loose-optimization-followup/benchmark.py": "33ab4f1f430bc8a4f84cd5a0a01edf900a13e150ba8b4fd80c8af4d8726483c6",
+    "evidence/archive/loose-optimization-followup/compare_wait_modes.py": "a94df82535f9fba8523718dd4a8f649ffa7446a0fe9b06bfda20065d1039367d",
+    "evidence/archive/loose-optimization-followup/profile_render_stages.py": "260841c081a785931b5b95e5a8cb05e6aa1e5282884560f47ea38a3af79371dd",
+    "evidence/archive/loose-optimization-followup/sweep_render_latency.py": "34b4c5c7e670a5cd9ba1089c70686e24c8c949a7799d93cd782bb8e2d0588123",
+    "evidence/archive/loose-portable-final-20261126/check_codec.py": "2956c322a77c41267e0f4addffbe1e481e2cc041711e0e0e67cc49f019691e8a",
+    "evidence/archive/loose-portable-final-20261126/check_large_cache.py": "9110f8a684d955f94d7a2800825da23ec304b67cb6bac4bd018b06094a03367e",
+    "evidence/archive/loose-portable-final-20261126/check_work_order.py": "c60f897b31c0f5fa0dca3e027aec4108f5df4f3bed6cd5783afdbe3c7d91a425",
+    "evidence/archive/loose-raster-detail-20261125/operator_summary.py": "e250fd02aae46a8e3d738c083ddc2c76deba318435cbfafe84209f7a0c8fe8ce",
+    "evidence/archive/loose-raster-detail-20261125/paired.py": "fc4b6f0670eca5498716e57ce5d17abf555c0a9f714cc203f8c2b5f91bb8cc7f",
+    "evidence/archive/loose-raster-detail-20261125/probe.py": "e2f1f42234aded2ec9d95d165c6a37c14d0ee2ca9ac0d2543736fd8c4afee2f2",
+    "evidence/archive/loose-raster-detail-20261125/verify.py": "3804b93449a18a3b02f9976966001ca5db9b5788b1fd0fbf220eb1258d3a7820",
+    "evidence/archive/loose-raster-detail-20261125/verify_training.py": "7744da30c3e817ec681267c34226781dbd5a5b32935d9e6dd990d1651340f3f9",
+    "evidence/archive/loose-relaxed-math-20261126/checkpoints.py": "545403efe695fd0c42916a34f844fa2069041fa7d23f974f3bc06f6e5f432cb7",
+    "evidence/archive/loose-relaxed-math-20261126/combo_matrix.py": "4d9bc5f9ffbfc0ac494ee738f1e21964e9d4574b05ab4379bb857177a6e1a36a",
+    "evidence/archive/loose-relaxed-math-20261126/combo_refined.py": "4c707a15072036f9c586dbe85c413528d5f2fcde9a8f71c376a2bfa65da0f4c6",
+    "evidence/archive/loose-relaxed-math-20261126/full_compare.py": "ca770f5c9deda46ba02166e8b52ca544afbd5009a0c41d3b6ef60d3022adddd8",
+    "evidence/archive/loose-relaxed-math-20261126/long_batch_worker.py": "e0d00cce0002885a69251537b19d32ddacf3b95322ea6940da7f71534a3a703c",
+    "evidence/archive/loose-relaxed-math-20261126/matrix.py": "12af85155913615bcc50287301676a30d8852431484bd6caa259e35c02df2e07",
+    "evidence/archive/loose-relaxed-math-20261126/production_check.py": "7cfbb3ffafeac470264fc74d4f07bd3d2bb1b8f4f338eeaac32e6ef610f99fe7",
+    "evidence/archive/loose-relaxed-math-20261126/train_quality.py": "af4f1e34d69dde15c38d0264be197a8c43f6218e7735d112d297c19445beced0",
+    "evidence/archive/loose-relaxed-math-20261126/training_matrix.py": "865b433d977de913fab2bb6644a256ec70ed7d545a8aaf45625a4c25e72a0322",
+    "evidence/archive/loose-relaxed-math-20261126/training_refined.py": "ef2b6930c2f54fa3badef08085b2f5eca40cd0df8744a546e0b1afe065373262",
+    "evidence/archive/loose-render-copy-20261125/compare.py": "140656b0ca60409f26c774d07df2231ebb668b03eec509f5063ec1f25ac2d0fb",
+    "evidence/archive/loose-render-copy-20261125/verify.py": "3804b93449a18a3b02f9976966001ca5db9b5788b1fd0fbf220eb1258d3a7820",
+    "evidence/archive/loose-render-forward/pre-cache-metal_2d.inc": "950bb07318f0e27b10f5779551cbbf95e345d8bb4cacd689d4163ab4d6698f8d",
+    "evidence/archive/loose-reproduction/check_backend_agreement.py": "0e95e15de0cadce277fb52c2f27b56b13e80fe0cf9b93bf5381b5530c938dddf",
+    "evidence/archive/loose-reproduction/compare_early.sh": "a72447cc8b631ae105e4438944dd22a5db6a5d087faf3892183221d731885673",
+    "evidence/archive/loose-reproduction/compare_precise.sh": "2a1b35f7d4e6d256c5e19dd61a68cf9835ccbb24cccfff4e1fce71fa3e0d0647",
+    "evidence/archive/loose-reproduction/diagnose.py": "865b258b9b93e7a5f9dee63b1660dc0b03dd1871beaa6e5de79b779e5c09b72e",
+    "evidence/archive/loose-reproduction/fit_with_snapshots.py": "0dcbce098378335c62ee8bf3a0af678ea9094e3b9579c25efe8b2f6999d503f6",
+    "evidence/archive/loose-reproduction/run_codec_spot_check.sh": "009409752313c09802cde88cc60aa74a6a7eba1226d3d504a16c6cd161674dc0",
+    "evidence/archive/loose-reproduction/run_div2k.sh": "73fc6c2c4062962e8b018f92f226ea0170bc07e36aedb51cae5e54e00abef7e1",
+    "evidence/archive/loose-reproduction/run_metal.sh": "67ba2c52d16536506b4a91ad0d04a75a460dd683252e487f28c37b7e8a021755",
+    "evidence/archive/loose-reproduction/run_precision.sh": "bc030942d44418fa4ce0afdc257f1f2c459f5ea9128c5589c44b958fb08557b6",
+    "evidence/archive/loose-reproduction/summarize.py": "c3c0c991c250ae531ab39470e8a8b49b5b45355fd002fdecd98910a57c9fdc48",
+    "evidence/archive/loose-roofline-reference/probe.py": "33733a32cfbe82086608e6d688daffa643d10b2485cebb16a197f6f5b1950db3",
+    "evidence/archive/loose-submission-latency/gi-forward-submit-experiments.py": "daaae5e0fc657b76b8ff3bb05abaa3c2d875519676f90cdac73cde4fd4fe94c2",
+    "evidence/archive/loose-submission-latency/gi-fused-clear-paired.py": "7ed1b1df766aad78cc9f78b5473d1858f7fc9b854ba13e4fd8c02466c7701a17",
+    "evidence/archive/loose-submission-latency/gi-submit-latency.mm": "4466d0a18413944be249173a58f748d11b13a77388fb2a230697a9de150d5852",
+    "evidence/archive/loose-submission-latency/pre-paired/gsplat/native/metal_2d.inc": "4a5f1ad0d2e95b6c5cdcf4a73f3842d3902845893abf4ed65794a1f4e6439af6",
+    "evidence/archive/loose-submission-latency/pre-paired/gsplat/native/metal_resident_host.h": "c9254ca0ff54873b9330655df2a20b3507533e061e9b4c0233e3912a77aaad94",
+    "evidence/archive/near-exact-20261125-precise-source/gaussianimage.py": "c1aecca16d918453db78bf0a23c02fda45e7e473f8f1db443ecb7678d58b9788",
+    "evidence/archive/near-exact-20261125-precise-source/gsplat/backend.py": "aeda11bbfe3e8048cd97e1ff73de3bab3c9ccd1afffb1c09b38b4b7a781098c1",
+    "evidence/archive/near-exact-20261125-precise-source/gsplat/native/metal.mm": "05be2fc950f7da3a8a056ce11ae94a3fab9c23b7d086105a4b2311f472b39dc2",
+    "evidence/archive/near-exact-20261125-precise-source/gsplat/native/metal_2d.inc": "8d60f5f90beb1017d7f34ef286babb34527d92896c31c57a9e44f7a682acbfc4",
+    "evidence/archive/near-exact-20261125-precise-source/gsplat/native/metal_resident_host.h": "09a5391f8a5068bccc83fd582a3a4fe0c3efee7c2bbef909cf8f4aafb83bcc2b",
+    "evidence/archive/near-exact-20261125-precise-source/gsplat/rendering.py": "4ef5ba52de77827e54c9dcdd70ae4ca82bdc172037b540b5ab74401edbe84c55",
+    "evidence/archive/near-exact-20261125-precise-source/gsplat/resident.py": "feee5eaf4508055097cfdf8393acd53839f5fc1873e7ea5facef4df78e70a00b",
+    "evidence/archive/near-exact-20261125-precise-source/gsplat/training.py": "c1c9a66083f3465e2bca1e0e3c32b47ecc66161683b131df3a75ebab42f05e41",
+    "evidence/archive/rejected-bf16-all-partials/metal_raster.inc": "3ede24af9819ba6ed69cbf264e7871122b499133a2d535e46cebe2d6450ce7e0",
+    "evidence/archive/rejected-bf16-all-partials/metal_resident_host.h": "73903ba356d93b5a8349cc12a8ebe00164f98efd55a25c7c4422b74e45be3756",
+    "evidence/archive/relaxed-math-20261126-previous-source/gaussianimage.py": "6d1c0872d02558625eb850d3b04a7e0e14555f312564aa443409a67035fcc59a",
+    "evidence/archive/relaxed-math-20261126-previous-source/gsplat/backend.py": "72e5a9c9ad8985a1fb94e00f146d17afafe3699a7ba5d91babff64261ad001ae",
+    "evidence/archive/relaxed-math-20261126-previous-source/gsplat/native/metal.mm": "d2434b846abef6dd94a46e0c62e6497425af6b53bda8e835be96981a9c008c39",
+    "evidence/archive/relaxed-math-20261126-previous-source/gsplat/native/metal_2d.inc": "e68d45270d7ab10301fef161922ab6df4d11e31bd5c357323c3983f16b42a1e2",
+    "evidence/archive/relaxed-math-20261126-previous-source/gsplat/native/metal_resident_host.h": "d0bd6feb4c751557c702a5827134dbf3af55c0e23bab387b621c634aa47d755b",
+    "evidence/archive/relaxed-math-20261126-previous-source/gsplat/resident.py": "6d79c4dbfd98093b39bd30c50fc8e9dd117695116caafd80abeeeae5fdf90cec",
+    "evidence/archive/relaxed-math-20261126-previous-source/gsplat/training.py": "779a716c6dfdff3c56587bc2f49eefd273518fa4721fcd5540e1992768ae5a79"
+  },
+  "retrieval": "git show <archived commit>:<original path>; or inspect evidence/<old branch>/",
+  "runtime_code_merged": false
+}
