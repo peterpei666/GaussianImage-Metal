@@ -66,6 +66,7 @@ class _TrainingState(_State):
         _check(self.library.gi_training_create(
             backend._metal_source(), count, width, height, kind,
             backend._METAL_OPTIONS.get() | (backend._raster_flags() if precision == "fp32" else 0)
+            | (backend._forward_flags() if precision == "fp32" else 0)
             | (128 if backend._FAST_TRAINING_EXP.get() else 0)
             | (256 if backend._RELAXED_TRAINING_REDUCTION.get() else 0),
             _buffers(inputs), c.byref(self.handle),
