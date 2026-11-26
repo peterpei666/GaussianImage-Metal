@@ -1,0 +1,9 @@
+{
+  "branch": "codex/archive/relaxed-math-20261126-previous-source",
+  "source": "runs/performance/relaxed-math-20261126/previous-source",
+  "complete_snapshot": false,
+  "files": 7,
+  "source_sha256": "d9f22a60b6b6428d0dcbea7cc97fa74cd33ec1675a06539566fa562cb10db67b",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only."
+}
