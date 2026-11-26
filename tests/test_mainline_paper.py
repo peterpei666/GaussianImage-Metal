@@ -40,7 +40,7 @@ class PaperOptionPlan(unittest.TestCase):
     def test_full_plan_has_complete_paper_corpora_for_all_profiles(self):
         datasets = {"kodak": list(range(24)), "div2k": list(range(100))}
         result = plan(self.args(), datasets)
-        self.assertEqual(result["scenes"], 372*len(PROFILES))
+        self.assertEqual(result["scenes"], 172*len(PROFILES))
         self.assertEqual(result["training_steps"], 50000*result["scenes"])
         self.assertEqual(result["raster_semantics"], "upstream-first-256")
         self.assertEqual({s["points"] for s in result["stages"]}, {30000, 70000})
@@ -49,7 +49,16 @@ class PaperOptionPlan(unittest.TestCase):
         result = plan(self.args(smoke=True), {"kodak": list(range(24)), "div2k": list(range(100))})
         self.assertTrue(result["smoke"])
         self.assertEqual(result["iterations"], 16)
-        self.assertEqual(result["scenes"], 6*len(PROFILES))
+        self.assertEqual(result["scenes"], 4*len(PROFILES))
+
+    def test_quality_only_div2k_30k_has_no_jobs(self):
+        result = plan(self.args(), {"kodak": list(range(24)), "div2k": list(range(100))})
+        for stage in result["stages"]:
+            if stage["points"] == 30000:
+                self.assertEqual(stage["datasets"], ["kodak"])
+                self.assertEqual(stage["scenes"], 48)
+            else:
+                self.assertEqual(stage["scenes"], 124)
 
 
 @unittest.skipUnless(os.environ.get("GI_TEST_METAL") == "1", "requires Metal")

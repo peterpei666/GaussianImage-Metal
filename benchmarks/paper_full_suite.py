@@ -354,6 +354,7 @@ def collect(args, jobs, code_hash):
 def main(args):
     images = {'kodak': [args.kodak/f'kodim{i:02d}.png' for i in range(1,25)],
               'div2k': [args.div2k/f'{i:04d}x2.png' for i in range(801,901)]}
+    images = {name: paths for name, paths in images.items() if name in getattr(args, 'datasets', ('kodak','div2k'))}
     missing = [str(p) for group in images.values() for p in group if not p.is_file()]
     if missing: raise FileNotFoundError('Missing dataset images: '+', '.join(missing))
     from PIL import Image
@@ -434,6 +435,7 @@ if __name__=='__main__':
     p.add_argument('--output',type=Path,default=ROOT/'runs/paper-tables3-5-30k')
     p.add_argument('--kodak',type=Path,default=ROOT/'dataset/kodak')
     p.add_argument('--div2k',type=Path,default=ROOT/'dataset/DIV2K_valid_LR_bicubic/X2')
+    p.add_argument('--datasets', nargs='+', choices=('kodak','div2k'), default=['kodak','div2k'])
     p.add_argument('--dry-run',action='store_true')
     p.add_argument('--limit',type=int,default=0,help='Smoke subset per dataset, 0 means complete corpus')
     p.add_argument('--points',type=int,default=30000)

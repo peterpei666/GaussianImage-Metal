@@ -64,10 +64,10 @@
     "consolidation_report": "reports/branch-consolidation-20261127.json"
   },
   "validation": {
-    "cpu_metal_tests": 91,
+    "cpu_metal_tests": 92,
     "all_passed": true,
-    "log": "runs/performance/mainline-finalization-20261127/final-tests.log",
-    "log_sha256": "96767a00ce48eb479df9218d4a858a64f94295a11b1636b2487d3ebb1789dfe0",
+    "log": "runs/performance/mainline-finalization-20261127/speed-reference-tests.log",
+    "log_sha256": "e3c605a02d9ce29690c334fd90a25b9f8996c97656dd9e650841c70000a65e79",
     "dense_boundaries": [
       256,
       257,
@@ -200,8 +200,8 @@
       "div2k_x2": 100
     },
     "iterations": 50000,
-    "scenes": 7440,
-    "training_steps": 372000000,
+    "scenes": 3440,
+    "training_steps": 172000000,
     "all_option_values_covered": true,
     "full_cartesian_product": false,
     "extra_ablation_codec_or_big_image_jobs": false,
@@ -213,8 +213,20 @@
       "./benchmarks/run_mainline_paper.sh"
     ],
     "paper_url": "https://arxiv.org/html/2403.08551v5",
-    "strict_hardware_reproduction": false
+    "strict_hardware_reproduction": false,
+    "scenes_per_profile": 172,
+    "datasets_by_table": {
+      "table1": {
+        "kodak": 24,
+        "div2k_x2": 100
+      },
+      "table3": {
+        "kodak": 24
+      }
+    },
+    "speed_reference_audit": "reports/paper-speed-reference-audit-20261127.json",
+    "quality_only_rows_excluded": true
   },
   "normal_training_growth": "15-51% late-step growth with increasing support/intersections is recorded as workload evolution, not an optimization regression criterion",
-  "code_sha256": "4c010c30ce40a20a890df3078d888dd186b7a581bd634d8bc113262895f1d38a"
+  "code_sha256": "6ce3f1fa2bbecc40843a4e19d8cd2724952bbe57bd0aa71f9f8de6090d92a971"
 }

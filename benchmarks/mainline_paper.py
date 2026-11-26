@@ -9,7 +9,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from benchmarks.paper_full_suite import fingerprint, runtime, save
-from benchmarks.paper_products import compare_group
+from benchmarks.paper_products import compare_group, REFERENCES
 from benchmarks.live_progress import run_lock, run_logged
 
 BASE = dict(training_engine="gpu", precision="fp32", math_mode="precise", sort_mode="stable",
@@ -38,8 +38,8 @@ PROFILES = {
     "subgroup16-only": dict(raster_mode="subgroup16"),
     "ballot-only": dict(raster_mode="ballot"),
 }
-TABLES = {"table1": dict(points=70000, models=["cholesky"]),
-          "table3": dict(points=30000, models=["cholesky", "rs"])}
+TABLES = {"table1": dict(points=70000, models=["cholesky"], datasets=["kodak", "div2k"]),
+          "table3": dict(points=30000, models=["cholesky", "rs"], datasets=["kodak"])}
 OPTION_VALUES = {"training_engine": ("gpu", "autograd"), "precision": ("fp32", "bf16"),
     "math_mode": ("precise", "raster-fast", "fast"), "sort_mode": ("stable", "unordered"),
     "training_exp": ("precise", "fast"), "training_reduction": ("stable", "compact"),
@@ -56,26 +56,32 @@ def plan(args, datasets):
         options = {**BASE, **PROFILES[name]}
         for table in args.tables:
             spec = TABLES[table]
+            for dataset in spec["datasets"]:
+                for model in spec["models"]:
+                    reference = REFERENCES.get((spec["points"], dataset+"/"+model), {})
+                    if not {"fps", "training_seconds", "psnr", "ms_ssim"} <= reference.keys():
+                        raise ValueError(f"No matching paper speed and quality reference: {table}/{dataset}/{model}")
             folder = args.output/name/table
             command = [sys.executable, str(ROOT/"benchmarks/paper_full_suite.py"),
                 "--output", str(folder), "--iterations", str(iterations), "--limit", str(limit),
                 "--points", str(spec["points"]), "--models", *spec["models"],
+                "--datasets", *spec["datasets"],
                 "--kodak", str(args.kodak.resolve()), "--div2k", str(args.div2k.resolve()),
                 "--threads", str(args.threads), "--rounds", str(args.rounds),
                 "--warmup", str(args.warmup), "--batch", str(args.batch),
                 "--batches", str(args.batches), "--operator-samples", str(args.operator_samples),
                 "--full-gpu-batch"]
             for key, value in options.items(): command += ["--"+key.replace("_", "-"), str(value)]
-            scenes = sum(min(limit or len(paths), len(paths)) for paths in datasets.values())*len(spec["models"])
+            scenes = sum(min(limit or len(datasets[name]), len(datasets[name])) for name in spec["datasets"])*len(spec["models"])
             stages.append(dict(profile=name, table=table, options=options, points=spec["points"],
-                               models=spec["models"], scenes=scenes, command=command, output=str(folder)))
-    return dict(protocol="paper-mainline-first256-v1", raster_semantics="upstream-first-256",
+                               models=spec["models"], datasets=spec["datasets"], scenes=scenes, command=command, output=str(folder)))
+    return dict(protocol="paper-mainline-speed-references-v2", raster_semantics="upstream-first-256",
         iterations=iterations, smoke=args.smoke, limit=limit, stages=stages,
         scenes=sum(s["scenes"] for s in stages),
         training_steps=iterations*sum(s["scenes"] for s in stages),
         code_sha256=fingerprint(), runtime=runtime(), datasets=datasets,
         coverage={key: sorted({str(s["options"][key]) for s in stages}) for key in OPTION_VALUES},
-        scope="Table 1: 70K Cholesky; Table 3: 30K Cholesky/RS, Kodak and DIV2K X2 (DIV2K 30K quality reference: Table 5 final row). No covariance-offset ablations, codec/QAT or 24MP stage.",
+        scope="Speed-reference rows only: Table 1 70K Cholesky on Kodak/DIV2K X2; Table 3 30K Cholesky/RS on Kodak only. Excludes DIV2K 30K (quality-only Table 5), codec/QAT, extra ablations and 24MP.",
         phase_order="All official measurements across all profiles/tables, then all auxiliary diagnostics",
         paper_url="https://arxiv.org/html/2403.08551v5")
 
@@ -108,7 +114,12 @@ def collect(args, manifest):
         hardware="Apple Metal completed CPU output differs from the paper V100 asynchronous CUDA output")
     save(args.output/"comparison.json", result)
     flat = [dict(profile=r["profile"], table=r["table"], group=r["group"],
-                 **{key: value for key, value in r["observed"].items()}) for r in rows]
+                 **r["observed"], paper_psnr=r["paper"]["psnr"], paper_ms_ssim=r["paper"]["ms_ssim"],
+                 paper_fps=r["paper"]["fps"], paper_training_seconds=r["paper"]["training_seconds"],
+                 psnr_delta_db=r.get("psnr_delta_db"), ms_ssim_delta=r.get("ms_ssim_delta"),
+                 fps_percent_of_paper=r.get("fps_percent_of_paper"),
+                 training_speed_vs_paper=r.get("training_speed_vs_paper"),
+                 paper_comparison_complete=r["comparison_complete"]) for r in rows]
     if flat:
         with (args.output/"comparison.csv").open("w", newline="") as stream:
             writer = csv.DictWriter(stream, fieldnames=list(flat[0])); writer.writeheader(); writer.writerows(flat)
@@ -121,7 +132,8 @@ def main(args):
     if len(set(args.profiles)) != len(args.profiles): raise ValueError("Duplicate profiles")
     if len(set(args.tables)) != len(args.tables): raise ValueError("Duplicate tables")
     preflight = subprocess.run([sys.executable, str(ROOT/"benchmarks/paper_full_suite.py"), "--dry-run",
-        "--kodak", str(args.kodak.resolve()), "--div2k", str(args.div2k.resolve())],
+        "--kodak", str(args.kodak.resolve()), "--div2k", str(args.div2k.resolve()),
+        "--datasets", *sorted({d for table in args.tables for d in TABLES[table]["datasets"]})],
         cwd=ROOT, capture_output=True, text=True, check=True)
     manifest = plan(args, json.loads(preflight.stdout)["identity"]["datasets"])
     if args.dry_run:

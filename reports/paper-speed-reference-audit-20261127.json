@@ -1,0 +1,80 @@
+{
+  "date": "2026-11-27",
+  "source": "https://arxiv.org/html/2403.08551v5",
+  "retained_speed_and_quality_references": [
+    {
+      "points": 70000,
+      "group": "kodak/cholesky",
+      "table": "1",
+      "psnr": 44.08,
+      "ms_ssim": 0.9985,
+      "training_seconds": 106.59,
+      "fps": 2092.17
+    },
+    {
+      "points": 70000,
+      "group": "div2k/cholesky",
+      "table": "1",
+      "psnr": 39.53,
+      "ms_ssim": 0.9975,
+      "training_seconds": 120.76,
+      "fps": 1737.6
+    },
+    {
+      "points": 30000,
+      "group": "kodak/cholesky",
+      "table": "3",
+      "psnr": 38.57,
+      "ms_ssim": 0.9961,
+      "training_seconds": 91.06,
+      "fps": 2565
+    },
+    {
+      "points": 30000,
+      "group": "kodak/rs",
+      "table": "3",
+      "psnr": 38.83,
+      "ms_ssim": 0.9964,
+      "training_seconds": 98.55,
+      "fps": 2321
+    }
+  ],
+  "excluded": [
+    {
+      "points": 30000,
+      "group": "div2k/cholesky",
+      "table": "5",
+      "reason": "PSNR/MS-SSIM only; no matching training time or rendering FPS"
+    },
+    {
+      "points": 30000,
+      "group": "div2k/rs",
+      "table": "5",
+      "reason": "PSNR/MS-SSIM only; no matching training time or rendering FPS"
+    }
+  ],
+  "other_exclusions": "Codec/QAT and 24MP remain outside this representation-speed comparison; codec Table 2 timings cannot be borrowed for unquantized representation rows.",
+  "point_budget_basis": "Table 1 560K parameters / 8 per Gaussian gives 70K; Table 3 explicitly specifies 30K.",
+  "profiles": 20,
+  "scenes_per_profile": 172,
+  "scenes": 3440,
+  "iterations": 50000,
+  "training_steps": 172000000,
+  "comparison_fields": [
+    "fps_percent_of_paper",
+    "training_speed_vs_paper",
+    "psnr_delta_db",
+    "ms_ssim_delta"
+  ],
+  "comparison_gate": "Only complete selected datasets at 50K steps produce paper ratios; partial/smoke runs do not.",
+  "hardware_boundary": "M4 Metal synchronized CPU output versus paper V100 CUDA; reported as observed cross-platform relative performance, not a strict same-hardware reproduction.",
+  "formal_run_started": false,
+  "validation": {
+    "cpu_metal_tests": 92,
+    "passed": true,
+    "smoke_scenes": 4,
+    "diagnostics_complete": true,
+    "csv_reference_columns_verified": true,
+    "kodak_only_does_not_require_div2k": true
+  }
+}

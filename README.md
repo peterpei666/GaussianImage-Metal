@@ -52,7 +52,7 @@ python -m gaussianimage evaluate photo.png -o runs/photo-eval \
 
 ### 手动启动主线论文配置测速
 
-新入口覆盖每个主线可选项的所有保留取值，不运行论文协方差偏移消融、QAT/codec 或额外 24MP 流程。Table 1 为 Cholesky 70K，Table 3 为 Cholesky/RS 30K；两者均跑 Kodak-24 和 DIV2K X2-100，DIV2K 30K 的质量引用补充表 5 最终行。所有正式训练为 50,000 步、L2、Adan、lr=0.001、每 20K 步减半，模型初始化使用官方连续 RNG 顺序。
+新入口覆盖每个主线可选项的所有保留取值，不运行论文协方差偏移消融、QAT/codec 或额外 24MP 流程。只跑有原文速度参照的行：Table 1 的 Cholesky 70K 跑 Kodak-24 和 DIV2K X2-100；Table 3 的 Cholesky/RS 30K 仅跑 Kodak-24。DIV2K 30K 的 Table 5 没有训练时间/FPS，已排除。所有正式训练为 50,000 步、L2、Adan、lr=0.001、每 20K 步减半，模型初始化使用官方连续 RNG 顺序。
 
 ```sh
 # 只检查数据和完整计划，不训练、不创建结果目录
@@ -66,11 +66,11 @@ python -m gaussianimage evaluate photo.png -o runs/photo-eval \
 ./benchmarks/run_mainline_paper.sh --profiles current full-fast bf16 --output runs/paper-selected
 ```
 
-默认是逐项对照及一个快速组合，不枚举全部笛卡尔积。计划共 7440 个场景、3.72 亿个训练步，工作量较大；`--profiles` 可分组运行，`--tables table1` 或 `table3` 可选择预算。`--smoke` 仅跑每数据集首图、16 步，输出明确标记为短跑，不产生论文全集速度比例。正式任务由使用者手动启动。
+默认是逐项对照及一个快速组合，不枚举全部笛卡尔积。每配置 172 个场景，计划共 3440 个场景、1.72 亿个训练步，工作量较大；`--profiles` 可分组运行，`--tables table1` 或 `table3` 可选择预算。`--smoke` 仅跑每数据集首图、16 步，输出明确标记为短跑，不产生论文全集速度比例。正式任务由使用者手动启动。
 
 全部配置的正式测量先结束，再启动独立诊断进程，避免 GPU 并发和诊断内存混入正式指标。训练循环、导出和权重可用总时间分别记录；论文前向按一次质量评估后连续 100 次完整 `model()` 计时。另记预热后的分布、算子时间、完整 GPU 批次、PSNR/MS-SSIM、RSS 和 Metal 分配量；后两者不能相加。Metal 同步 CPU 输出与论文 V100 异步 CUDA 输出有后端差异，报告始终标记非严格硬件复现。
 
-结果保存在 `runs/paper-mainline-options-20261127/`，包含主 manifest、逐配置/预算/图片的日志和权重，以及顶层 `comparison.json/csv`。相同命令可续跑；源码、输入或设置变化会拒绝混用旧输出。`--measure-only` 可先完成正式测量，之后在同一目录省略该参数补做诊断。正常训练后段因覆盖范围增长而变慢作为工作量变化记录，不按此单独判定优化退化。
+结果保存在 `runs/paper-mainline-options-20261127/`，包含主 manifest、逐配置/预算/图片的日志和权重，以及顶层 `comparison.json/csv`。两种格式均按相同预算和模型给出原文 PSNR/MS-SSIM、训练时间、FPS、本机相对训练速度、FPS 达到原文的百分比和质量差值；子集/短跑不冒充论文全集对比。相同命令可续跑；源码、输入或设置变化会拒绝混用旧输出。`--measure-only` 可先完成正式测量，之后在同一目录省略该参数补做诊断。正常训练后段因覆盖范围增长而变慢作为工作量变化记录，不按此单独判定优化退化。
 
 投影、光栅和球谐入口检查 CPU FP32 属性与逐点张量形状，投影和光栅使用 16×16 tile 布局；半径与 tile 计数使用 int32，错误布局会在调用原生代码前报错。图像尺寸须为正整数，像素总数须能用原生 32 位索引表示，实际可处理规模还受内存限制。球谐支持 0–4 阶及任意匹配的批次维度，包括非连续与空批次输入。空场景输出背景，alpha 为零。
 
