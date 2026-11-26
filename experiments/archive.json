@@ -1,0 +1,22 @@
+{
+  "branch": "codex/archive/loose-relaxed-math-20261126",
+  "source": "runs/performance/relaxed-math-20261126",
+  "complete_snapshot": false,
+  "files": 10,
+  "source_sha256": "c5005210992d2a37bf7d3b9da2e2dd16bea1102fa1dcf8d0bfe0234df255a488",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+  "type": "loose analysis scripts and source evidence",
+  "file_selection": [
+    "checkpoints.py",
+    "combo_matrix.py",
+    "combo_refined.py",
+    "full_compare.py",
+    "long_batch_worker.py",
+    "matrix.py",
+    "production_check.py",
+    "train_quality.py",
+    "training_matrix.py",
+    "training_refined.py"
+  ]
+}
