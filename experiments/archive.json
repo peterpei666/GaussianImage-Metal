@@ -1,0 +1,9 @@
+{
+  "branch": "codex/archive/latency-forward-baseline",
+  "source": "runs/performance/latency-forward/baseline",
+  "complete_snapshot": true,
+  "files": 467,
+  "source_sha256": "0c24c5796b444a86214f3222368d0c208075a5a495c8f3aa6f398f5650d5fbb7",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only."
+}

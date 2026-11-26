@@ -9,7 +9,6 @@ from torch import Tensor
 from torch.autograd import Function
 
 from . import backend as _C
-from ._validation import cpu_tensor, image_size
 
 
 def project_gaussians(
@@ -59,17 +58,6 @@ def project_gaussians(
         - **num_tiles_hit** (Tensor): number of tiles hit per gaussian.
         - **cov3d** (Tensor): 3D covariances.
     """
-    image_size(img_height, img_width, tile_bounds)
-    for name, value in (("means3d", means3d), ("scales", scales), ("quats", quats),
-                        ("viewmat", viewmat), ("projmat", projmat)):
-        cpu_tensor(name, value)
-    if means3d.ndim != 2 or means3d.shape[1] != 3:
-        raise ValueError("means3d must have dimensions (N, 3)")
-    n = means3d.shape[0]
-    if scales.shape != (n, 3) or quats.shape != (n, 4):
-        raise ValueError("Expected scales (N, 3) and quats (N, 4)")
-    if viewmat.shape != (4, 4) or projmat.shape != (4, 4):
-        raise ValueError("View and projection matrices must have dimensions (4, 4)")
     return _ProjectGaussians.apply(
         means3d.contiguous(),
         scales.contiguous(),
@@ -111,7 +99,7 @@ class _ProjectGaussians(Function):
         clip_thresh: float = 0.01,
     ):
         num_points = means3d.shape[-2]
-        if means3d.shape[-1] != 3:
+        if num_points < 1 or means3d.shape[-1] != 3:
             raise ValueError(f"Invalid shape for means3d: {means3d.shape}")
 
         (
