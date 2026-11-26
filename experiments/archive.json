@@ -1,0 +1,9 @@
+{
+  "branch": "codex/archive/forward-search-20261127-baseline-source",
+  "source": "runs/performance/forward-search-20261127/baseline-source",
+  "complete_snapshot": true,
+  "files": 468,
+  "source_sha256": "b3f2a17a21f54497c3c8f93b5a8d34aae5445fc963fad8510cb7fe5ff2f2b8e8",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only."
+}
