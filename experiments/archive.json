@@ -1,0 +1,17 @@
+{
+  "branch": "codex/archive/loose-generality-20261126",
+  "source": "runs/performance/generality-20261126",
+  "complete_snapshot": false,
+  "files": 5,
+  "source_sha256": "518ee9d423da57c9505e97af33c358a33ebaadb9b61cd5d91e0c529f913b9bc8",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+  "type": "loose analysis scripts and source evidence",
+  "file_selection": [
+    "anisotropy.py",
+    "anisotropy_fractional.py",
+    "cli_check.py",
+    "extra_paths.py",
+    "probe.py"
+  ]
+}
