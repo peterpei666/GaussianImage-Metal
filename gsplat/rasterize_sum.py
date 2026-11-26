@@ -10,7 +10,6 @@ from torch import Tensor
 from torch.autograd import Function
 
 from . import backend as _C
-from ._validation import raster_inputs
 from .utils import raster_bins, compute_cumulative_intersects
 
 
@@ -60,10 +59,20 @@ def rasterize_gaussians_sum(
         # make sure colors are float [0,1]
         colors = colors.float() / 255
 
-    raster_inputs(xys, depths, radii, conics, num_tiles_hit, colors, opacity,
-                  img_height, img_width, background)
-    if background is None:
-        background = torch.ones(colors.shape[-1], dtype=torch.float32)
+    if background is not None:
+        assert (
+            background.shape[0] == colors.shape[-1]
+        ), f"incorrect shape of background color tensor, expected shape {colors.shape[-1]}"
+    else:
+        background = torch.ones(
+            colors.shape[-1], dtype=torch.float32, device=colors.device
+        )
+
+    if xys.ndimension() != 2 or xys.size(1) != 2:
+        raise ValueError("xys must have dimensions (N, 2)")
+
+    if colors.ndimension() != 2:
+        raise ValueError("colors must have dimensions (N, D)")
 
     return _RasterizeGaussiansSum.apply(
         xys.contiguous(),
@@ -122,7 +131,7 @@ class _RasterizeGaussiansSum(Function):
             )
             gaussian_ids_sorted = torch.zeros(0, 1, device=xys.device)
             tile_bins = torch.zeros(0, 2, device=xys.device)
-            final_Ts = torch.ones(img_height, img_width, device=xys.device)
+            final_Ts = torch.zeros(img_height, img_width, device=xys.device)
             final_idx = torch.zeros(img_height, img_width, device=xys.device)
         else:
             gaussian_ids_sorted, tile_bins = raster_bins(

@@ -1,0 +1,9 @@
+{
+  "branch": "codex/archive/submission-latency-policy-source",
+  "source": "runs/performance/submission-latency/policy-source",
+  "complete_snapshot": true,
+  "files": 466,
+  "source_sha256": "0c24a910fbfefae13134ee683fc40cde33c046585af7b19936b886e5e9d9605d",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only."
+}

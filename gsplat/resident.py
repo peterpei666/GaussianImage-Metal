@@ -2,8 +2,6 @@
 
 import ctypes as c
 import math
-import operator
-import os
 from pathlib import Path
 import platform
 from functools import lru_cache
@@ -13,7 +11,6 @@ import weakref
 import torch
 
 from . import backend
-from ._validation import image_size
 
 
 _STAGE_NAMES = (
@@ -21,7 +18,7 @@ _STAGE_NAMES = (
     "raster_backward_partials", "raster_backward_reduce", "project_backward", "unused",
     "parameter_transform", "mse_gradient", "mse_reduce", "parameter_backward", "adan_update",
     "parameter_pack", "bin2d_count", "bin2d_prefix", "bin2d_scatter", "bin2d_simd_sort",
-    "tile_parameter_gather", "scan_offsets", "scan_add", "empty_image", "raster_forward_mse_gradient", "training_batch_record",
+    "tile_parameter_gather", "scan_offsets", "scan_add", "empty_image", "raster_forward_mse_gradient", "unused23",
 )
 
 
@@ -37,7 +34,6 @@ class _Profile(c.Structure):
         )),
         *((name, c.c_size_t) for name in (
             "encoders", "dispatches", "barriers", "clear_bytes", "allocated_buffers", "allocated_bytes", "profiling_mode",
-            "fixed_tile_id_bytes", "backward_work_order_bytes",
         )),
     ]
 
@@ -45,12 +41,6 @@ class _Profile(c.Structure):
 @lru_cache
 def _library():
     lib = backend._library("metal")
-    version = getattr(lib, "gi_resident_protocol_version", None)
-    if version is not None:
-        version.argtypes = []
-        version.restype = c.c_uint
-    if version is None or version() != 4:
-        raise RuntimeError("Resident library/source protocol mismatch; use a matching source snapshot for baseline benchmarks")
     pointer = c.POINTER(backend._Buffer)
     signatures = {
         "gi_resident_supported": [c.c_char_p, c.POINTER(c.c_int)],
@@ -59,7 +49,6 @@ def _library():
         "gi_resident_intersections": [c.c_void_p, pointer],
         "gi_resident_render_sorted": [c.c_void_p, pointer, pointer, c.c_int],
         "gi_resident_backward": [c.c_void_p, pointer, pointer, c.c_int],
-        "gi_resident_full_redraw": [c.c_void_p, c.c_uint, c.c_int],
         "gi_resident_redraw": [c.c_void_p, pointer, c.c_uint, c.c_int],
         "gi_resident_activate": [c.c_void_p, pointer, c.c_void_p, c.POINTER(c.c_void_p)],
         "gi_resident_input": [c.c_void_p, c.c_uint, c.c_size_t, c.POINTER(c.c_void_p)],
@@ -69,14 +58,6 @@ def _library():
     for name, types in signatures.items():
         getattr(lib, name).argtypes = types
         getattr(lib, name).restype = c.c_char_p
-    for name, types in {
-        "gi_resident_compat_probe": [pointer, pointer, c.c_uint],
-        "gi_resident_compat_sort": [c.c_void_p, c.c_uint],
-        "gi_resident_full_batch_info": [c.c_void_p, c.POINTER(c.c_uint)],
-    }.items():
-        if hasattr(lib, name):
-            getattr(lib, name).argtypes = types
-            getattr(lib, name).restype = c.c_char_p
     lib.gi_cpu_tanh.argtypes = [c.c_void_p, c.c_void_p, c.c_uint, c.c_void_p]
     lib.gi_cpu_tanh.restype = None
     lib.gi_resident_release.argtypes = [c.c_void_p]
@@ -107,51 +88,12 @@ def _buffers(tensors):
     ))
 
 
-@lru_cache
-def _compat_sort_supported():
-    """Check unstable tie order against this installed torch/SDK combination.
-
-    Use a local generator: capability detection must not consume training RNG.
-    An unknown runtime keeps the original torch.sort fallback.
-    """
-    library = _library()
-    if not hasattr(library, "gi_resident_compat_probe"):
-        return False
-    generator = torch.Generator().manual_seed(271126)
-    try:
-        for count in (0, 1, 5, 23, 24, 25, 127, 128, 129, 256, 257, 65535, 65536, 65537, 131073):
-            random = torch.randint(0, 94000, (count,), generator=generator, dtype=torch.int32)
-            ramp = torch.arange(count, dtype=torch.int32)
-            patterns = (random, random % 3, torch.zeros_like(random), random.sort().values,
-                        random.sort(descending=True).values, ramp % 257, torch.minimum(ramp, count-ramp))
-            for keys in patterns:
-                expected = torch.sort(keys.to(torch.int64)).indices
-                output = torch.empty_like(keys)
-                for workers in (1, 4):
-                    _check(library.gi_resident_compat_probe(_buffers((keys,)), _buffers((output,)), workers))
-                    if not torch.equal(output.to(torch.int64), expected):
-                        return False
-    except RuntimeError:
-        return False
-    return True
-
-
 class _State:
-    def __init__(self, count, width, height, kind, planar=False, inference=False, fast_exp=False):
+    def __init__(self, count, width, height, kind, planar=False):
         self.handle = c.c_void_p()
-        count, width, height = map(operator.index, (count, width, height))
-        if count < 0 or min(width, height) < 1:
-            raise ValueError("Gaussian count must be nonnegative and image dimensions positive")
-        image_size(height, width)
         self.library = _library()
-        options = (backend._METAL_OPTIONS.get() | backend._raster_flags() | backend._forward_flags()
-                   | (8 if planar else 0) | (64 if inference else 0))
-        if (inference or fast_exp) and backend._FAST_INFERENCE_EXP.get():
-            options |= 128
-        if (inference or fast_exp) and backend._UNORDERED_INFERENCE.get():
-            options |= 512
         _check(self.library.gi_resident_create(
-            backend._metal_source(), count, width, height, kind, options, c.byref(self.handle),
+            backend._metal_source(), count, width, height, kind, backend._METAL_OPTIONS.get() | (8 if planar else 0), c.byref(self.handle),
         ))
 
     def __del__(self):
@@ -173,22 +115,15 @@ class _State:
             self.handle, _buffers(inputs), _buffers(outputs), detailed, c.byref(status),
         ))
         if status.value:
-            sorted_ids = self.sort_indices()
+            _, count = self.profile()
+            keys = torch.empty(count, dtype=torch.int64)
+            ids = torch.empty(count, dtype=torch.int32)
+            _check(self.library.gi_resident_intersections(self.handle, _buffers((keys, ids))))
+            _, permutation = torch.sort(keys)
+            sorted_ids = ids[permutation].contiguous()
             _check(self.library.gi_resident_render_sorted(
                 self.handle, _buffers((sorted_ids,)), _buffers(outputs), detailed,
             ))
-
-    def sort_indices(self):
-        """Return torch IDs, or None when exact IDs were written natively."""
-        if os.environ.get("GSPLAT_METAL_COMPAT_SORT", "auto") != "torch" and _compat_sort_supported():
-            _check(self.library.gi_resident_compat_sort(self.handle, torch.get_num_threads()))
-            return None
-        _, count = self.profile()
-        keys = torch.empty(count, dtype=torch.int64)
-        ids = torch.empty(count, dtype=torch.int32)
-        _check(self.library.gi_resident_intersections(self.handle, _buffers((keys, ids))))
-        _, permutation = torch.sort(keys)
-        return ids[permutation].contiguous()
 
     def take_image(self, height, width):
         allocation, data = c.c_void_p(), c.c_void_p()
@@ -234,9 +169,7 @@ class _Render2d(torch.autograd.Function):
     @staticmethod
     def forward(ctx, means, shape, rotation, colors, opacity, background, kind, height, width, planar):
         ctx.set_materialize_grads(False)
-        # Decoded/quantized attributes already have CPU activations applied.
-        # Completed NCHW inference can still use the same GPU fast paths.
-        state = _State(means.shape[0], width, height, kind, planar, inference=planar)
+        state = _State(means.shape[0], width, height, kind, planar)
         ctx.state = state
         outputs = (
             None if planar else means.new_empty((height, width, 3)), torch.empty_like(means),
@@ -285,7 +218,8 @@ def render_2d(means, shape, colors, opacity, height, width, background, rotation
         raise ValueError("Invalid 2D Gaussian parameter shapes")
     if kind and rotation.numel() != n:
         raise ValueError("Each Gaussian requires one rotation angle")
-    image_size(height, width)
+    if min(height, width) < 1:
+        raise ValueError("Image dimensions must be positive")
     tiles = ((width + 15) // 16, (height + 15) // 16, 1)
     if backend._BACKEND.get() != "metal" or n == 0 or not _supported():
         from .project_gaussians_2d import project_gaussians_2d
@@ -352,7 +286,7 @@ def render_2d_inference(model):
             or model.background.shape != (3,)
             or (kind and (model._rotation.numel() != count or model.rotation_activation is not torch.sigmoid))):
         return None
-    state = _State(count, model.W, model.H, kind, planar=True, inference=True)
+    state = _State(count, model.W, model.H, kind, planar=True)
     def shared_input(slot, shape, count):
         pointer = c.c_void_p()
         _check(state.library.gi_resident_input(state.handle, slot, count*4, c.byref(pointer)))
@@ -362,15 +296,12 @@ def render_2d_inference(model):
     activation_started = perf_counter() if detailed else 0
     cpu_math = _cpu_tanh_function()
     dimensions = 2 if kind else 3
+    contiguous = (model._xyz.is_contiguous() and raw_shape.is_contiguous()
+                  and tuple(bound.shape) in ((dimensions,), (1, dimensions)))
+    native_rotation = bool(kind and model._rotation.is_contiguous())
     rotation_pointer = c.c_void_p()
-    if cpu_math is not None:
-        if tuple(bound.shape) in ((dimensions,), (1, dimensions)):
-            packed_bound = bound.contiguous()
-        else:
-            expanded = torch.broadcast_to(bound, (count, dimensions))
-            packed_bound = expanded[0].contiguous() if expanded.stride(0) == 0 else expanded.contiguous()
-        activation_inputs = (model._xyz.contiguous(), raw_shape.contiguous(), packed_bound,
-                             model._rotation.contiguous() if kind else None)
+    if cpu_math is not None and contiguous:
+        activation_inputs = (model._xyz, raw_shape, bound.contiguous(), model._rotation if native_rotation else None)
         _check(state.library.gi_resident_activate(
             state.handle, _buffers(activation_inputs), cpu_math[1], c.byref(rotation_pointer)))
         means = shape = None
@@ -383,7 +314,7 @@ def render_2d_inference(model):
             shape.abs_()
     rotation = None
     if kind:
-        if cpu_math is not None:
+        if cpu_math is not None and contiguous and native_rotation:
             if rotation_pointer.value:
                 memory = (c.c_float*model._rotation.numel()).from_address(rotation_pointer.value)
                 rotation = torch.frombuffer(memory, dtype=torch.float32).view_as(model._rotation)
@@ -394,7 +325,7 @@ def render_2d_inference(model):
             # Multiplication by two is exact for sigmoid's [0, 1] FP32 output.
             rotation.mul_(2*math.pi)
         # Native activations already reside in the session's Rotation buffer.
-        if cpu_math is not None:
+        if cpu_math is not None and contiguous and native_rotation:
             rotation = None
     activation_seconds = perf_counter()-activation_started if detailed else 0
     inputs = (means, shape, rotation, *(t.contiguous() for t in tensors[2:5]))
@@ -403,8 +334,7 @@ def render_2d_inference(model):
     state.forward(inputs, outputs, detailed)
     image = state.take_image(model.H, model.W)
     if detailed:
-        profile, intersections = state.profile()
-        state.record("resident_forward", started, profile, intersections=intersections,
+        state.record("resident_forward", started, state.profile()[0],
                      cpu_parameter_seconds=activation_seconds,
                      cpu_prepare_seconds=started-entered,
                      helper_total_seconds=perf_counter()-entered)
