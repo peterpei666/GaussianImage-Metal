@@ -1,0 +1,14 @@
+{
+  "branch": "codex/archive/loose-render-copy-20261125",
+  "source": "runs/performance/render-copy-20261125",
+  "complete_snapshot": false,
+  "files": 2,
+  "source_sha256": "4ecbcb685790d23468fc7ad1c7605ae0bb91e943ff4ac5e0eb13f58130415a32",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+  "type": "loose analysis scripts and source evidence",
+  "file_selection": [
+    "compare.py",
+    "verify.py"
+  ]
+}
