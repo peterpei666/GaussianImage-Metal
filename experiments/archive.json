@@ -1,0 +1,9 @@
+{
+  "branch": "codex/archive/raster-search-20261127-experiment-source",
+  "source": "runs/performance/raster-search-20261127/experiment-source",
+  "complete_snapshot": true,
+  "files": 468,
+  "source_sha256": "d87b0fca0209da89c2284b27449ce12e18af6623c360f827264b7e3330f4e399",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only."
+}

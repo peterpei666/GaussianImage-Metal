@@ -49,7 +49,8 @@ enum MetalShaderVariant : unsigned {
     AllRasterSplats = 256,
     EllipticRasterBounds = 512,
     BackwardSubgroup16 = 1024,
-    RasterBallotMasks = 8192,
+    HalfRasterStage = 2048,
+    CoarseRasterCutoff = 4096,
 };
 
 struct MetalContext {
@@ -108,10 +109,12 @@ struct MetalContext {
                 }
                 for (auto constant : {std::pair<NSString*, unsigned>{@"all_raster_splats", AllRasterSplats},
                         {@"elliptic_raster_bounds", EllipticRasterBounds}, {@"backward_subgroup16", BackwardSubgroup16},
-                        {@"raster_ballot_masks", RasterBallotMasks}}) {
+                        {@"half_raster_stage", HalfRasterStage}, {@"coarse_raster_cutoff", CoarseRasterCutoff}}) {
                     if (function.functionConstantsDictionary[constant.first]) {
                         const bool value = specialization & constant.second;
-                        const NSUInteger index = 7+__builtin_ctz(constant.second/AllRasterSplats);
+                        const NSUInteger index = constant.second == AllRasterSplats ? 7 :
+                            constant.second == EllipticRasterBounds ? 8 : constant.second == BackwardSubgroup16 ? 9 :
+                            constant.second == HalfRasterStage ? 10 : 11;
                         [values setConstantValue:&value type:MTLDataTypeBool atIndex:index];
                     }
                 }
