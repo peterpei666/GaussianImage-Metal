@@ -49,7 +49,7 @@ def _library():
     if version is not None:
         version.argtypes = []
         version.restype = c.c_uint
-    if version is None or version() != 4:
+    if version is None or version() != 3:
         raise RuntimeError("Resident library/source protocol mismatch; use a matching source snapshot for baseline benchmarks")
     pointer = c.POINTER(backend._Buffer)
     signatures = {
