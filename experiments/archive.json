@@ -1,0 +1,9 @@
+{
+  "branch": "codex/archive/submission-latency-paired-source",
+  "source": "runs/performance/submission-latency/paired-source",
+  "complete_snapshot": true,
+  "files": 466,
+  "source_sha256": "ecbacc27c23e0747d9037062512a8806adcdcc59b8b4c8e4668591646bf45ec2",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only."
+}
