@@ -100,9 +100,9 @@ class MetalRenderer:
 
         CPU activations are frozen at construction. Intermediate images remain
         on the GPU and are overwritten; readback() returns the final frame.
-        Balanced scenes rebuild GPU lists, including dense general-bin scenes.
-        Legacy dense scenes replay the exact CPU tie permutation established at
-        setup, reported as dense_sort_replay in the returned metrics.
+        Dense scenes replay the exact CPU tie permutation established at setup;
+        every frame validates tile membership and reconstructs the sorted IDs.
+        This reuse is reported as dense_sort_replay in the returned metrics.
         This reports GPU pipeline throughput, not synchronous model() FPS.
         """
         if self._closed:
