@@ -123,11 +123,6 @@ struct TrainingSession : ResidentSession {
                 continue;
             }
             download(SortFlag, {status, 4, 1});
-            if ((metal_options & 1024) && supports_fixed_tiles()) {
-                const auto* counts = static_cast<const unsigned*>(pool.buffers[TileCounts].contents);
-                for (unsigned tile = 0; tile < tiles(); ++tile)
-                    if (counts[tile] > 256) { prefer_general = true; break; }
-            }
             if (!*status) download(TrainLoss, {loss, 4, 1});
             return;
         }
