@@ -376,46 +376,6 @@ kernel void bin2d_sort_fixed(
     else sort_tile_ids<8>(ids, start, count, lane);
 }
 
-// Bounded 32-bit lists extend the four-dispatch inference path to large
-// images/counts. Only accepted entries consume capacity; overflow is explicit.
-kernel void bin2d_append_wide(
-    constant uint& count [[buffer(0)]], device const int* radii [[buffer(1)]],
-    constant Dimensions& bounds [[buffer(2)]], device const SplatParameters* parameters [[buffer(3)]],
-    device atomic_uint* counts [[buffer(4)]], device uint* ids [[buffer(5)]],
-    constant uint& prune [[buffer(6)]], uint g [[thread_position_in_grid]]
-) {
-    if (g >= count || radii[g] <= 0) return;
-    const SplatParameters item = parameters[g];
-    const float2 center = item.spatial.xy, extent = float2(item.extent_x, item.extent_y);
-    uint2 first, end;
-    get_tile_bbox(center, radii[g], bounds, first, end);
-    for (uint y = first.y; y < end.y; ++y) {
-        for (uint x = first.x; x < end.x; ++x) {
-            if (prune && splat_misses_tile(center, extent, uint2(x,y))) continue;
-            const uint tile = y*bounds.x+x;
-            const uint index = atomic_fetch_add_explicit(counts+tile, 1u, memory_order_relaxed);
-            if (index < 256) ids[tile*256+index] = g;
-        }
-    }
-}
-
-kernel void bin2d_finish_wide(
-    constant uint& tiles [[buffer(0)]], device const uint* counts [[buffer(1)]],
-    device const uint* ids [[buffer(2)]], device int2* bins [[buffer(3)]],
-    device atomic_uint* metadata [[buffer(4)]], device atomic_int* overflow [[buffer(5)]],
-    uint i [[thread_position_in_grid]], uint lane [[thread_index_in_simdgroup]]
-) {
-    const uint tile = i/32;
-    if (tile >= tiles || lane) return;
-    const uint count = counts[tile];
-    if (count) atomic_fetch_add_explicit(metadata, count, memory_order_relaxed);
-    if (count > 256) {
-        atomic_store_explicit(overflow, 1, memory_order_relaxed);
-        atomic_store_explicit(metadata+1, 4u, memory_order_relaxed);
-    }
-    bins[tile] = count && count <= 256 ? int2(tile*256, tile*256+count) : int2(0);
-}
-
 constant bool use_unit_opacity [[function_constant(0)]];
 constant bool unit_opacity_raster = is_function_constant_defined(use_unit_opacity) && use_unit_opacity;
 
