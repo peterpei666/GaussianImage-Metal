@@ -9,7 +9,6 @@ from torch import Tensor
 from torch.autograd import Function
 
 from . import backend as _C
-from ._validation import cpu_tensor, image_size
 
 
 def project_gaussians_2d(
@@ -50,11 +49,6 @@ def project_gaussians_2d(
         - **conics** (Tensor): conic parameters for 2D gaussian.
         - **num_tiles_hit** (Tensor): number of tiles hit per gaussian.
     """
-    for name, value in (("means2d", means2d), ("L_elements", L_elements)):
-        cpu_tensor(name, value)
-    image_size(img_height, img_width, tile_bounds)
-    if means2d.ndim != 2 or means2d.shape[1] != 2 or L_elements.shape != (means2d.shape[0], 3):
-        raise ValueError("Expected means (N, 2) and Cholesky elements (N, 3)")
     return _ProjectGaussians2d.apply(
         means2d.contiguous(),
         L_elements.contiguous(),
