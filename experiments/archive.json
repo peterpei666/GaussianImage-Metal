@@ -1,0 +1,14 @@
+{
+  "branch": "codex/archive/loose-compatibility-review-20261126",
+  "source": "runs/performance/compatibility-review-20261126",
+  "complete_snapshot": false,
+  "files": 2,
+  "source_sha256": "8ababfdee30cf4026c9037f3dbc8e2216be601eff4029a113ce0ec626d62b25c",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+  "type": "loose analysis scripts and source evidence",
+  "file_selection": [
+    "dense_ab_run.py",
+    "dense_ab_worker.py"
+  ]
+}
