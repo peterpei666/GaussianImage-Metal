@@ -1,0 +1,9 @@
+{
+  "branch": "codex/archive/latency-forward-pre-event",
+  "source": "runs/performance/latency-forward/pre-event",
+  "complete_snapshot": false,
+  "files": 5,
+  "source_sha256": "d182fe0a63541cc22571baf8c5abd6d2367c8268c1b31f41b50d1076d8f7ba3f",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only."
+}
