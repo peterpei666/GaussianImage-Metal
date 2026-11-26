@@ -26,22 +26,9 @@ _FAST_TRAINING_EXP = ContextVar("gsplat_fast_training_exp", default=False)
 _RELAXED_TRAINING_REDUCTION = ContextVar("gsplat_relaxed_training_reduction", default=True)
 _RASTER_FLAGS = ContextVar("gsplat_raster_flags", default=None)
 _RASTER_EXPERIMENTS = {"gpu_all": 1024, "ellipse": 2048, "subgroup16": 4096,
-                       "ballot": 32768}
-_RASTER_PRESETS = {"legacy": 0, "balanced": 1024 | 2048 | 4096 | 32768}
+                       "half_stage": 8192, "cutoff": 16384, "ballot": 32768}
+_RASTER_PRESETS = {"legacy": 0, "balanced": 2048, "aggressive": 2048}
 _DEFAULT_RASTER_MODE = "balanced"
-_FORWARD_FLAGS = ContextVar("gsplat_forward_flags", default=None)
-_FORWARD_PRESETS = {"baseline": 0, "balanced": 65536}
-
-
-def _forward_flags():
-    flags = _FORWARD_FLAGS.get()
-    if flags is not None:
-        return flags
-    mode = os.environ.get("GSPLAT_METAL_FORWARD", "balanced")
-    try:
-        return _FORWARD_PRESETS[mode]
-    except KeyError as error:
-        raise ValueError(f"Unknown Metal forward mode {mode!r}") from error
 
 
 def _raster_flags():
@@ -60,7 +47,7 @@ def _raster_flags():
 @contextmanager
 def use_metal_options(math_mode="precise", sorting="stable", wait_mode="blocking", parameter_cache=True,
                       *, inference_exp="fast", inference_sort=None,
-                      training_exp=None, training_reduction=None, raster_mode=None, forward_mode=None):
+                      training_exp=None, training_reduction=None, raster_mode=None):
     """Configure Metal arithmetic, sorting, waiting, activations and raster exponentials."""
     math_modes = {"precise": 0, "raster-fast": 2, "fast": 4}
     sort_modes = {"stable": 0, "unordered": 1}
@@ -82,9 +69,6 @@ def use_metal_options(math_mode="precise", sorting="stable", wait_mode="blocking
     if raster_mode is not None and raster_mode not in _RASTER_PRESETS:
         raise ValueError("Unknown Metal raster mode")
     raster_flags = _raster_flags() if raster_mode is None else _RASTER_PRESETS[raster_mode]
-    if forward_mode is not None and forward_mode not in _FORWARD_PRESETS:
-        raise ValueError("Unknown Metal forward mode")
-    forward_flags = _forward_flags() if forward_mode is None else _FORWARD_PRESETS[forward_mode]
     token = _METAL_OPTIONS.set(options)
     exp_token = _FAST_INFERENCE_EXP.set(inference_exp == "fast")
     inference_sort_token = _UNORDERED_INFERENCE.set(
@@ -94,11 +78,9 @@ def use_metal_options(math_mode="precise", sorting="stable", wait_mode="blocking
     reduction_token = _RELAXED_TRAINING_REDUCTION.set(
         _RELAXED_TRAINING_REDUCTION.get() if training_reduction is None else training_reduction == "compact")
     raster_token = _RASTER_FLAGS.set(raster_flags)
-    forward_token = _FORWARD_FLAGS.set(forward_flags)
     try:
         yield
     finally:
-        _FORWARD_FLAGS.reset(forward_token)
         _RASTER_FLAGS.reset(raster_token)
         _UNORDERED_INFERENCE.reset(inference_sort_token)
         _RELAXED_TRAINING_REDUCTION.reset(reduction_token)
@@ -483,11 +465,11 @@ def rasterize_backward(*args):
 
 
 def rasterize_sum_forward(*args):
-    return _raster_forward(4 if _raster_flags() & 1024 else 1, *args)
+    return _raster_forward(1, *args)
 
 
 def rasterize_sum_backward(*args):
-    return _raster_backward(4 if _raster_flags() & 1024 else 1, *args)
+    return _raster_backward(1, *args)
 
 
 def rasterize_general_forward(*args, beta):
