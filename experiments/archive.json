@@ -1,0 +1,9 @@
+{
+  "branch": "codex/archive/raster-search-20261127-baseline-source",
+  "source": "runs/performance/raster-search-20261127/baseline-source",
+  "complete_snapshot": true,
+  "files": 468,
+  "source_sha256": "8b8c0d8da7f833214e32e498020104c1e43be88ec810a0b8e89950a2ddc4265a",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only."
+}

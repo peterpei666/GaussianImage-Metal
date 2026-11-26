@@ -46,10 +46,6 @@ enum MetalShaderVariant : unsigned {
     FusedRasterArithmetic = 32,
     RelaxedTrainingReduction = 64,
     UnorderedTileIds = 128,
-    AllRasterSplats = 256,
-    EllipticRasterBounds = 512,
-    BackwardSubgroup16 = 1024,
-    RasterBallotMasks = 8192,
 };
 
 struct MetalContext {
@@ -105,15 +101,6 @@ struct MetalContext {
                 if (function.functionConstantsDictionary[@"unordered_tile_ids"]) {
                     const bool unordered = specialization & UnorderedTileIds;
                     [values setConstantValue:&unordered type:MTLDataTypeBool atIndex:6];
-                }
-                for (auto constant : {std::pair<NSString*, unsigned>{@"all_raster_splats", AllRasterSplats},
-                        {@"elliptic_raster_bounds", EllipticRasterBounds}, {@"backward_subgroup16", BackwardSubgroup16},
-                        {@"raster_ballot_masks", RasterBallotMasks}}) {
-                    if (function.functionConstantsDictionary[constant.first]) {
-                        const bool value = specialization & constant.second;
-                        const NSUInteger index = 7+__builtin_ctz(constant.second/AllRasterSplats);
-                        [values setConstantValue:&value type:MTLDataTypeBool atIndex:index];
-                    }
                 }
                 function = [library newFunctionWithName:name constantValues:values error:&error];
             }

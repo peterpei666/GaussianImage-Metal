@@ -60,13 +60,12 @@ def _training_library():
 
 
 class _TrainingState(_State):
-    def __init__(self, count, width, height, kind, inputs, precision="fp32"):
+    def __init__(self, count, width, height, kind, inputs):
         self.handle = c.c_void_p()
         self.library = _training_library()
         _check(self.library.gi_training_create(
             backend._metal_source(), count, width, height, kind,
-            backend._METAL_OPTIONS.get() | (backend._raster_flags() if precision == "fp32" else 0)
-            | (128 if backend._FAST_TRAINING_EXP.get() else 0)
+            backend._METAL_OPTIONS.get() | (128 if backend._FAST_TRAINING_EXP.get() else 0)
             | (256 if backend._RELAXED_TRAINING_REDUCTION.get() else 0),
             _buffers(inputs), c.byref(self.handle),
         ))
@@ -156,7 +155,7 @@ class MetalTrainer:
             key = cells[:, 1]*((model.W+7)//8+1) + cells[:, 0]
             work_order = torch.argsort(key, stable=True).to(torch.int32)
         initial.append(work_order)
-        self._state = _TrainingState(self.count, model.W, model.H, self.kind, initial, precision)
+        self._state = _TrainingState(self.count, model.W, model.H, self.kind, initial)
         self._closed = False
         self._completed_steps = 0
         self._dense_step = False

@@ -49,7 +49,7 @@ def _library():
     if version is not None:
         version.argtypes = []
         version.restype = c.c_uint
-    if version is None or version() != 4:
+    if version is None or version() != 2:
         raise RuntimeError("Resident library/source protocol mismatch; use a matching source snapshot for baseline benchmarks")
     pointer = c.POINTER(backend._Buffer)
     signatures = {
@@ -144,8 +144,7 @@ class _State:
             raise ValueError("Gaussian count must be nonnegative and image dimensions positive")
         image_size(height, width)
         self.library = _library()
-        options = (backend._METAL_OPTIONS.get() | backend._raster_flags() | backend._forward_flags()
-                   | (8 if planar else 0) | (64 if inference else 0))
+        options = backend._METAL_OPTIONS.get() | (8 if planar else 0) | (64 if inference else 0)
         if (inference or fast_exp) and backend._FAST_INFERENCE_EXP.get():
             options |= 128
         if (inference or fast_exp) and backend._UNORDERED_INFERENCE.get():
