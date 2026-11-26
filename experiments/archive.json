@@ -1,0 +1,17 @@
+{
+  "branch": "codex/archive/loose-raster-detail-20261125",
+  "source": "runs/performance/raster-detail-20261125",
+  "complete_snapshot": false,
+  "files": 5,
+  "source_sha256": "6f983d459d6407889dd2afbc1a4f57b306db284d879ce871632825f452d1743d",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+  "type": "loose analysis scripts and source evidence",
+  "file_selection": [
+    "operator_summary.py",
+    "paired.py",
+    "probe.py",
+    "verify.py",
+    "verify_training.py"
+  ]
+}
