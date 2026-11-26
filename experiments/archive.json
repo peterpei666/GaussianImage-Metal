@@ -1,0 +1,13 @@
+{
+  "branch": "codex/archive/loose-hotspot-opt",
+  "source": "runs/performance/hotspot-opt",
+  "complete_snapshot": false,
+  "files": 1,
+  "source_sha256": "7c74d52cdbd094575c305c0ee7c281290abd1bb170372182596848a5e785916f",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+  "type": "loose analysis scripts and source evidence",
+  "file_selection": [
+    "check_outcomes.py"
+  ]
+}
