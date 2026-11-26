@@ -1,0 +1,13 @@
+{
+  "branch": "codex/archive/loose-render-forward",
+  "source": "runs/performance/render-forward",
+  "complete_snapshot": false,
+  "files": 1,
+  "source_sha256": "fb08731331f1466553a3b62df9808b4f0e9dd9eed029ae2875709811644296c1",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+  "type": "loose analysis scripts and source evidence",
+  "file_selection": [
+    "pre-cache-metal_2d.inc"
+  ]
+}
