@@ -1,0 +1,22 @@
+{
+  "branch": "codex/archive/loose-reproduction",
+  "source": "runs/reproduction",
+  "complete_snapshot": false,
+  "files": 10,
+  "source_sha256": "69f3203a9caad7817d78a28fc9def7fc0e6a97ec92eee11e84b58ce43690786b",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+  "type": "loose analysis scripts and source evidence",
+  "file_selection": [
+    "check_backend_agreement.py",
+    "compare_early.sh",
+    "compare_precise.sh",
+    "diagnose.py",
+    "fit_with_snapshots.py",
+    "run_codec_spot_check.sh",
+    "run_div2k.sh",
+    "run_metal.sh",
+    "run_precision.sh",
+    "summarize.py"
+  ]
+}
