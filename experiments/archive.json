@@ -1,0 +1,14 @@
+{
+  "branch": "codex/archive/loose-dense-tiles-20261127",
+  "source": "runs/performance/dense-tiles-20261127",
+  "complete_snapshot": false,
+  "files": 2,
+  "source_sha256": "37c4aa166b0f8eef17dc1b896d006b2ffa5abfe67ecb639d1361136e27ffa0e4",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+  "type": "loose analysis scripts and source evidence",
+  "file_selection": [
+    "small_profile.py",
+    "train_diagnose.py"
+  ]
+}
