@@ -1,0 +1,14 @@
+{
+  "branch": "codex/archive/loose-latency-forward",
+  "source": "runs/performance/latency-forward",
+  "complete_snapshot": false,
+  "files": 2,
+  "source_sha256": "0080d235ce292596fc1f70bb001cada2de9a31ccf413f25b687e4b5ee60206c4",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+  "type": "loose analysis scripts and source evidence",
+  "file_selection": [
+    "gi-cpu-parameter-profile.py",
+    "gi-event-ablation.py"
+  ]
+}
