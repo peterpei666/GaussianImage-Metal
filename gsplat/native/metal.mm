@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <algorithm>
 #include <vector>
+#include <unordered_map>
 
 namespace {
 using Clock = std::chrono::steady_clock;
@@ -50,6 +51,10 @@ enum MetalShaderVariant : unsigned {
     EllipticRasterBounds = 512,
     BackwardSubgroup16 = 1024,
     RasterBallotMasks = 8192,
+    ForwardSmallTiles = 16384,
+    ForwardQuadCull = 32768,
+    ForwardExp2 = 65536,
+    ForwardTightBins = 131072,
 };
 
 struct MetalContext {
@@ -108,7 +113,9 @@ struct MetalContext {
                 }
                 for (auto constant : {std::pair<NSString*, unsigned>{@"all_raster_splats", AllRasterSplats},
                         {@"elliptic_raster_bounds", EllipticRasterBounds}, {@"backward_subgroup16", BackwardSubgroup16},
-                        {@"raster_ballot_masks", RasterBallotMasks}}) {
+                        {@"raster_ballot_masks", RasterBallotMasks},
+                        {@"forward_small_tiles", ForwardSmallTiles}, {@"forward_quad_cull", ForwardQuadCull},
+                        {@"forward_exp2", ForwardExp2}, {@"forward_tight_bins", ForwardTightBins}}) {
                     if (function.functionConstantsDictionary[constant.first]) {
                         const bool value = specialization & constant.second;
                         const NSUInteger index = 7+__builtin_ctz(constant.second/AllRasterSplats);
