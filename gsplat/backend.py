@@ -30,7 +30,9 @@ _RASTER_EXPERIMENTS = {"gpu_all": 1024, "ellipse": 2048, "subgroup16": 4096,
 _RASTER_PRESETS = {"legacy": 0, "balanced": 1024 | 2048 | 4096 | 32768}
 _DEFAULT_RASTER_MODE = "balanced"
 _FORWARD_FLAGS = ContextVar("gsplat_forward_flags", default=None)
-_FORWARD_PRESETS = {"baseline": 0, "balanced": 65536}
+_FORWARD_EXPERIMENTS = {"small": 65536, "quad": 131072, "exp2": 262144, "batch32": 524288,
+                        "pair": 1048576, "pixel": 2097152, "tight": 4194304, "wide": 8388608}
+_FORWARD_PRESETS = {"baseline": 0, "balanced": 8912896}
 
 
 def _forward_flags():
@@ -38,10 +40,12 @@ def _forward_flags():
     if flags is not None:
         return flags
     mode = os.environ.get("GSPLAT_METAL_FORWARD", "balanced")
-    try:
+    if mode in _FORWARD_PRESETS:
         return _FORWARD_PRESETS[mode]
+    try:
+        return sum(_FORWARD_EXPERIMENTS[name] for name in set(mode.split(",")) if name)
     except KeyError as error:
-        raise ValueError(f"Unknown Metal forward mode {mode!r}") from error
+        raise ValueError(f"Unknown forward optimization {error.args[0]!r}") from error
 
 
 def _raster_flags():
