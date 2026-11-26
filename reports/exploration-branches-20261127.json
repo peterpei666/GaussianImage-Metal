@@ -548,6 +548,354 @@
       "tree": "6f17c4e9c188ea73b3f5ea219ea3f8b417581864"
     },
     {
+      "branch": "codex/archive/loose-big-images-20261126",
+      "source": "runs/performance/big-images-20261126",
+      "complete_snapshot": false,
+      "files": 4,
+      "source_sha256": "775890ffcb8a84d70400cd81e3b44484953e8d8c11ddabbc4436e716284a38da",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "check_prefix.py",
+        "check_render_cache.py",
+        "check_resume.py",
+        "check_wide_training.py"
+      ],
+      "commit": "a7926ec03205cd60e276d96cd810ed04ce2b439c",
+      "tree": "05cff5e24def8ffeb9d4a13e8dc01189346d794c"
+    },
+    {
+      "branch": "codex/archive/loose-compatibility-review-20261126",
+      "source": "runs/performance/compatibility-review-20261126",
+      "complete_snapshot": false,
+      "files": 2,
+      "source_sha256": "8ababfdee30cf4026c9037f3dbc8e2216be601eff4029a113ce0ec626d62b25c",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "dense_ab_run.py",
+        "dense_ab_worker.py"
+      ],
+      "commit": "d546e13489b3f676cdb93eb0d861b51f982b7af5",
+      "tree": "79466c7ed0c482b6238380281d5e9434ea3b9cea"
+    },
+    {
+      "branch": "codex/archive/loose-dense-tiles-20261127",
+      "source": "runs/performance/dense-tiles-20261127",
+      "complete_snapshot": false,
+      "files": 2,
+      "source_sha256": "37c4aa166b0f8eef17dc1b896d006b2ffa5abfe67ecb639d1361136e27ffa0e4",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "small_profile.py",
+        "train_diagnose.py"
+      ],
+      "commit": "e0930e4770e90a24eb7905ce2e37288a6b52e61c",
+      "tree": "9c987912924f0b142c1df1acc18b8164951e4020"
+    },
+    {
+      "branch": "codex/archive/loose-generality-20261126",
+      "source": "runs/performance/generality-20261126",
+      "complete_snapshot": false,
+      "files": 5,
+      "source_sha256": "518ee9d423da57c9505e97af33c358a33ebaadb9b61cd5d91e0c529f913b9bc8",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "anisotropy.py",
+        "anisotropy_fractional.py",
+        "cli_check.py",
+        "extra_paths.py",
+        "probe.py"
+      ],
+      "commit": "d14a895e1a4ab0e7f2c350d6da5eb82b0af162d4",
+      "tree": "c03cdbde438392218c86a7bc4d95540b11d42ade"
+    },
+    {
+      "branch": "codex/archive/loose-hotspot-opt",
+      "source": "runs/performance/hotspot-opt",
+      "complete_snapshot": false,
+      "files": 1,
+      "source_sha256": "7c74d52cdbd094575c305c0ee7c281290abd1bb170372182596848a5e785916f",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "check_outcomes.py"
+      ],
+      "commit": "30c6ec8e2e118b69ab4e9d7a333a30bc5b59a92f",
+      "tree": "3276f6ff9a80af9a380f9b62b6b795117fc5e33a"
+    },
+    {
+      "branch": "codex/archive/loose-latency-forward",
+      "source": "runs/performance/latency-forward",
+      "complete_snapshot": false,
+      "files": 2,
+      "source_sha256": "0080d235ce292596fc1f70bb001cada2de9a31ccf413f25b687e4b5ee60206c4",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "gi-cpu-parameter-profile.py",
+        "gi-event-ablation.py"
+      ],
+      "commit": "a8838ab57be45b54aa9b6bc003ba7e891e4a7834",
+      "tree": "0311177822525cf8664310a21b777077639c7540"
+    },
+    {
+      "branch": "codex/archive/loose-metal-hotpaths-20261125",
+      "source": "runs/performance/metal-hotpaths-20261125",
+      "complete_snapshot": false,
+      "files": 3,
+      "source_sha256": "a7cf655425bd77ef1a6de53a00888b16f55b33e0c0d12c70d06b3e358db9dadd",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "paired.py",
+        "verify.py",
+        "verify_training.py"
+      ],
+      "commit": "f8ac6d425301f008843349d568ef6cd78a03d003",
+      "tree": "6e88baa2c3b16044023cf416d3118cc7d338d654"
+    },
+    {
+      "branch": "codex/archive/loose-metal-operators-20261125",
+      "source": "runs/performance/metal-operators-20261125",
+      "complete_snapshot": false,
+      "files": 4,
+      "source_sha256": "492feb62c8ede7fbd833fb12727a04d072f49837f48021a0f36b5cfa264deb38",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "operator_summary.py",
+        "paired.py",
+        "verify.py",
+        "verify_training.py"
+      ],
+      "commit": "f492707e705eb8fa95a003afd13bb1ca6f76a0c5",
+      "tree": "ddfb85c6573101ef98ce8cb2cc999afe359f3f15"
+    },
+    {
+      "branch": "codex/archive/loose-mse-reduction-20261125",
+      "source": "runs/performance/mse-reduction-20261125",
+      "complete_snapshot": false,
+      "files": 4,
+      "source_sha256": "36c19e0793167c9943641a762cb98cc5b1d0abfcd3b3117307f1f1dd4758f37a",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "batch_exp.py",
+        "compare.py",
+        "exp_compare.py",
+        "worker.py"
+      ],
+      "commit": "3976cd1f996daca763a2c676048ce919e99548e6",
+      "tree": "949d5fc34698f140ba5cc575b009ea4a303449bc"
+    },
+    {
+      "branch": "codex/archive/loose-near-exact-20261125",
+      "source": "runs/performance/near-exact-20261125",
+      "complete_snapshot": false,
+      "files": 8,
+      "source_sha256": "cd511ed346f68359d9694487534324e85e309521f02a7a7b0abb0eb5c94ae17f",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "checkpoints.py",
+        "full_compare.py",
+        "matrix.py",
+        "production_check.py",
+        "restore_exp_only_quality.py",
+        "smoke.py",
+        "train_paired.py",
+        "train_quality.py"
+      ],
+      "commit": "1a192bf426f239bf9fb7b9ea5548fe0250a03766",
+      "tree": "523cf6c7faddf256e4bc343c2f40f874a69fb26a"
+    },
+    {
+      "branch": "codex/archive/loose-optimization-followup",
+      "source": "runs/performance/optimization-followup",
+      "complete_snapshot": false,
+      "files": 4,
+      "source_sha256": "6d77847c0ab59a6ebe842bd966770612665381be9f3cb16170d074294d98b410",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "benchmark.py",
+        "compare_wait_modes.py",
+        "profile_render_stages.py",
+        "sweep_render_latency.py"
+      ],
+      "commit": "69edb5f5e1e2630afb778fcf36f81f6f803a5f37",
+      "tree": "33de156333b76fbdba29dfea644e479039b44a40"
+    },
+    {
+      "branch": "codex/archive/loose-portable-final-20261126",
+      "source": "runs/performance/portable-final-20261126",
+      "complete_snapshot": false,
+      "files": 3,
+      "source_sha256": "b9f91341fc8ba1a747c50598ee3729f31697e06b882b2975c70a3ceedeba3c0c",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "check_codec.py",
+        "check_large_cache.py",
+        "check_work_order.py"
+      ],
+      "commit": "feb35d7e547bd7dcf66900d4be8aa0d1c2876b2f",
+      "tree": "eeb056f889d5f1ec91bd3e143773b01066cf0c52"
+    },
+    {
+      "branch": "codex/archive/loose-raster-detail-20261125",
+      "source": "runs/performance/raster-detail-20261125",
+      "complete_snapshot": false,
+      "files": 5,
+      "source_sha256": "6f983d459d6407889dd2afbc1a4f57b306db284d879ce871632825f452d1743d",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "operator_summary.py",
+        "paired.py",
+        "probe.py",
+        "verify.py",
+        "verify_training.py"
+      ],
+      "commit": "10a17273956cebc3a65d0db6963effcb2725ba2f",
+      "tree": "a493604119ae36a1a7900d7ebf00ecb746cafd4f"
+    },
+    {
+      "branch": "codex/archive/loose-relaxed-math-20261126",
+      "source": "runs/performance/relaxed-math-20261126",
+      "complete_snapshot": false,
+      "files": 10,
+      "source_sha256": "c5005210992d2a37bf7d3b9da2e2dd16bea1102fa1dcf8d0bfe0234df255a488",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "checkpoints.py",
+        "combo_matrix.py",
+        "combo_refined.py",
+        "full_compare.py",
+        "long_batch_worker.py",
+        "matrix.py",
+        "production_check.py",
+        "train_quality.py",
+        "training_matrix.py",
+        "training_refined.py"
+      ],
+      "commit": "a7935b2f25fbe2078f09bc1e3a8164ef01a3b80a",
+      "tree": "89915ccc510bee8d87ec2224adaba70cef42b578"
+    },
+    {
+      "branch": "codex/archive/loose-render-copy-20261125",
+      "source": "runs/performance/render-copy-20261125",
+      "complete_snapshot": false,
+      "files": 2,
+      "source_sha256": "4ecbcb685790d23468fc7ad1c7605ae0bb91e943ff4ac5e0eb13f58130415a32",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "compare.py",
+        "verify.py"
+      ],
+      "commit": "4752a350166fe4ceaa56899994bbda31309cb666",
+      "tree": "57487d789099b1b0c3afcf14c60b2639f6b190ab"
+    },
+    {
+      "branch": "codex/archive/loose-render-forward",
+      "source": "runs/performance/render-forward",
+      "complete_snapshot": false,
+      "files": 1,
+      "source_sha256": "fb08731331f1466553a3b62df9808b4f0e9dd9eed029ae2875709811644296c1",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "pre-cache-metal_2d.inc"
+      ],
+      "commit": "083cb7154909fb438c10821342a1e744b78a4034",
+      "tree": "e6a898c391268695cbe0faa57ddaae772703b395"
+    },
+    {
+      "branch": "codex/archive/loose-reproduction",
+      "source": "runs/reproduction",
+      "complete_snapshot": false,
+      "files": 10,
+      "source_sha256": "69f3203a9caad7817d78a28fc9def7fc0e6a97ec92eee11e84b58ce43690786b",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "check_backend_agreement.py",
+        "compare_early.sh",
+        "compare_precise.sh",
+        "diagnose.py",
+        "fit_with_snapshots.py",
+        "run_codec_spot_check.sh",
+        "run_div2k.sh",
+        "run_metal.sh",
+        "run_precision.sh",
+        "summarize.py"
+      ],
+      "commit": "7e394c567ea1ac37b2cdcf5fa5063a6949721a59",
+      "tree": "f532f2fcb76efeae72155c6b8b883606fe5cbfb2"
+    },
+    {
+      "branch": "codex/archive/loose-roofline-reference",
+      "source": "runs/performance/roofline-reference",
+      "complete_snapshot": false,
+      "files": 1,
+      "source_sha256": "eee46bbb6d7ad123ddb5fd3828390f99ba8c68d7d90a65ad42cbf42064e7f147",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "probe.py"
+      ],
+      "commit": "d1baf515f9c9deeb1abd41c6bb608c20ccf327be",
+      "tree": "0abea7d1ad1fef09f320ae54394854dd09ade70a"
+    },
+    {
+      "branch": "codex/archive/loose-submission-latency",
+      "source": "runs/performance/submission-latency",
+      "complete_snapshot": false,
+      "files": 5,
+      "source_sha256": "5a23415624c3a03e1125b21728e7790efa495ecc735ac8d339645089fa759cef",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "type": "loose analysis scripts and source evidence",
+      "file_selection": [
+        "gi-forward-submit-experiments.py",
+        "gi-fused-clear-paired.py",
+        "gi-submit-latency.mm",
+        "pre-paired/gsplat/native/metal_2d.inc",
+        "pre-paired/gsplat/native/metal_resident_host.h"
+      ],
+      "commit": "6ab426611b22cc1106ead6c365f5166afb7af410",
+      "tree": "f4319e110bdc9f582b233245136260f91bdc5a1b"
+    },
+    {
+      "branch": "codex/history/32e8fd6",
+      "commit": "32e8fd63b1e1d38d9382279fb18fee8cf5fbf2da",
+      "subject": "Finalize upstream-compatible mainline and paper option matrix",
+      "type": "original complete historical commit"
+    },
+    {
       "branch": "codex/history/3e505e1",
       "commit": "3e505e198eace0bd3fdaf800100c100d70685467",
       "subject": "Add manual Kodak paper benchmark with fast math ablations",
@@ -602,7 +950,8 @@
       "type": "original complete historical commit"
     }
   ],
-  "count": 55,
+  "count": 75,
+  "loose_source_files": 76,
   "partial_snapshots_preserved": true,
   "checkout_and_real_index_unchanged": true,
   "missing_sources": "No reconstruction invented for pilot variants lacking source snapshots; their retained reports remain in the archive.",

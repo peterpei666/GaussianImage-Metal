@@ -20,13 +20,16 @@ BLOBS = {}
 def digest(data): return hashlib.sha256(data).hexdigest()
 
 
-def create(branch, root, complete, override=None):
-    source = {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*")
+def create(branch, root, complete, override=None, file_names=None):
+    candidates = (root/name for name in file_names) if file_names is not None else root.rglob("*")
+    source = {str(p.relative_to(root)): p.read_bytes() for p in candidates
               if p.is_file() and "__pycache__" not in p.parts and p.name != ".DS_Store"}
     metadata = dict(branch=branch, source=str(root.relative_to(ROOT)), complete_snapshot=complete,
                     files=len(source), source_sha256=digest(b"".join(k.encode()+source[k] for k in sorted(source))),
                     preset_override=override,
                     validation="Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.")
+    if file_names is not None:
+        metadata.update(type="loose analysis scripts and source evidence", file_selection=sorted(file_names))
     if complete:
         updates = dict(source)
         if override:
@@ -74,8 +77,9 @@ def create(branch, root, complete, override=None):
 
 def main():
     head = git("rev-parse", "HEAD")
-    index = ROOT/git("rev-parse", "--git-path", "index")
-    index_hash = digest(index.read_bytes())
+    # Compare staged entries, not index stat-cache bytes: background git status
+    # may refresh cached mtimes without changing any staged source content.
+    index_hash = digest(git("ls-files", "--stage", "-z").encode())
     status = git("status", "--porcelain")
     inventory = json.loads((DATA/"source-inventory.json").read_text())
     rows = [dict(branch=BASE, commit=git("rev-parse", BASE), type="complete pre-restoration workspace")]
@@ -99,6 +103,18 @@ def main():
     for name, flags in forward.items():
         rows.append(create("codex/explore/forward-"+name,
             ROOT/"runs/performance/forward-search-20261127/experiment-source-v3", True, dict(forward=flags)))
+    covered = inventory["roots"]+["runs/performance/metal-training-rejected-source"]
+    files = subprocess.check_output(["rg", "--files", "--hidden", "--no-ignore", "runs"], cwd=ROOT).decode().splitlines()
+    loose = [p for p in files if Path(p).suffix in (".py", ".mm", ".inc", ".h", ".cpp", ".hpp", ".inl", ".metal", ".cu", ".cuh", ".sh", ".c", ".m")
+             and "__pycache__" not in p and not any(p.startswith(r+"/") for r in covered)]
+    groups = {}
+    for name in loose:
+        parts = Path(name).parts
+        depth = 3 if parts[1] == "performance" else 2
+        key = (parts[2] if depth == 3 else parts[1], str(Path(*parts[:depth])))
+        groups.setdefault(key, []).append(str(Path(*parts[depth:])))
+    for (group, folder), names in sorted(groups.items()):
+        rows.append(create("codex/archive/loose-"+group, ROOT/folder, False, file_names=names))
     for line in git("log", "--format=%H %s", head).splitlines():
         commit, subject = line.split(" ", 1)
         branch = "codex/history/"+commit[:7]
@@ -107,10 +123,10 @@ def main():
         if exists: assert git("rev-parse", ref) == commit
         else: git("update-ref", ref, commit, "0"*40)
         rows.append(dict(branch=branch, commit=commit, subject=subject, type="original complete historical commit"))
-    assert git("rev-parse", "HEAD") == head and digest(index.read_bytes()) == index_hash
+    assert git("rev-parse", "HEAD") == head and digest(git("ls-files", "--stage", "-z").encode()) == index_hash
     assert git("status", "--porcelain") == status
     out = ROOT/"reports/exploration-branches-20261127.json"
-    out.write_text(json.dumps(dict(base_archive=BASE, branches=rows, count=len(rows),
+    out.write_text(json.dumps(dict(base_archive=BASE, branches=rows, count=len(rows), loose_source_files=len(loose),
         partial_snapshots_preserved=True, checkout_and_real_index_unchanged=True,
         missing_sources="No reconstruction invented for pilot variants lacking source snapshots; their retained reports remain in the archive.",
         usage="git switch <branch>; inspect experiments/archive.json. Variant branches set balanced to the recorded flags; original_backend.py preserves unmodified bytes. These refs are local and have not been pushed."), indent=2)+"\n")
