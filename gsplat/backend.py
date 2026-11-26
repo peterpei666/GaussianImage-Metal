@@ -20,19 +20,69 @@ _NATIVE = Path(__file__).with_name("native")
 _BACKEND = ContextVar("gsplat_backend", default="cpu")
 _PROFILE_SINK = ContextVar("gsplat_profile_sink", default=None)
 _METAL_OPTIONS = ContextVar("gsplat_metal_options", default=0)
+_FAST_INFERENCE_EXP = ContextVar("gsplat_fast_inference_exp", default=True)
+_UNORDERED_INFERENCE = ContextVar("gsplat_unordered_inference", default=True)
+_FAST_TRAINING_EXP = ContextVar("gsplat_fast_training_exp", default=False)
+_RELAXED_TRAINING_REDUCTION = ContextVar("gsplat_relaxed_training_reduction", default=True)
+_RASTER_FLAGS = ContextVar("gsplat_raster_flags", default=None)
+_RASTER_PRESETS = {"legacy": 0, "ellipse": 2048, "subgroup16": 4096,
+                   "ballot": 32768, "balanced": 2048 | 4096 | 32768}
+_DEFAULT_RASTER_MODE = "balanced"
+
+
+def _raster_flags():
+    flags = _RASTER_FLAGS.get()
+    if flags is not None:
+        return flags
+    mode = os.environ.get("GSPLAT_METAL_RASTER", _DEFAULT_RASTER_MODE)
+    try:
+        return _RASTER_PRESETS[mode]
+    except KeyError as error:
+        raise ValueError(f"Unknown mainline raster mode {mode!r}") from error
 
 
 @contextmanager
-def use_metal_options(math_mode="precise", sorting="stable"):
-    """Capture experimental FP32 math/sorting choices in each new GPU session."""
+def use_metal_options(math_mode="precise", sorting="stable", wait_mode="blocking", parameter_cache=True,
+                      *, inference_exp="fast", inference_sort=None,
+                      training_exp=None, training_reduction=None, raster_mode=None):
+    """Configure Metal arithmetic, sorting, waiting, activations and raster exponentials."""
     math_modes = {"precise": 0, "raster-fast": 2, "fast": 4}
     sort_modes = {"stable": 0, "unordered": 1}
     if math_mode not in math_modes or sorting not in sort_modes:
         raise ValueError("Unknown Metal math or sorting mode")
-    token = _METAL_OPTIONS.set(math_modes[math_mode] | sort_modes[sorting])
+    if wait_mode not in ("blocking", "spin"):
+        raise ValueError("Unknown Metal wait mode")
+    if inference_exp not in ("fast", "precise"):
+        raise ValueError("Unknown Metal inference exponential mode")
+    if inference_sort not in (None, "stable", "unordered"):
+        raise ValueError("Unknown Metal inference sorting mode")
+    if training_exp not in (None, "fast", "precise"):
+        raise ValueError("Unknown Metal training exponential mode")
+    if training_reduction not in (None, "compact", "stable"):
+        raise ValueError("Unknown Metal training reduction mode")
+    options = math_modes[math_mode] | sort_modes[sorting]
+    options |= 16 if wait_mode == "spin" else 0
+    options |= 0 if parameter_cache else 32
+    if raster_mode is not None and raster_mode not in _RASTER_PRESETS:
+        raise ValueError("Unknown Metal raster mode")
+    raster_flags = _raster_flags() if raster_mode is None else _RASTER_PRESETS[raster_mode]
+    token = _METAL_OPTIONS.set(options)
+    exp_token = _FAST_INFERENCE_EXP.set(inference_exp == "fast")
+    inference_sort_token = _UNORDERED_INFERENCE.set(
+        inference_exp == "fast" if inference_sort is None else inference_sort == "unordered")
+    training_token = _FAST_TRAINING_EXP.set(
+        _FAST_TRAINING_EXP.get() if training_exp is None else training_exp == "fast")
+    reduction_token = _RELAXED_TRAINING_REDUCTION.set(
+        _RELAXED_TRAINING_REDUCTION.get() if training_reduction is None else training_reduction == "compact")
+    raster_token = _RASTER_FLAGS.set(raster_flags)
     try:
         yield
     finally:
+        _RASTER_FLAGS.reset(raster_token)
+        _UNORDERED_INFERENCE.reset(inference_sort_token)
+        _RELAXED_TRAINING_REDUCTION.reset(reduction_token)
+        _FAST_TRAINING_EXP.reset(training_token)
+        _FAST_INFERENCE_EXP.reset(exp_token)
         _METAL_OPTIONS.reset(token)
 
 
@@ -169,21 +219,22 @@ def _metal_source():
     return b"\n".join((_NATIVE / f"{name}.inc").read_bytes() for name in sources)
 
 
-def _run(name, count, inputs, outputs):
+def _run(name, count, inputs, outputs, *, extra_inputs=()):
     if not count:
         return
     sink = _PROFILE_SINK.get()
     start = perf_counter() if sink is not None else 0
     arguments = []
     buffers = []
-    for values, writable in ((inputs, False), (outputs, True)):
+    signature = "bin_and_sort" if name == "bin_and_sort_raster" else name
+    for values, writable in ((inputs, False), (outputs, True), (extra_inputs, False)):
         for value in values:
             if isinstance(value, torch.Tensor):
                 index = len(buffers)
                 dtype = torch.float32
-                if index in _INT32_BUFFERS.get(name, ()):
+                if index in _INT32_BUFFERS.get(signature, ()):
                     dtype = torch.int32
-                elif index in _INT64_BUFFERS.get(name, ()):
+                elif index in _INT64_BUFFERS.get(signature, ()):
                     dtype = torch.int64
                 if value.device.type != "cpu" or value.dtype != dtype:
                     raise TypeError(f"{name} argument {index} must be a CPU {dtype} tensor")
@@ -329,28 +380,31 @@ def map_gaussian_to_intersects(n, intersections, centers, depths, radii, counts,
     return outputs
 
 
-def bin_and_sort(n, intersections, centers, depths, radii, counts, tiles):
+def bin_and_sort(n, intersections, centers, depths, radii, counts, tiles, *, raster_only=False, alpha_inputs=()):
     """Metal histogram/scatter and tile sort, with an exact dense-tile fallback."""
     if _BACKEND.get() != "metal":
         return None
     tile_count = tiles[0] * tiles[1]
     keys = torch.zeros(intersections, dtype=torch.int64)
     ids = torch.zeros(intersections, dtype=torch.int32)
-    sorted_keys = torch.zeros_like(keys)
-    sorted_ids = torch.zeros_like(ids)
+    sorted_keys = torch.empty_like(keys)
+    sorted_ids = torch.empty_like(ids)
     bins = torch.zeros((tile_count, 2), dtype=torch.int32)
     overflow = torch.zeros(1, dtype=torch.int32)
     # At equal depths, all splats contribute to a sum except when the upstream
     # first-256 cutoff is reached. Preserve torch.sort's selection in that case.
     limit = 256 if torch.all(depths == 0).item() else 1024
     if intersections:
-        _run("bin_and_sort", n, (
+        operation = "bin_and_sort_raster" if raster_only else "bin_and_sort"
+        _run(operation, n, (
             c.c_uint(n), centers, depths, radii, counts, _dims(*tiles),
             c.c_int(intersections), c.c_uint(limit),
-        ), (keys, ids, sorted_keys, sorted_ids, bins, overflow))
+        ), (keys, ids, sorted_keys, sorted_ids, bins, overflow), extra_inputs=alpha_inputs)
     if overflow.item():
         sorted_keys, permutation = torch.sort(keys)
         sorted_ids = torch.gather(ids, 0, permutation)
+    if raster_only:
+        return sorted_ids, bins
     return keys, ids, sorted_keys, sorted_ids, bins
 
 

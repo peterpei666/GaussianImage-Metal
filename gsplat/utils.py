@@ -9,6 +9,7 @@ from torch import Tensor
 import torch
 
 from . import backend as _C
+from ._validation import cpu_tensor
 
 
 def map_gaussian_to_intersects(
@@ -90,11 +91,10 @@ def compute_cov2d_bounds(
         - **conic** (Tensor): conic parameters for 2D gaussian.
         - **radii** (Tensor): radii of 2D gaussian projections.
     """
-    assert (
-        cov2d.shape[-1] == 3
-    ), f"Expected input cov2d to be of shape (*batch, 3) (upper triangular values), but got {tuple(cov2d.shape)}"
+    cpu_tensor("cov2d", cov2d)
+    if cov2d.ndim != 2 or cov2d.shape[1] != 3:
+        raise ValueError("cov2d must have dimensions (N, 3)")
     num_pts = cov2d.shape[0]
-    assert num_pts > 0
     return _C.compute_cov2d_bounds(num_pts, cov2d.contiguous())
 
 
@@ -115,6 +115,13 @@ def compute_cumulative_intersects(
         - **num_intersects** (int): total number of tile intersections.
         - **cum_tiles_hit** (Tensor): a tensor of cumulated intersections (used for sorting).
     """
+    if (num_tiles_hit.device.type != "cpu" or num_tiles_hit.dtype not in (torch.int32, torch.int64)
+            or num_tiles_hit.ndim not in (1, 2) or (num_tiles_hit.ndim == 2 and num_tiles_hit.shape[1] != 1)):
+        raise ValueError("Tile counts must be CPU integer tensors of shape (N,) or (N, 1)")
+    if torch.any(num_tiles_hit < 0):
+        raise ValueError("Tile counts must be nonnegative")
+    if torch.any(num_tiles_hit > torch.iinfo(torch.int32).max):
+        raise ValueError("Tile count exceeds the supported range")
     cum_tiles_hit = torch.cumsum(num_tiles_hit, dim=0, dtype=torch.int64)
     num_intersects = cum_tiles_hit[-1].item() if cum_tiles_hit.numel() else 0
     if not 0 <= num_intersects <= torch.iinfo(torch.int32).max:
@@ -175,3 +182,12 @@ def bin_and_sort_gaussians(
     gaussian_ids_sorted = torch.gather(gaussian_ids, 0, sorted_indices)
     tile_bins = _C.get_tile_bin_edges(num_intersects, isect_ids_sorted, tile_bounds[0] * tile_bounds[1])
     return isect_ids, gaussian_ids, isect_ids_sorted, gaussian_ids_sorted, tile_bins
+
+
+def raster_bins(n, intersections, xys, depths, radii, cumulative, tiles, *, alpha_inputs=()):
+    """Return the only two sort outputs consumed by rasterization."""
+    args = n, intersections, xys, depths, radii, cumulative, tiles
+    result = _C.bin_and_sort(*args, raster_only=True, alpha_inputs=alpha_inputs)
+    if result is not None:
+        return result
+    return bin_and_sort_gaussians(*args)[3:]

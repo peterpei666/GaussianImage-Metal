@@ -1,0 +1,210 @@
+{
+  "date": "2026-11-27",
+  "status": "ready-for-manual-full-run",
+  "mainline": {
+    "raster_semantics": "upstream-first-256",
+    "native_protocol": 5,
+    "raster_presets": {
+      "legacy": 0,
+      "ellipse": 2048,
+      "subgroup16": 4096,
+      "ballot": 32768,
+      "balanced": 38912
+    },
+    "defaults": {
+      "training_engine": "gpu",
+      "precision": "fp32",
+      "math_mode": "precise",
+      "sort_mode": "stable",
+      "training_exp": "precise",
+      "training_reduction": "compact",
+      "inference_exp": "fast",
+      "inference_sort": "unordered",
+      "parameter_cache": "on",
+      "wait_mode": "blocking",
+      "train_batch": 16,
+      "raster_mode": "balanced"
+    },
+    "contribution_members": "Original dense CPU tie/member selection and first 256, forward and backward",
+    "retained": [
+      "resident GPU training/MSE/Adan and <=16-step batching",
+      "fused projection/packing and raster/MSE",
+      "atomic-free Gaussian backward and spatial work order",
+      "conservative ellipse, subgroup16 and ballot options",
+      "CPU activation memoization, shared NCHW outputs and bounded allocation pools",
+      "verified compact parallel CPU compatibility sorting and frozen dense GPU permutation replay",
+      "optional FP32 fast math/exp and local BF16 storage"
+    ],
+    "removed_to_exploration": [
+      "FullSum/all-intersection CPU and GPU paths",
+      "GPU-all mode and density bypass",
+      "32-bit bounded forward lists requiring full-sum semantics",
+      "Rejected raster forward kernels and their experiment-only harnesses"
+    ],
+    "checkpoint_compatibility": "New 2D checkpoints tagged upstream-first-256; known gpu_all/1024/full-sum metadata rejected with archive-branch guidance. Untagged bare weights cannot be auto-classified."
+  },
+  "archive": {
+    "branches": 55,
+    "partial_source_snapshots": 4,
+    "catalog": "reports/exploration-branches-20261127.json",
+    "complete_current_snapshot": "codex/explore/full-sum-forward-20261127",
+    "backup_commit": "754696287f29c21655889b718d90cb0a94203689",
+    "local_only": true,
+    "missing_source_policy": "Preserve available source and reports; do not invent lost implementations",
+    "safety": "An initial bulk stage/checkout proposal was automatically rejected and not executed. Approved alternative created refs with temporary indexes; no checkout or worktree overwrite was used."
+  },
+  "validation": {
+    "cpu_metal_tests": 91,
+    "all_passed": true,
+    "log": "runs/performance/mainline-finalization-20261127/final-tests.log",
+    "log_sha256": "96767a00ce48eb479df9218d4a858a64f94295a11b1636b2487d3ebb1789dfe0",
+    "dense_boundaries": [
+      256,
+      257,
+      513,
+      4096
+    ],
+    "both_models": true,
+    "all_five_raster_options_checked": true,
+    "other_inputs": "empty, single row/column, odd sizes, 4K, >65535 points, >8192 tiles, noncontiguous tensors and scheduler/tail batches",
+    "smoke_runs": [
+      {
+        "folder": "runs/performance/mainline-finalization-20261127/paper-smoke-v3",
+        "scenes": 30,
+        "diagnostics": 30,
+        "steps": 16,
+        "complete": true,
+        "global_phase_isolation": true
+      },
+      {
+        "folder": "runs/performance/mainline-finalization-20261127/paper-final-smoke",
+        "scenes": 12,
+        "diagnostics": 12,
+        "steps": 16,
+        "complete": true,
+        "global_phase_isolation": true
+      }
+    ],
+    "real_cli_mainline_render": "runs/performance/mainline-finalization-20261127/mainline-render.png",
+    "real_exploration_checkpoint_rejection": "runs/performance/mainline-finalization-20261127/checkpoint-guard.txt"
+  },
+  "manual_benchmark": {
+    "entry": "benchmarks/run_mainline_paper.sh",
+    "implementation": "benchmarks/mainline_paper.py",
+    "full_run_started": false,
+    "profiles": [
+      "current",
+      "single-step",
+      "batch-4",
+      "batch-8",
+      "stable-reduction",
+      "training-fast-exp",
+      "raster-fast",
+      "full-fast",
+      "unordered-training",
+      "fast-combined",
+      "bf16",
+      "autograd",
+      "precise-render",
+      "stable-render",
+      "uncached-activations",
+      "spin-wait",
+      "legacy-raster",
+      "ellipse-only",
+      "subgroup16-only",
+      "ballot-only"
+    ],
+    "option_values": {
+      "training_engine": [
+        "gpu",
+        "autograd"
+      ],
+      "precision": [
+        "fp32",
+        "bf16"
+      ],
+      "math_mode": [
+        "precise",
+        "raster-fast",
+        "fast"
+      ],
+      "sort_mode": [
+        "stable",
+        "unordered"
+      ],
+      "training_exp": [
+        "precise",
+        "fast"
+      ],
+      "training_reduction": [
+        "stable",
+        "compact"
+      ],
+      "inference_exp": [
+        "precise",
+        "fast"
+      ],
+      "inference_sort": [
+        "stable",
+        "unordered"
+      ],
+      "parameter_cache": [
+        "on",
+        "off"
+      ],
+      "wait_mode": [
+        "blocking",
+        "spin"
+      ],
+      "train_batch": [
+        1,
+        4,
+        8,
+        16
+      ],
+      "raster_mode": [
+        "legacy",
+        "ellipse",
+        "subgroup16",
+        "ballot",
+        "balanced"
+      ]
+    },
+    "point_budgets": {
+      "table1": {
+        "points": 70000,
+        "models": [
+          "cholesky"
+        ]
+      },
+      "table3": {
+        "points": 30000,
+        "models": [
+          "cholesky",
+          "rs"
+        ]
+      }
+    },
+    "datasets": {
+      "kodak": 24,
+      "div2k_x2": 100
+    },
+    "iterations": 50000,
+    "scenes": 7440,
+    "training_steps": 372000000,
+    "all_option_values_covered": true,
+    "full_cartesian_product": false,
+    "extra_ablation_codec_or_big_image_jobs": false,
+    "phase_order": "All measurement stages first, all diagnostics second, serial GPU workers",
+    "provenance": "Input/source/runtime/config manifests; reject changed output identity; separate measurement and diagnostic PIDs/memory",
+    "output": "runs/paper-mainline-options-20261127",
+    "commands": [
+      "./benchmarks/run_mainline_paper.sh --dry-run",
+      "./benchmarks/run_mainline_paper.sh"
+    ],
+    "paper_url": "https://arxiv.org/html/2403.08551v5",
+    "strict_hardware_reproduction": false
+  },
+  "normal_training_growth": "15-51% late-step growth with increasing support/intersections is recorded as workload evolution, not an optimization regression criterion",
+  "code_sha256": "90507426e7523f2f0e907ed1dad26357cdd25fd209bea096da7dee083b759dc5"
+}

@@ -1,0 +1,610 @@
+{
+  "base_archive": "codex/explore/full-sum-forward-20261127",
+  "branches": [
+    {
+      "branch": "codex/explore/full-sum-forward-20261127",
+      "commit": "754696287f29c21655889b718d90cb0a94203689",
+      "type": "complete pre-restoration workspace"
+    },
+    {
+      "branch": "codex/archive/dense-tiles-20261127-baseline-source",
+      "source": "runs/performance/dense-tiles-20261127/baseline-source",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "70ce320dcd3ccc4deb79c077e5d1bf5a9c00f57bb4f7a49856888825bb13efe7",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "018a82eb11e2e38c95a9460216d1219a2e09f3e3",
+      "tree": "81532f75eb2a17bb727514388299f192125ab0bf"
+    },
+    {
+      "branch": "codex/archive/dual-forward-baseline",
+      "source": "runs/performance/dual-forward/baseline",
+      "complete_snapshot": true,
+      "files": 467,
+      "source_sha256": "8d01d8f5f403a06ea98a2feb5f7c6b2dc42d6a872458d094dcf08792a1260a9e",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "d15de5a1db8aa21580998b37ea2a661024e4615f",
+      "tree": "8f727eb74a242aa684f6afa2d03915be982db368"
+    },
+    {
+      "branch": "codex/archive/forward-search-20261127-baseline-source",
+      "source": "runs/performance/forward-search-20261127/baseline-source",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "b3f2a17a21f54497c3c8f93b5a8d34aae5445fc963fad8510cb7fe5ff2f2b8e8",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "84dcb4abb6a8ad8f57a6152626be33494ff4cb77",
+      "tree": "e49a4ef7b977462d43c0e488f4c96e21aad0bf3a"
+    },
+    {
+      "branch": "codex/archive/forward-search-20261127-experiment-source-v1",
+      "source": "runs/performance/forward-search-20261127/experiment-source-v1",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "cfd71dd86c34541fc37f97fd586ed8ea7743a92c6254176377de0ffd30020dbf",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "374a57ac171dd929ba2638a2105bdb090d529d4a",
+      "tree": "05056682e19a294768f19f52c51892b402e842a0"
+    },
+    {
+      "branch": "codex/archive/forward-search-20261127-experiment-source-v2",
+      "source": "runs/performance/forward-search-20261127/experiment-source-v2",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "a7c58bb918ec31ddc92dababb6d4af09427b97b6e4996a1705869d1267f58a64",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "8fc18de8fd93690d0d643a55d62eb6b80d291b20",
+      "tree": "753748d9193404cba0e227cce44ae6292f568fda"
+    },
+    {
+      "branch": "codex/archive/forward-search-20261127-experiment-source-v3",
+      "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "72937458c02d8dea3fd29da73c43945e7ad8874f",
+      "tree": "deace1142dcddf2cd37a1f51831f1446d330f93c"
+    },
+    {
+      "branch": "codex/archive/forward-search-20261127-final-source",
+      "source": "runs/performance/forward-search-20261127/final-source",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "8aedfe2abda5c2002cf79d5ee85c96b8e275f72708d2d3e4efc924ff15920185",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "4f2764c9ddf854ee2a8e29e067e3d04acc7ee895",
+      "tree": "49c3575198490661da09e9efb2d97c6604390fcc"
+    },
+    {
+      "branch": "codex/archive/full-forward-baseline",
+      "source": "runs/performance/full-forward/baseline",
+      "complete_snapshot": true,
+      "files": 467,
+      "source_sha256": "2f61bde4abd2434d8924eecfd45f0ae22b8c06a5c88939f8c1fc4ed378a832e2",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "53e339cdf5227c5f5ac21773c1d32412925cab2b",
+      "tree": "90911c0f34e479ed3fa5dbbdc0ea7f67ea9b5575"
+    },
+    {
+      "branch": "codex/archive/hotspot-opt-baseline",
+      "source": "runs/performance/hotspot-opt/baseline",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "fa2c916c39e1e9b05aef033cb79f1f91eecc2111df28d961334066e9a7b27c47",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "4407f63f0f7777bc35759b91c9156472255fc253",
+      "tree": "8b88146e547d52f5b37ca3c5973b0d6edbb52963"
+    },
+    {
+      "branch": "codex/archive/latency-forward-baseline",
+      "source": "runs/performance/latency-forward/baseline",
+      "complete_snapshot": true,
+      "files": 467,
+      "source_sha256": "0c24c5796b444a86214f3222368d0c208075a5a495c8f3aa6f398f5650d5fbb7",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "92bde8f1cadf258798a0c15a630d0550d768ed19",
+      "tree": "e16f62fa387633a5565a4c5964fdbd6c25aacb69"
+    },
+    {
+      "branch": "codex/archive/latency-forward-pre-event",
+      "source": "runs/performance/latency-forward/pre-event",
+      "complete_snapshot": false,
+      "files": 5,
+      "source_sha256": "d182fe0a63541cc22571baf8c5abd6d2367c8268c1b31f41b50d1076d8f7ba3f",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "30e963f508bbd3fe8a61b3a2361740f9088ce2e0",
+      "tree": "4a9b3efae4dab550292f81144d8cb60859a678ec"
+    },
+    {
+      "branch": "codex/archive/near-exact-20261125-precise-source",
+      "source": "runs/performance/near-exact-20261125/precise-source",
+      "complete_snapshot": false,
+      "files": 8,
+      "source_sha256": "e3a560d89dfa16a166377b210da47eb96e9e8235bbdae5f0e131d54988e15d43",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "5684584e03566e0133dba1e038e7a1fd68e5e138",
+      "tree": "568e598bc8d8a86ae0867d439365051848ae40f1"
+    },
+    {
+      "branch": "codex/archive/raster-search-20261127-baseline-source",
+      "source": "runs/performance/raster-search-20261127/baseline-source",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "8b8c0d8da7f833214e32e498020104c1e43be88ec810a0b8e89950a2ddc4265a",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "2081ade7d13645c391666fc3c13dbcb7b45528ba",
+      "tree": "dcf4727c27f2e87627e28a30d112fb790f51c9d1"
+    },
+    {
+      "branch": "codex/archive/raster-search-20261127-experiment-source",
+      "source": "runs/performance/raster-search-20261127/experiment-source",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "d87b0fca0209da89c2284b27449ce12e18af6623c360f827264b7e3330f4e399",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "636f692bfe0ecada0b7188ba4b188ea3bfc43e1c",
+      "tree": "0df0526a49ce3b9e540e3b0ffd120e6c9b06b318"
+    },
+    {
+      "branch": "codex/archive/raster-search-20261127-experiment-source-v2",
+      "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "760ee8f9c2b0553a7f5d35a8fbe5174c0eff84be",
+      "tree": "173de34e71c545340857aa0162c21db4044db973"
+    },
+    {
+      "branch": "codex/archive/raster-search-20261127-final-source",
+      "source": "runs/performance/raster-search-20261127/final-source",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "b3f2a17a21f54497c3c8f93b5a8d34aae5445fc963fad8510cb7fe5ff2f2b8e8",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "6670375354cac5b5effb82e54e83b499075b3f01",
+      "tree": "309356b4bdc7cbed0bac9c787fcd0c1b8f57ae1c"
+    },
+    {
+      "branch": "codex/archive/relaxed-math-20261126-previous-source",
+      "source": "runs/performance/relaxed-math-20261126/previous-source",
+      "complete_snapshot": false,
+      "files": 7,
+      "source_sha256": "d9f22a60b6b6428d0dcbea7cc97fa74cd33ec1675a06539566fa562cb10db67b",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "56ac7b80550056a48b376df89fb65e46eb1e323e",
+      "tree": "66c27323032de61ec1b5736fa69eed18092f6fe9"
+    },
+    {
+      "branch": "codex/archive/render-forward-baseline",
+      "source": "runs/performance/render-forward/baseline",
+      "complete_snapshot": true,
+      "files": 469,
+      "source_sha256": "044e081005705810039d997909b86eb9afa32f74902927f7d3bc635849123185",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "58d15b7e5ea739339fcf8aef46533c357c6c0833",
+      "tree": "8fd2091eed86891e3e5647b14e22becffe9b8b5d"
+    },
+    {
+      "branch": "codex/archive/submission-latency-baseline",
+      "source": "runs/performance/submission-latency/baseline",
+      "complete_snapshot": true,
+      "files": 467,
+      "source_sha256": "33e4ef21204cdb22b7a4150f4030688a11ad455a464d0cb9b158f2b12491c7df",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "39ebf8c3e41c04735e535d18782ecb138d76487e",
+      "tree": "6a7ca04901a0c5f202aca18d27bdbe690fd77cf3"
+    },
+    {
+      "branch": "codex/archive/submission-latency-paired-source",
+      "source": "runs/performance/submission-latency/paired-source",
+      "complete_snapshot": true,
+      "files": 466,
+      "source_sha256": "ecbacc27c23e0747d9037062512a8806adcdcc59b8b4c8e4668591646bf45ec2",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "4664a772f9ffc4298fa4e0dbdf68a2d4c5650d1d",
+      "tree": "a2e173683128739f975eed82b3ced147e8fffd1a"
+    },
+    {
+      "branch": "codex/archive/submission-latency-policy-source",
+      "source": "runs/performance/submission-latency/policy-source",
+      "complete_snapshot": true,
+      "files": 466,
+      "source_sha256": "0c24a910fbfefae13134ee683fc40cde33c046585af7b19936b886e5e9d9605d",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "c947d13e4375056703f7a7b1af6cf93112495359",
+      "tree": "227540091e641498005f85fda9c8c2d4608ad6af"
+    },
+    {
+      "branch": "codex/archive/rejected-bf16-all-partials",
+      "source": "runs/performance/metal-training-rejected-source",
+      "complete_snapshot": false,
+      "files": 2,
+      "source_sha256": "5a8cdded22daeafda5fccdb2f42e3098aac01d94b9f983b1ef88c5fec7ee8e1f",
+      "preset_override": null,
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "68fc78ac6bc992dfc2b77e3728b275df1f76dece",
+      "tree": "4513ef055a33dabcd6e713e201e04ed46899da36"
+    },
+    {
+      "branch": "codex/explore/raster-gpu-all",
+      "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+      "preset_override": {
+        "raster": 1024
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "d9165025b3526570675839f942d63ba276c87f8e",
+      "tree": "e4c1a29f57caffc6458d03f48852923720ea52fd"
+    },
+    {
+      "branch": "codex/explore/raster-ellipse",
+      "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+      "preset_override": {
+        "raster": 2048
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "cd53288b4c36e5954c871c0c480634a6b31995eb",
+      "tree": "5c8347a3b07cac79b00265eddcb85a3df3a4959a"
+    },
+    {
+      "branch": "codex/explore/raster-subgroup16",
+      "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+      "preset_override": {
+        "raster": 4096
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "1b6e194412f09bd8e9c6814d7b73a8e85f6ab997",
+      "tree": "988855b45c5045eb07a9ebb4f845060d3bb11ca5"
+    },
+    {
+      "branch": "codex/explore/raster-half-stage",
+      "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+      "preset_override": {
+        "raster": 8192
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "09aa23ea817f577b886442281db90935607facdd",
+      "tree": "ef6427126dcedb5f7e838eb8e1d1a1d1e75c53c4"
+    },
+    {
+      "branch": "codex/explore/raster-cutoff",
+      "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+      "preset_override": {
+        "raster": 16384
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "58e48a03337a884585fa6ccf77ab78fc78a0e03e",
+      "tree": "05e8312e066600e4bd3bbcf4d35ec778141abd9e"
+    },
+    {
+      "branch": "codex/explore/raster-ballot",
+      "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+      "preset_override": {
+        "raster": 32768
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "bd25ade8199ae567a27e8f27e52463cc0df9e1e7",
+      "tree": "de9fafbec62f0fa99cea43ad3ce595fb9fef0de5"
+    },
+    {
+      "branch": "codex/explore/raster-gpu-ellipse",
+      "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+      "preset_override": {
+        "raster": 3072
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "48aa5d053071595939895e3305adc9643456a5b3",
+      "tree": "5c2d1391d96aa290ea5c003d90c480f20cdc37b5"
+    },
+    {
+      "branch": "codex/explore/raster-gpu-subgroup",
+      "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+      "preset_override": {
+        "raster": 5120
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "0c0c6645890b5568a812bcc919b555072a5b831f",
+      "tree": "b99badf891a76aaef59976989f5c5060be4a5fcd"
+    },
+    {
+      "branch": "codex/explore/raster-combo3",
+      "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+      "preset_override": {
+        "raster": 7168
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "445baeb014e985838301cc92e48745e0e5cfca2a",
+      "tree": "d837a7dbd3d32fa5769fabef59ca248ca79b5b3f"
+    },
+    {
+      "branch": "codex/explore/raster-combo4",
+      "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+      "preset_override": {
+        "raster": 39936
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "9ec494163020083440e7401d6541999aba6d113f",
+      "tree": "14baf20b5db85c7d5acda34bc97247022833a842"
+    },
+    {
+      "branch": "codex/explore/raster-combo-half",
+      "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+      "preset_override": {
+        "raster": 15360
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "397269cf55cce4bf307ce5cd816e0a3fb9e323cc",
+      "tree": "723881e1bad27813cb19841fdee2114b80cd9d21"
+    },
+    {
+      "branch": "codex/explore/raster-combo-cutoff",
+      "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+      "preset_override": {
+        "raster": 23552
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "510d5a8e380e798934b79e0497053c9a09b11921",
+      "tree": "93b5c2a8ca682685a64d47bf34d5c9e9fc16d450"
+    },
+    {
+      "branch": "codex/explore/raster-combo-all",
+      "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+      "preset_override": {
+        "raster": 31744
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "7176fa988babf9584e454f6b09f9e95f946d0f9e",
+      "tree": "26ec3b46a753196cef5215931c38e6f9b7bcd9bb"
+    },
+    {
+      "branch": "codex/explore/forward-small",
+      "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+      "preset_override": {
+        "forward": 65536
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "800ce3fe0e4aaa68cf6072bfca8862576e2d8826",
+      "tree": "7cbf1919b786df740c526ab8f06ed33f757c19d9"
+    },
+    {
+      "branch": "codex/explore/forward-quad",
+      "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+      "preset_override": {
+        "forward": 131072
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "185fcc4ca876d28d68af456764881f3643eb6c6d",
+      "tree": "e12fd7b52dec0db40fa71e2f93e1999c3c9c17bd"
+    },
+    {
+      "branch": "codex/explore/forward-exp2",
+      "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+      "preset_override": {
+        "forward": 262144
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "11465414bf11656dd84d5b40b89565d43f18feba",
+      "tree": "5a59bf15a97ab255a63d3b241e5fb32044745f93"
+    },
+    {
+      "branch": "codex/explore/forward-batch32",
+      "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+      "preset_override": {
+        "forward": 524288
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "5142f3d8927e55fa9d6752e6d0b526599e29fc09",
+      "tree": "6017b37729685e3c5e633dfac1af497ebbb4dac3"
+    },
+    {
+      "branch": "codex/explore/forward-pair",
+      "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+      "preset_override": {
+        "forward": 1048576
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "2b26f62922021cf20464edc4e731b3809c3e4847",
+      "tree": "8d3f7192b40fc41a25e3fb38bdc1ea2d17701133"
+    },
+    {
+      "branch": "codex/explore/forward-pixel",
+      "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+      "preset_override": {
+        "forward": 2097152
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "41eb29e291300ce4f664f3e29a75c396ac99b52e",
+      "tree": "3559336daf9b3988d3d4e6e799aa7f58da1f0f23"
+    },
+    {
+      "branch": "codex/explore/forward-tight",
+      "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+      "preset_override": {
+        "forward": 4194304
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "dc9b4aa627ee24f9ec784a40eb49caf4caec7ae8",
+      "tree": "8e29988dea1cb5af547c36dda3be0260fa01d631"
+    },
+    {
+      "branch": "codex/explore/forward-wide",
+      "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+      "preset_override": {
+        "forward": 8388608
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "e6802f130b796419c446d7a081898028600127c9",
+      "tree": "989f662e0c25d078276249d8aa2923cbc4c956c9"
+    },
+    {
+      "branch": "codex/explore/forward-tight-batch32",
+      "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+      "preset_override": {
+        "forward": 4718592
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "656c48e0413e74749f062c385c643591684fcab5",
+      "tree": "67b3789477d119c150b7f2a175e4296e9671668d"
+    },
+    {
+      "branch": "codex/explore/forward-wide-batch32",
+      "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+      "complete_snapshot": true,
+      "files": 468,
+      "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+      "preset_override": {
+        "forward": 8912896
+      },
+      "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+      "commit": "e856a2279849ec3499941d98b44b2deb07de0a3d",
+      "tree": "6f17c4e9c188ea73b3f5ea219ea3f8b417581864"
+    },
+    {
+      "branch": "codex/history/3e505e1",
+      "commit": "3e505e198eace0bd3fdaf800100c100d70685467",
+      "subject": "Add manual Kodak paper benchmark with fast math ablations",
+      "type": "original complete historical commit"
+    },
+    {
+      "branch": "codex/history/7ff8eff",
+      "commit": "7ff8eff0ae8522abd824432fc5b181468c4225a8",
+      "subject": "Validate paper Table 3 settings on two full training runs",
+      "type": "original complete historical commit"
+    },
+    {
+      "branch": "codex/history/4ee3ed3",
+      "commit": "4ee3ed31025a90e7f40e1b95b0a0bef92fb0f472",
+      "subject": "Optimize FP32 Metal forward and atomic-free raster backward",
+      "type": "original complete historical commit"
+    },
+    {
+      "branch": "codex/history/72a7ed1",
+      "commit": "72a7ed111001d1d82fe06ad9a2c53f6391e674b2",
+      "subject": "Optimize FP32 Metal tile sorting and raster memory access",
+      "type": "original complete historical commit"
+    },
+    {
+      "branch": "codex/history/60bf689",
+      "commit": "60bf689dd5e10aeb509d13d28d01d854ad5c125d",
+      "subject": "Train 2D GaussianImage loss and Adan entirely on Metal",
+      "type": "original complete historical commit"
+    },
+    {
+      "branch": "codex/history/e5f80c3",
+      "commit": "e5f80c3ef11942b96fad824efcc261bc046191b5",
+      "subject": "Keep 2D Metal intermediates resident across autograd",
+      "type": "original complete historical commit"
+    },
+    {
+      "branch": "codex/history/7912ec3",
+      "commit": "7912ec32918ad1e5bda8900f4aa0151b8e6138c9",
+      "subject": "Optimize Metal rasterization and Gaussian binning",
+      "type": "original complete historical commit"
+    },
+    {
+      "branch": "codex/history/59342d5",
+      "commit": "59342d52927a2f3d2ef2644fac91b7d982e89252",
+      "subject": "Record profiling baseline before Metal optimization",
+      "type": "original complete historical commit"
+    },
+    {
+      "branch": "codex/history/58ec594",
+      "commit": "58ec5948dce8dffc00552a5e0486e4148ae37e61",
+      "subject": "Port GaussianImage kernels to Metal and C++",
+      "type": "original complete historical commit"
+    }
+  ],
+  "count": 55,
+  "partial_snapshots_preserved": true,
+  "checkout_and_real_index_unchanged": true,
+  "missing_sources": "No reconstruction invented for pilot variants lacking source snapshots; their retained reports remain in the archive.",
+  "usage": "git switch <branch>; inspect experiments/archive.json. Variant branches set balanced to the recorded flags; original_backend.py preserves unmodified bytes. These refs are local and have not been pushed."
+}

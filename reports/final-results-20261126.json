@@ -1,0 +1,375 @@
+{
+  "complete": true,
+  "integrity": {
+    "complete": true,
+    "representation_and_path_checkpoints_verified": 428,
+    "big_image_cases": 33,
+    "big_snapshots_verified": 330,
+    "full_resolution_pixels": 24000000,
+    "latest_optimizer_states_verified": 33,
+    "errors": [],
+    "png_dimensions_independently_verified": 330
+  },
+  "representation": [
+    {
+      "points": 30000,
+      "group": "kodak/cholesky",
+      "observed": {
+        "completed": 24,
+        "expected": 24,
+        "mean_image_fps": 1937.2765655458843,
+        "inverse_mean_latency_fps": 1936.1613904822684,
+        "mean_psnr": 38.56688718587954,
+        "mean_ms_ssim": 0.9960816403230032,
+        "mean_training_seconds": 48.363286942243576,
+        "mean_training_ready_seconds": 48.94178649653804,
+        "mean_training_export_seconds": 0.0012508558350721917,
+        "max_process_peak_rss_bytes": 433930240,
+        "max_metal_observed_peak_bytes": 22020096
+      },
+      "paper": {
+        "table": "3",
+        "psnr": 38.57,
+        "ms_ssim": 0.9961,
+        "training_seconds": 91.06,
+        "fps": 2565
+      },
+      "comparison_complete": true,
+      "psnr_delta_db": -0.0031128141204632698,
+      "ms_ssim_delta": -1.835967699681529e-05,
+      "fps_percent_of_paper": 75.52735148327035,
+      "training_speed_vs_paper": 1.882833152112794
+    },
+    {
+      "points": 30000,
+      "group": "kodak/rs",
+      "observed": {
+        "completed": 24,
+        "expected": 24,
+        "mean_image_fps": 1933.6446586028655,
+        "inverse_mean_latency_fps": 1924.4899675910137,
+        "mean_psnr": 38.83409604624881,
+        "mean_ms_ssim": 0.9963586553931236,
+        "mean_training_seconds": 46.65486760934194,
+        "mean_training_ready_seconds": 47.22980871712389,
+        "mean_training_export_seconds": 0.0011211840004155722,
+        "max_process_peak_rss_bytes": 434307072,
+        "max_metal_observed_peak_bytes": 21905408
+      },
+      "paper": {
+        "table": "3",
+        "psnr": 38.83,
+        "ms_ssim": 0.9964,
+        "training_seconds": 98.55,
+        "fps": 2321
+      },
+      "comparison_complete": true,
+      "psnr_delta_db": 0.004096046248811547,
+      "ms_ssim_delta": -4.1344606876325685e-05,
+      "fps_percent_of_paper": 83.31084268000282,
+      "training_speed_vs_paper": 2.112319786762546
+    },
+    {
+      "points": 30000,
+      "group": "div2k/cholesky",
+      "observed": {
+        "completed": 100,
+        "expected": 100,
+        "mean_image_fps": 1505.8814474346418,
+        "inverse_mean_latency_fps": 1496.592483782381,
+        "mean_psnr": 34.51443380021424,
+        "mean_ms_ssim": 0.9923840886354447,
+        "mean_training_seconds": 62.588766212463376,
+        "mean_training_ready_seconds": 63.17116781454985,
+        "mean_training_export_seconds": 0.0011114983196603135,
+        "max_process_peak_rss_bytes": 607813632,
+        "max_metal_observed_peak_bytes": 38993920
+      },
+      "paper": {
+        "table": "5 final row",
+        "psnr": 34.51,
+        "ms_ssim": 0.9924
+      },
+      "comparison_complete": true,
+      "psnr_delta_db": 0.004433800214243888,
+      "ms_ssim_delta": -1.5911364555254437e-05
+    },
+    {
+      "points": 30000,
+      "group": "div2k/rs",
+      "observed": {
+        "completed": 100,
+        "expected": 100,
+        "mean_image_fps": 1469.3972382332188,
+        "inverse_mean_latency_fps": 1459.3616378403904,
+        "mean_psnr": 34.64057578150375,
+        "mean_ms_ssim": 0.9926826310157776,
+        "mean_training_seconds": 61.54326563596725,
+        "mean_training_ready_seconds": 62.122851559189876,
+        "mean_training_export_seconds": 0.0009402478503761813,
+        "max_process_peak_rss_bytes": 607502336,
+        "max_metal_observed_peak_bytes": 38879232
+      },
+      "paper": {
+        "table": "5 final row",
+        "psnr": 34.64,
+        "ms_ssim": 0.9927
+      },
+      "comparison_complete": true,
+      "psnr_delta_db": 0.0005757815037483738,
+      "ms_ssim_delta": -1.7368984222443373e-05
+    },
+    {
+      "points": 70000,
+      "group": "kodak/cholesky",
+      "observed": {
+        "completed": 24,
+        "expected": 24,
+        "mean_image_fps": 1292.3295064519473,
+        "inverse_mean_latency_fps": 1291.5638213845994,
+        "mean_psnr": 44.0567317580716,
+        "mean_ms_ssim": 0.9984861562649409,
+        "mean_training_seconds": 81.78613218665123,
+        "mean_training_ready_seconds": 82.36218517366736,
+        "mean_training_export_seconds": 0.002936472291063789,
+        "max_process_peak_rss_bytes": 454868992,
+        "max_metal_observed_peak_bytes": 36487168
+      },
+      "paper": {
+        "table": "1",
+        "psnr": 44.08,
+        "ms_ssim": 0.9985,
+        "training_seconds": 106.59,
+        "fps": 2092.17
+      },
+      "comparison_complete": true,
+      "psnr_delta_db": -0.023268241928398936,
+      "ms_ssim_delta": -1.3843735059193563e-05,
+      "fps_percent_of_paper": 61.76981346888385,
+      "training_speed_vs_paper": 1.3032771834318038
+    },
+    {
+      "points": 70000,
+      "group": "div2k/cholesky",
+      "observed": {
+        "completed": 100,
+        "expected": 100,
+        "mean_image_fps": 1076.5013643366638,
+        "inverse_mean_latency_fps": 1072.622452370665,
+        "mean_psnr": 39.52849938300973,
+        "mean_ms_ssim": 0.9975235480070114,
+        "mean_training_seconds": 96.31515947580337,
+        "mean_training_ready_seconds": 96.90502091415969,
+        "mean_training_export_seconds": 0.0028244454303057863,
+        "max_process_peak_rss_bytes": 621756416,
+        "max_metal_observed_peak_bytes": 52297728
+      },
+      "paper": {
+        "table": "1",
+        "psnr": 39.53,
+        "ms_ssim": 0.9975,
+        "training_seconds": 120.76,
+        "fps": 1737.6
+      },
+      "comparison_complete": true,
+      "psnr_delta_db": -0.001500616990270487,
+      "ms_ssim_delta": 2.3548007011320315e-05,
+      "fps_percent_of_paper": 61.953347395065826,
+      "training_speed_vs_paper": 1.2538005507880383
+    }
+  ],
+  "big_images": [
+    {
+      "points": 50000,
+      "images": 11,
+      "mean_training_seconds": 263.9137638292728,
+      "mean_psnr": 30.642472083552608,
+      "mean_ms_ssim": 0.9154332876205444,
+      "mean_image_fps": 166.00740614156842,
+      "inverse_mean_latency_fps": 164.9283486133649,
+      "batch_mean_fps": 202.67276566174655,
+      "batch_available_images": 11,
+      "max_process_lifetime_rss_gib": 2.0377960205078125,
+      "max_metal_observed_gib": 1.110076904296875
+    },
+    {
+      "points": 100000,
+      "images": 11,
+      "mean_training_seconds": 313.3157390640858,
+      "mean_psnr": 32.96969302661642,
+      "mean_ms_ssim": 0.943111614747481,
+      "mean_image_fps": 137.32235754187244,
+      "inverse_mean_latency_fps": 84.97032644962165,
+      "batch_mean_fps": 180.17899862815412,
+      "batch_available_images": 10,
+      "max_process_lifetime_rss_gib": 2.07330322265625,
+      "max_metal_observed_gib": 1.1346282958984375
+    },
+    {
+      "points": 200000,
+      "images": 11,
+      "mean_training_seconds": 358.9235116588216,
+      "mean_psnr": 34.90997358831637,
+      "mean_ms_ssim": 0.9609545794400302,
+      "mean_image_fps": 132.12025419800727,
+      "inverse_mean_latency_fps": 131.56427858479782,
+      "batch_mean_fps": 157.7582127986951,
+      "batch_available_images": 11,
+      "max_process_lifetime_rss_gib": 2.04278564453125,
+      "max_metal_observed_gib": 1.185333251953125
+    }
+  ],
+  "paths": [
+    {
+      "path": "paths/autograd",
+      "scenes": 4,
+      "training_speed_ratio": 0.13539034470579148,
+      "mean_fps_ratio": 0.9436183094896288,
+      "psnr_delta_min": -0.010762145935608203,
+      "psnr_delta_max": 0.014335756089529639,
+      "psnr_delta_mean": -0.0026588606652584446
+    },
+    {
+      "path": "paths/bf16",
+      "scenes": 4,
+      "training_speed_ratio": 0.6089482157132666,
+      "mean_fps_ratio": 1.0942602606834182,
+      "psnr_delta_min": -0.0014810122007844484,
+      "psnr_delta_max": 0.0121958127389874,
+      "psnr_delta_mean": 0.004959937439505069
+    },
+    {
+      "path": "paths/current",
+      "scenes": 4,
+      "training_speed_ratio": 1.0,
+      "mean_fps_ratio": 1.0,
+      "psnr_delta_min": 0.0,
+      "psnr_delta_max": 0.0,
+      "psnr_delta_mean": 0.0
+    },
+    {
+      "path": "paths/full-fast",
+      "scenes": 4,
+      "training_speed_ratio": 1.0530311234559926,
+      "mean_fps_ratio": 1.0596715635872356,
+      "psnr_delta_min": -0.013000940049479937,
+      "psnr_delta_max": 0.03009527506890919,
+      "psnr_delta_mean": 0.00536901947116597
+    },
+    {
+      "path": "paths/full-fast-unordered",
+      "scenes": 4,
+      "training_speed_ratio": 1.060209505669865,
+      "mean_fps_ratio": 1.090750860250592,
+      "psnr_delta_min": 0.0034738960916698147,
+      "psnr_delta_max": 0.012982753623269616,
+      "psnr_delta_mean": 0.008441601731492554
+    },
+    {
+      "path": "paths/precise-render",
+      "scenes": 4,
+      "training_speed_ratio": 0.9984236007487236,
+      "mean_fps_ratio": 1.0122074622596562,
+      "psnr_delta_min": 0.0,
+      "psnr_delta_max": 0.0,
+      "psnr_delta_mean": 0.0
+    },
+    {
+      "path": "paths/raster-fast",
+      "scenes": 4,
+      "training_speed_ratio": 0.8725510858346612,
+      "mean_fps_ratio": 1.069981866425196,
+      "psnr_delta_min": -0.002311646205221507,
+      "psnr_delta_max": 0.016129749101196467,
+      "psnr_delta_mean": 0.007187347170416913
+    },
+    {
+      "path": "paths/single-step",
+      "scenes": 4,
+      "training_speed_ratio": 0.7980716933858172,
+      "mean_fps_ratio": 0.9862955317693941,
+      "psnr_delta_min": -3.641260306608274e-07,
+      "psnr_delta_max": 0.0,
+      "psnr_delta_mean": -9.103150766520685e-08
+    },
+    {
+      "path": "paths/spin-wait",
+      "scenes": 4,
+      "training_speed_ratio": 1.0101026609968828,
+      "mean_fps_ratio": 1.1811107475629232,
+      "psnr_delta_min": -3.516920088486586e-07,
+      "psnr_delta_max": 0.0,
+      "psnr_delta_mean": -8.792300221216465e-08
+    },
+    {
+      "path": "paths/stable-reduction",
+      "scenes": 4,
+      "training_speed_ratio": 0.9829486597056923,
+      "mean_fps_ratio": 1.036050176750525,
+      "psnr_delta_min": 0.0013116575795280028,
+      "psnr_delta_max": 0.025320398011501766,
+      "psnr_delta_mean": 0.012773623084081365
+    },
+    {
+      "path": "paths/stable-render",
+      "scenes": 4,
+      "training_speed_ratio": 0.9776018470363802,
+      "mean_fps_ratio": 1.0545161188608345,
+      "psnr_delta_min": -3.516920088486586e-07,
+      "psnr_delta_max": 0.0,
+      "psnr_delta_mean": -1.5387504603836533e-07
+    },
+    {
+      "path": "paths/training-fast-exp",
+      "scenes": 4,
+      "training_speed_ratio": 1.0478731332680618,
+      "mean_fps_ratio": 1.0631590860870612,
+      "psnr_delta_min": -0.0021802035533156072,
+      "psnr_delta_max": 0.012423668400245447,
+      "psnr_delta_mean": 0.00654840899000142
+    },
+    {
+      "path": "paths/uncached-activations",
+      "scenes": 4,
+      "training_speed_ratio": 0.9911885893374783,
+      "mean_fps_ratio": 0.8360765092618082,
+      "psnr_delta_min": 0.0,
+      "psnr_delta_max": 0.0,
+      "psnr_delta_mean": 0.0
+    },
+    {
+      "path": "paths/unordered-training",
+      "scenes": 4,
+      "training_speed_ratio": 1.0158309561755585,
+      "mean_fps_ratio": 1.0885180548028073,
+      "psnr_delta_min": -0.002984136358762157,
+      "psnr_delta_max": 0.023852437818121075,
+      "psnr_delta_mean": 0.008137346042685678
+    }
+  ],
+  "big_recorded_training_hours": 2.860467544464995,
+  "big_committed_interval_hours": 3.066164225346385,
+  "selected_by_points": {
+    "50000": {
+      "model": "rs",
+      "mode": "fast-unordered"
+    },
+    "100000": {
+      "model": "rs",
+      "mode": "unordered"
+    },
+    "200000": {
+      "model": "rs",
+      "mode": "fast-unordered"
+    }
+  },
+  "anomalies": [
+    {
+      "image": "IMG_0960",
+      "points": 100000,
+      "step": 20000,
+      "sync_fps": 16.180645044337197,
+      "reason": "Dense tile path; full GPU batch unavailable"
+    }
+  ]
+}

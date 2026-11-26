@@ -140,7 +140,8 @@ class Timings:
                 )))
             for name in ("rasterize", "rasterize_sum"):
                 module = importlib.import_module("gsplat." + name)
-                for function in ("compute_cumulative_intersects", "bin_and_sort_gaussians"):
+                sort = "raster_bins" if hasattr(module, "raster_bins") else "bin_and_sort_gaussians"
+                for function in ("compute_cumulative_intersects", sort):
                     stack.enter_context(patch.object(module, function, self.wrap(
                         getattr(module, function), function,
                     )))

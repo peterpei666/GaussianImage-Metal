@@ -1,4 +1,5 @@
 import os
+from contextvars import copy_context
 from concurrent.futures import ThreadPoolExecutor
 import unittest
 from unittest.mock import patch
@@ -16,11 +17,19 @@ from gsplat.backend import (
     rasterize_video_backward,
     rasterize_video_forward,
     use_backend,
+    use_metal_options,
 )
 from gsplat.utils import bin_and_sort_gaussians
 
 
 class NativeBackends(unittest.TestCase):
+    def setUp(self):
+        # Pin the original tie/member contract; optimized modes have separate
+        # coverage/gradient tests and real-image quality measurements.
+        options = use_metal_options(raster_mode="legacy")
+        options.__enter__()
+        self.addCleanup(options.__exit__, None, None, None)
+
     backends = ("cpu", "metal") if os.environ.get("GI_TEST_METAL") == "1" else ("cpu",)
 
     @unittest.skipUnless(os.environ.get("GI_TEST_METAL") == "1", "requires Metal")
@@ -88,6 +97,39 @@ class NativeBackends(unittest.TestCase):
                     (3, 3, 1),
                 )
                 self.assertEqual(results[-1].tolist(), [[0, 0]] * 8 + [[0, 1]])
+
+    @unittest.skipUnless(os.environ.get("GI_TEST_METAL") == "1", "requires Metal")
+    def test_alpha_sort_only_skips_invisible_depth_ties(self):
+        from gsplat.utils import raster_bins
+
+        for coords, needs_sort in (([2., 13.], False), ([5., 5.], True), ([1., 8., 15.], True)):
+            n = len(coords)
+            centers = torch.tensor([[x, 8.] for x in coords])
+            conics = torch.tensor([[4., 0., 4.]]).repeat(n, 1)
+            ids = torch.arange(1, n+1, dtype=torch.int32)
+            radii = torch.full_like(ids, 2)
+            args = n, n, centers, torch.ones(n), radii, ids, (1, 1, 1)
+            with self.subTest(coords=coords), use_backend("metal"):
+                with patch.object(torch, "sort", wraps=torch.sort) as sort:
+                    sorted_ids, bins = raster_bins(*args, alpha_inputs=(conics, torch.ones(n)))
+                    self.assertEqual(sort.called, needs_sort)
+                self.assertEqual(bins.tolist(), [[0, n]])
+                self.assertEqual(sorted(sorted_ids.tolist()), list(range(n)))
+
+    @unittest.skipUnless(os.environ.get("GI_TEST_METAL") == "1", "requires Metal")
+    def test_compact_gradient_stays_inside_projected_tiles(self):
+        from gsplat.resident import render_2d
+
+        parameters = tuple(t.requires_grad_() for t in (
+            torch.zeros(1, 2), torch.tensor([[80., 0., 80.]]),
+            torch.full((1, 3), 0.1), torch.ones(1, 1),
+        ))
+        with use_backend("metal"):
+            image, _, _ = render_2d(*parameters, 512, 1024, torch.ones(3))
+            gradients = torch.autograd.grad(image[256, 250].sum(), parameters)
+        self.assertEqual(image[256, 250].sum().item(), 0)
+        for gradient in gradients:
+            self.assertEqual(torch.count_nonzero(gradient).item(), 0)
 
     @unittest.skipUnless(os.environ.get("GI_TEST_METAL") == "1", "requires Metal")
     def test_gpu_sort_boundaries_and_dense_fallback(self):
@@ -260,7 +302,7 @@ class NativeBackends(unittest.TestCase):
             torch.testing.assert_close(actual_gradients, expected_gradients, rtol=2e-4, atol=2e-6)
 
         with ThreadPoolExecutor(max_workers=1) as executor:
-            executor.submit(run).result()
+            executor.submit(copy_context().run, run).result()
 
     @unittest.skipUnless(os.environ.get("GI_TEST_METAL") == "1", "requires Metal")
     def test_resident_empty_and_inplace_version_check(self):
