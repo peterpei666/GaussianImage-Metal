@@ -1,0 +1,9 @@
+{
+  "branch": "codex/archive/near-exact-20261125-precise-source",
+  "source": "runs/performance/near-exact-20261125/precise-source",
+  "complete_snapshot": false,
+  "files": 8,
+  "source_sha256": "e3a560d89dfa16a166377b210da47eb96e9e8235bbdae5f0e131d54988e15d43",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only."
+}
