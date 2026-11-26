@@ -1,0 +1,9 @@
+{
+  "branch": "codex/archive/full-forward-baseline",
+  "source": "runs/performance/full-forward/baseline",
+  "complete_snapshot": true,
+  "files": 467,
+  "source_sha256": "2f61bde4abd2434d8924eecfd45f0ae22b8c06a5c88939f8c1fc4ed378a832e2",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only."
+}

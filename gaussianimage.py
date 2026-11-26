@@ -10,7 +10,7 @@ import tempfile
 import time
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image
 import torch
 import torch.nn.functional as F
 from pytorch_msssim import ms_ssim
@@ -44,11 +44,7 @@ def _parser():
         command.add_argument("--metal-math", choices=("precise", "raster-fast", "fast"), default="precise",
                              help="FP32 Metal math: precise, fast raster kernels, or all kernels fast")
         command.add_argument("--metal-sort", choices=("stable", "unordered"), default="stable",
-                             help="Legacy tile order; balanced raster permits GPU accumulation reordering")
-        command.add_argument("--metal-raster", choices=("balanced", "legacy"), default="balanced",
-                             help="Optimized full-contribution 2D raster or the original first-256 compatibility path")
-        command.add_argument("--metal-forward", choices=("balanced", "baseline"), default="balanced",
-                             help="Bounded 32-bit inference lists or the previous GPU forward routing")
+                             help="Stable tile order or experimental unsorted accumulation (dense fallback retained)")
         if command is not render:
             command.add_argument("input", type=Path, help="Image file or directory of images")
             command.add_argument("-o", "--output", type=Path, required=True, help="Output directory")
@@ -94,17 +90,6 @@ def _images(path):
 
 def _load_image(path):
     with Image.open(path) as image:
-        image_format = image.format
-        if image.getexif().get(274, 1) != 1:
-            image = ImageOps.exif_transpose(image)
-        if image.mode.startswith("I;16") or (image.mode == "I" and image_format == "PNG"):
-            gray = np.array(image, dtype=np.float32) / 65535
-            return torch.from_numpy(gray).unsqueeze(0).unsqueeze(0).expand(1, 3, *gray.shape).contiguous()
-        if image.mode == "F":
-            gray = np.array(image, dtype=np.float32)
-            if not np.isfinite(gray).all() or gray.min() < 0 or gray.max() > 1:
-                raise ValueError("Floating-point images must be finite and normalized to [0, 1]")
-            return torch.from_numpy(gray).unsqueeze(0).unsqueeze(0).expand(1, 3, *gray.shape).contiguous()
         rgb = np.array(image.convert("RGB"))
     return torch.from_numpy(rgb).permute(2, 0, 1).unsqueeze(0).float() / 255
 
@@ -126,31 +111,25 @@ def _read_checkpoint(path):
     if "state_dict" in data:
         if data.get("format_version") != 1:
             raise ValueError(f"Unsupported checkpoint format in {path}")
-        state, config = data["state_dict"], data["config"]
+        return data["state_dict"], data["config"]
+    # Original GaussianImage saves a bare PyTorch state_dict.
+    if "_cholesky" in data:
+        model, degree = "cholesky", 0
+    elif data["_features_dc"].ndim == 3:
+        model = "3dgs"
+        degree = int((data["_features_rest"].shape[1] + 1) ** 0.5) - 1
     else:
-        # Original GaussianImage saves a bare PyTorch state_dict.
-        state = data
-        if "_cholesky" in state:
-            model, degree = "cholesky", 0
-        elif state["_features_dc"].ndim == 3:
-            model = "3dgs"
-            degree = int((state["_features_rest"].shape[1] + 1) ** 0.5) - 1
-        else:
-            model, degree = "rs", 0
-        config = dict(model=model, points=state["_xyz"].shape[0], sh_degree=degree,
-                      quantized=any("quantizer." in key for key in state))
-    if config["model"] in ("cholesky", "rs"):
-        key = "cholesky_bound" if config["model"] == "cholesky" else "bound"
-        dimensions = 3 if config["model"] == "cholesky" else 2
-        if key in state and tuple(state[key].shape) != (1, dimensions):
-            config = dict(config, covariance_bound_shape=list(state[key].shape))
-    return state, config
+        model, degree = "rs", 0
+    return data, {
+        "model": model,
+        "points": data["_xyz"].shape[0],
+        "sh_degree": degree,
+        "quantized": any("quantizer." in key for key in data),
+    }
 
 
 def _model(config, size, lr=1e-3):
     kind = config["model"]
-    if kind not in _MODELS:
-        raise ValueError(f"Unknown model {kind!r}")
     kwargs = dict(
         num_points=config["points"], W=size[0], H=size[1], BLOCK_H=16, BLOCK_W=16,
         device=torch.device("cpu"), opt_type="adan", lr=lr,
@@ -168,11 +147,7 @@ def _model(config, size, lr=1e-3):
     from gaussianimage_rs import GaussianImage_RS
 
     model = GaussianImage_Cholesky if kind == "cholesky" else GaussianImage_RS
-    result = model(loss_type="L2", quantize=config["quantized"], **kwargs)
-    if "covariance_bound_shape" in config:
-        key = "cholesky_bound" if kind == "cholesky" else "bound"
-        setattr(result, key, getattr(result, key).new_zeros(config["covariance_bound_shape"]))
-    return result
+    return model(loss_type="L2", quantize=config["quantized"], **kwargs)
 
 
 def _save_checkpoint(path, config, model, state=None):
@@ -225,12 +200,6 @@ def _reconstruct(model, quantized, repeats=None):
 
 
 def _fit(args, image_path, target, output, config, state):
-    if args.backend == "metal":
-        config["metal_training_exp"] = "fast" if native_backend._FAST_TRAINING_EXP.get() else "precise"
-        config["metal_inference_exp"] = "fast" if native_backend._FAST_INFERENCE_EXP.get() else "precise"
-        config["metal_inference_sort"] = "unordered" if native_backend._UNORDERED_INFERENCE.get() else "stable"
-        config["metal_training_reduction"] = (
-            "compact" if native_backend._RELAXED_TRAINING_REDUCTION.get() else "stable")
     size = (target.shape[3], target.shape[2])
     quantized = args.command == "quantize"
     if quantized and (config["model"] == "3dgs" or config["quantized"]):
@@ -262,26 +231,15 @@ def _fit(args, image_path, target, output, config, state):
     else:
         manager = nullcontext(None)
     config.update(training_engine="gpu" if use_gpu else "autograd", training_precision=precision,
-                  metal_math=args.metal_math, metal_sort=args.metal_sort,
-                  metal_raster=getattr(args, "metal_raster", "balanced"),
-                  metal_forward=getattr(args, "metal_forward", "balanced"),
-                  inference_forward_flags=native_backend._forward_flags(),
-                  training_raster_flags=native_backend._raster_flags() if use_gpu and precision == "fp32" else 0,
-                  training_batch=16 if use_gpu and precision == "fp32" else 1)
+                  metal_math=args.metal_math, metal_sort=args.metal_sort)
     best_psnr = float("-inf")
     best_state = None
     history = []
     start = time.perf_counter()
     with manager as trainer, trange(args.iterations, desc=image_path.name, unit="step") as progress:
-        def train_steps():
-            if trainer:
-                for start in range(0, args.iterations, 16):
-                    yield from trainer.step_many(min(16, args.iterations-start))
-            else:
-                step = model.train_iter_quantize if quantized else model.train_iter
-                for _ in range(args.iterations):
-                    yield step(target)
-        for loss, psnr in train_steps():
+        step = (lambda _: trainer.step()) if trainer else (model.train_iter_quantize if quantized else model.train_iter)
+        for _ in progress:
+            loss, psnr = step(target)
             loss_value = float(loss.detach())
             if not np.isfinite(loss_value):
                 raise RuntimeError(f"Non-finite training loss for {image_path}")
@@ -290,17 +248,14 @@ def _fit(args, image_path, target, output, config, state):
                 best_psnr, best_state = psnr, deepcopy(model.state_dict())
             if len(history) % 10 == 0:
                 progress.set_postfix(loss=f"{loss_value:.5f}", psnr=f"{psnr:.2f}")
-            progress.update(1)
 
     elapsed = time.perf_counter() - start
     _save_checkpoint(output / "gaussian_model.pth.tar", config, model)
     image, rates = _reconstruct(model, quantized)
     summary = {**_metrics(image, target), **rates, "training_seconds": elapsed,
                "training_engine": config["training_engine"], "precision": precision}
-    if args.backend == "metal" and not quantized and config["model"] != "3dgs" and (
-            native_backend._METAL_OPTIONS.get() or native_backend._FAST_TRAINING_EXP.get()
-            or native_backend._FAST_INFERENCE_EXP.get()):
-        with use_metal_options(inference_exp="precise"):
+    if not quantized and config["model"] != "3dgs" and native_backend._METAL_OPTIONS.get():
+        with use_metal_options():
             reference_image, _ = _reconstruct(model, False)
             summary["precise_reference"] = _metrics(reference_image, target)
     _save_image(output / "reconstruction.png", image)
@@ -370,8 +325,7 @@ def _run_images(args):
                 raise ValueError("Training warm starts require an unquantized checkpoint")
             results = _fit(args, path, target, output, config, state)
         results.update(model=config["model"], backend=args.backend, width=size[0], height=size[1],
-                       metal_math=args.metal_math, metal_sort=args.metal_sort, metal_raster=args.metal_raster,
-                       metal_forward=args.metal_forward)
+                       metal_math=args.metal_math, metal_sort=args.metal_sort)
         _write_json(output / "metrics.json", results)
         summary[path.name] = results
         print(f"{path.name}  PSNR {results['psnr']}  {output}")
@@ -386,8 +340,7 @@ def main(argv=None):
     try:
         if args.backend != "metal" and (args.metal_math != "precise" or args.metal_sort != "stable"):
             raise ValueError("Metal math/sorting options require --backend metal")
-        with use_backend(args.backend), use_metal_options(args.metal_math, args.metal_sort,
-                raster_mode=args.metal_raster, forward_mode=args.metal_forward):
+        with use_backend(args.backend), use_metal_options(args.metal_math, args.metal_sort):
             if args.command == "render":
                 _render_command(args)
             else:
