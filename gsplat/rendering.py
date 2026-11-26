@@ -54,15 +54,15 @@ class MetalRenderer:
         state, status = self._state, c.c_int()
         _check(state.library.gi_resident_forward(state.handle, _buffers(inputs), _buffers(outputs), 0, c.byref(status)))
         if status.value:
-            sorted_ids = state.sort_indices()
+            _, count = state.profile()
+            keys, ids = torch.empty(count, dtype=torch.int64), torch.empty(count, dtype=torch.int32)
+            _check(state.library.gi_resident_intersections(state.handle, _buffers((keys, ids))))
+            _, order = torch.sort(keys)
+            sorted_ids = ids[order].contiguous()
             _check(state.library.gi_resident_render_sorted(
                 state.handle, _buffers((sorted_ids,)), _buffers(outputs), 0,
             ))
         _check(state.library.gi_resident_prepare_raster(state.handle))
-        compat = c.c_uint()
-        if hasattr(state.library, "gi_resident_full_batch_info"):
-            _check(state.library.gi_resident_full_batch_info(state.handle, c.byref(compat)))
-        self._dense_sort_replay = bool(compat.value)
         self._closed = False
 
     def _draw(self, repeats, readback, detailed):
@@ -100,9 +100,6 @@ class MetalRenderer:
 
         CPU activations are frozen at construction. Intermediate images remain
         on the GPU and are overwritten; readback() returns the final frame.
-        Balanced scenes rebuild GPU lists, including dense general-bin scenes.
-        Legacy dense scenes replay the exact CPU tie permutation established at
-        setup, reported as dense_sort_replay in the returned metrics.
         This reports GPU pipeline throughput, not synchronous model() FPS.
         """
         if self._closed:
@@ -120,8 +117,7 @@ class MetalRenderer:
                     full_batch_seconds_per_frame=elapsed/repeats,
                     submit_notification_seconds_per_frame=(profile.commit_to_gpu_seconds+profile.gpu_to_return_seconds)/repeats,
                     frames=repeats, dispatches=profile.dispatches,
-                    submissions=profile.submissions, synchronizations=profile.synchronizations,
-                    dense_sort_replay=self._dense_sort_replay)
+                    submissions=profile.submissions, synchronizations=profile.synchronizations)
 
     def close(self):
         if not self._closed:

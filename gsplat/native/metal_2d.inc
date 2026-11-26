@@ -1,14 +1,4 @@
 // Specializations of projection.inc and metal_raster.inc; see ../LICENSE.
-constant bool all_raster_splats [[function_constant(7)]];
-constant bool elliptic_raster_bounds [[function_constant(8)]];
-constant bool backward_subgroup16 [[function_constant(9)]];
-constant bool raster_ballot_masks [[function_constant(12)]];
-constant bool use_all_splats = is_function_constant_defined(all_raster_splats) && all_raster_splats;
-constant bool use_ellipse_bounds = is_function_constant_defined(elliptic_raster_bounds) && elliptic_raster_bounds;
-constant bool use_subgroup16 = is_function_constant_defined(backward_subgroup16) && backward_subgroup16;
-constant bool use_ballot_masks = is_function_constant_defined(raster_ballot_masks) && raster_ballot_masks;
-constant float raster_alpha_cutoff = 1.f/255.f;
-constant float raster_sigma_limit = 6.f;
 // The 2D projections have zero depth. Preserve the existing (tile, Gaussian ID)
 // order without carrying a redundant 64-bit depth key through every pass.
 kernel void bin2d_count(
@@ -35,28 +25,6 @@ inline bool splat_misses_tile(float2 center, float2 extent, uint2 tile) {
     const bool2 below = (local < 0.f) & (abs(local) > extent);
     const bool2 above = (local > 15.f) & (abs(local-15.f) > extent);
     return any(below | above);
-}
-
-// The frozen renderer establishes this exact CPU tie permutation at setup.
-// Check every current rectangle before indexing its saved destinations. A
-// changed topology makes the batch fail; it cannot silently render stale IDs.
-kernel void bin2d_compat_scatter(
-    constant uint& count [[buffer(0)]], constant Dimensions& bounds [[buffer(1)]],
-    device const float2* centers [[buffer(2)]], device const int* radii [[buffer(3)]],
-    device const uint4* rects [[buffer(4)]], device const uint* offsets [[buffer(5)]],
-    device const uint* targets [[buffer(6)]], device int* ids [[buffer(7)]],
-    device const uint* metadata [[buffer(8)]], device atomic_uint* status [[buffer(9)]],
-    constant uint& intersections [[buffer(10)]], uint g [[thread_position_in_grid]]
-) {
-    if (g >= count || metadata[1]) return;
-    uint2 first = uint2(0), end = uint2(0);
-    if (radii[g] > 0) get_tile_bbox(centers[g], radii[g], bounds, first, end);
-    if (metadata[0] != intersections || any(uint4(first, end) != rects[g])) {
-        atomic_store_explicit(status, 1u, memory_order_relaxed);
-        return;
-    }
-    const uint area = (end.x-first.x)*(end.y-first.y);
-    for (uint i = 0; i < area; ++i) ids[targets[offsets[g]+i]] = int(g);
 }
 
 kernel void bin2d_scatter(
@@ -93,8 +61,6 @@ kernel void bin2d_scatter(
 }
 
 // The tile histogram is also the total-intersection source for inference.
-// Metadata status 4 defers rendering/updates until the exact CPU permutation
-// is ready. Keep bins/counts for that continuation and zero discarded dispatches.
 kernel void bin2d_prefix_metadata(
     constant uint& tiles [[buffer(0)]], device const uint* counts [[buffer(1)]],
     device int2* bins [[buffer(2)]], device uint* cursors [[buffer(3)]],
@@ -118,7 +84,7 @@ kernel void bin2d_prefix_metadata(
     }
     if (lane == 0) {
         metadata[0] = uint(offset);
-        metadata[1] = offset > 0x7ffffffful ? 3 : (offset > capacity ? 2 : (dense ? 4 : 0));
+        metadata[1] = offset > 0x7ffffffful ? 3 : (offset > capacity ? 2 : 0);
         const bool valid = metadata[1] == 0;
         metadata[2] = valid ? (count+31)/32 : 0;
         metadata[3] = metadata[4] = 1;
@@ -164,9 +130,9 @@ kernel void bin2d_prefix_parallel(
         const bool any_dense = simd_any(lane < 4 && dense_flags[lane]);
         if (lane < 4) totals[lane] = wave_offset;
         if (lane == 0) {
-            const bool valid = length <= capacity && !any_dense;
+            const bool valid = length <= capacity;
             metadata[0] = length;
-            metadata[1] = length > capacity ? 2 : (any_dense ? 4 : 0);
+            metadata[1] = valid ? 0 : 2;
             metadata[2] = valid ? (count+31)/32 : 0;
             metadata[3] = metadata[4] = 1;
             metadata[5] = valid ? (length+255)/256 : 0;
@@ -224,8 +190,7 @@ kernel void bin2d_prefix_parallel_wide(
     for (uint i = 0; i < simd; ++i) group_offset += totals[i];
     if (tid == 0) {
         const ulong length = totals[0]+totals[1]+totals[2]+totals[3];
-        const bool any_dense = dense_flags[0] || dense_flags[1] || dense_flags[2] || dense_flags[3];
-        status = length > 0x7fffffffu ? 3 : (length > capacity ? 2 : (any_dense ? 4 : 0));
+        status = length > 0x7fffffffu ? 3 : (length > capacity ? 2 : 0);
         const bool valid = status == 0;
         metadata[0] = uint(min(length, ulong(0x80000000u)));
         metadata[1] = status;
@@ -238,7 +203,7 @@ kernel void bin2d_prefix_parallel_wide(
         overflow[0] = int(dense_flags[0] || dense_flags[1] || dense_flags[2] || dense_flags[3] || !valid);
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    if (status && status != 4) return;
+    if (status) return;
     uint offset = uint(prefix+group_offset);
     for (uint i = first; i < end; ++i) {
         const uint hits = counts[i];
@@ -362,10 +327,7 @@ kernel void bin2d_sort_fixed(
     const int start = int(tile*256);
     if (lane == 0) {
         if (raw) atomic_fetch_add_explicit(metadata, raw, memory_order_relaxed);
-        if (raw > 256) {
-            atomic_store_explicit(overflow, 1, memory_order_relaxed);
-            atomic_store_explicit(metadata+1, 4u, memory_order_relaxed);
-        }
+        if (raw > 256) atomic_store_explicit(overflow, 1, memory_order_relaxed);
         bins[tile] = raw <= 256 && count ? int2(start, start+count) : int2(0);
     }
     if (raw > 256 || count < 2) return;
@@ -374,46 +336,6 @@ kernel void bin2d_sort_fixed(
     else if (count <= 64) sort_tile_ids<2>(ids, start, count, lane);
     else if (count <= 128) sort_tile_ids<4>(ids, start, count, lane);
     else sort_tile_ids<8>(ids, start, count, lane);
-}
-
-// Bounded 32-bit lists extend the four-dispatch inference path to large
-// images/counts. Only accepted entries consume capacity; overflow is explicit.
-kernel void bin2d_append_wide(
-    constant uint& count [[buffer(0)]], device const int* radii [[buffer(1)]],
-    constant Dimensions& bounds [[buffer(2)]], device const SplatParameters* parameters [[buffer(3)]],
-    device atomic_uint* counts [[buffer(4)]], device uint* ids [[buffer(5)]],
-    constant uint& prune [[buffer(6)]], uint g [[thread_position_in_grid]]
-) {
-    if (g >= count || radii[g] <= 0) return;
-    const SplatParameters item = parameters[g];
-    const float2 center = item.spatial.xy, extent = float2(item.extent_x, item.extent_y);
-    uint2 first, end;
-    get_tile_bbox(center, radii[g], bounds, first, end);
-    for (uint y = first.y; y < end.y; ++y) {
-        for (uint x = first.x; x < end.x; ++x) {
-            if (prune && splat_misses_tile(center, extent, uint2(x,y))) continue;
-            const uint tile = y*bounds.x+x;
-            const uint index = atomic_fetch_add_explicit(counts+tile, 1u, memory_order_relaxed);
-            if (index < 256) ids[tile*256+index] = g;
-        }
-    }
-}
-
-kernel void bin2d_finish_wide(
-    constant uint& tiles [[buffer(0)]], device const uint* counts [[buffer(1)]],
-    device const uint* ids [[buffer(2)]], device int2* bins [[buffer(3)]],
-    device atomic_uint* metadata [[buffer(4)]], device atomic_int* overflow [[buffer(5)]],
-    uint i [[thread_position_in_grid]], uint lane [[thread_index_in_simdgroup]]
-) {
-    const uint tile = i/32;
-    if (tile >= tiles || lane) return;
-    const uint count = counts[tile];
-    if (count) atomic_fetch_add_explicit(metadata, count, memory_order_relaxed);
-    if (count > 256) {
-        atomic_store_explicit(overflow, 1, memory_order_relaxed);
-        atomic_store_explicit(metadata+1, 4u, memory_order_relaxed);
-    }
-    bins[tile] = count && count <= 256 ? int2(tile*256, tile*256+count) : int2(0);
 }
 
 constant bool use_unit_opacity [[function_constant(0)]];
@@ -442,13 +364,6 @@ inline void pack_splat(uint g, float2 center, float3 conic, device const packed_
     if (bounded && conic.x > 0.f && conic.z > 0.f &&
         product > 1.e-30f && product < 1.e30f && det > 0.001f*product) {
         extent = min(extent, sqrt(12.5f*(conic.zx/det)) + 0.25f);
-    }
-    if (use_ellipse_bounds && bounded && opacity >= raster_alpha_cutoff &&
-        conic.x > 0.f && conic.z > 0.f && product > 1.e-30f && product < 1.e30f && det > 1.e-5f*product) {
-        const float limit = 2.f*log(opacity/raster_alpha_cutoff)+0.04f;
-        extent = min(extent, sqrt(limit*(conic.zx/det))+0.25f);
-        bound = max(extent.x, extent.y)+1.f;
-        output[g].reserved = as_type<uint>(bound);
     }
     output[g].extent_x = extent.x; output[g].extent_y = extent.y;
 }
@@ -551,7 +466,7 @@ inline void raster_sum_tile(int2 range, uint2 origin, uint tid, uint lane, uint 
     device const int* ids, device const SplatParameters* parameters, threadgroup RasterTileScratch& shared,
     thread float3 (&values)[4], thread int (&last)[4], uint tile = 0,
     device uint* masks = nullptr, device SplatParameters* cached_parameters = nullptr) {
-    const int count = use_all_splats ? range.y-range.x : min(range.y-range.x, 256);
+    const int count = min(range.y-range.x, 256);
     const uint col = (tid&7)*2, row = (tid/8)*2;
     for (int base = 0; base < count; base += 64) {
         const bool valid = base+int(tid) < count;
@@ -575,8 +490,8 @@ inline void raster_sum_tile(int2 range, uint2 origin, uint tid, uint lane, uint 
 #pragma unroll
             for (uint pair = 0; pair < 8; ++pair) {
                 const float2 distance = min(abs(center-float(2*pair)), abs(center-float(2*pair+1)));
-                const uint xs = use_ballot_masks ? uint((simd_vote::vote_t)simd_ballot(valid && !(distance.x > extent.x))) : simd_or(distance.x > extent.x ? 0u : bit);
-                const uint ys = use_ballot_masks ? uint((simd_vote::vote_t)simd_ballot(valid && !(distance.y > extent.y))) : simd_or(distance.y > extent.y ? 0u : bit);
+                const uint xs = simd_or(distance.x > extent.x ? 0u : bit);
+                const uint ys = simd_or(distance.y > extent.y ? 0u : bit);
                 if (lane == 0) {
                     shared.column_masks[simd][pair] = xs;
                     shared.row_masks[simd][pair] = ys;
@@ -614,11 +529,11 @@ inline void raster_sum_tile(int2 range, uint2 origin, uint tid, uint lane, uint 
                             accepted |= 1u << (j&31);
                         continue;
                     }
-                    if (sigma < 0.f || (op >= 0.f && op <= 1.f && sigma > raster_sigma_limit)) continue;
+                    if (sigma < 0.f || (op >= 0.f && op <= 1.f && sigma > 6.f)) continue;
                     float alpha;
                     if constexpr (FastExp) alpha = min(1.f, op*fast::exp(-sigma));
                     else alpha = min(1.f, op*precise::exp(-sigma));
-                    if (alpha < raster_alpha_cutoff) continue;
+                    if (alpha < 1.f/255.f) continue;
                     accepted |= 1u << (j&31);
                     values[k] += b.yzw*alpha;
                     last[k] = range.x+base+j;
@@ -688,7 +603,6 @@ kernel void raster_sum_forward_batched(
     uint tile [[threadgroup_position_in_grid]], uint tid [[thread_index_in_threadgroup]],
     uint lane [[thread_index_in_simdgroup]], uint simd [[simdgroup_index_in_threadgroup]]
 ) {
-    if (metadata[1]) return;
     threadgroup RasterTileScratch shared;
     const uint2 origin = uint2(tile%p.tiles_x, tile/p.tiles_x)*16;
     const int2 range = bins[tile];
@@ -709,7 +623,6 @@ kernel void raster_sum_forward_image(
     uint tile [[threadgroup_position_in_grid]], uint tid [[thread_index_in_threadgroup]],
     uint lane [[thread_index_in_simdgroup]], uint simd [[simdgroup_index_in_threadgroup]]
 ) {
-    if (metadata[1]) return;
     threadgroup RasterTileScratch shared;
     const uint2 origin = uint2(tile%p.tiles_x, tile/p.tiles_x)*16;
     const int2 range = bins[tile];
@@ -731,7 +644,6 @@ kernel void raster_sum_forward_cached(
     uint tile [[threadgroup_position_in_grid]], uint tid [[thread_index_in_threadgroup]],
     uint lane [[thread_index_in_simdgroup]], uint simd [[simdgroup_index_in_threadgroup]]
 ) {
-    if (metadata[1]) return;
     threadgroup RasterTileScratch shared;
     const uint2 origin = uint2(tile%p.tiles_x, tile/p.tiles_x)*16;
     const int2 range = bins[tile];
@@ -773,7 +685,6 @@ kernel void raster_sum_training_mse(
     uint tile [[threadgroup_position_in_grid]], uint tid [[thread_index_in_threadgroup]],
     uint lane [[thread_index_in_simdgroup]], uint simd [[simdgroup_index_in_threadgroup]]
 ) {
-    if (metadata[1]) return;
     threadgroup RasterTileScratch shared;
     const uint2 origin = uint2(tile%p.tiles_x, tile/p.tiles_x)*16;
     const int2 range = bins[tile];
@@ -809,10 +720,10 @@ inline void gaussian_pixel_gradient(
     if ((CheckX && abs(dx) > extent.x) || abs(dy) > extent.y) return;
     const float cz_dy = conic.z*dy;
     const float sigma = 0.5f*(dx_term+cz_dy*dy)+cy_dx*dy;
-    if (sigma < 0.f || (bounded && sigma > raster_sigma_limit)) return;
+    if (sigma < 0.f || (bounded && sigma > 6.f)) return;
     const float vis = fast_raster_exp ? fast::exp(-sigma) : precise::exp(-sigma);
     const float alpha = min(1.f, opacity*vis);
-    if (alpha < raster_alpha_cutoff) return;
+    if (alpha < 1.f/255.f) return;
     const float3 v = image[pixel];
     if (all(v == 0.f)) return;
     float va = color.x*v.x;
@@ -832,18 +743,6 @@ constant bool relaxed_training_reduction [[function_constant(5)]];
 // A SIMD group owns a Gaussian. Well-conditioned, non-dense supports use a
 // compact conservative pixel rectangle. Sensitive or dense cases retain the
 // original tile/pixel reduction tree and first-256 selection.
-inline float raster_group_sum(float value) {
-    if (!use_subgroup16) return simd_sum(value);
-    for (ushort offset = 8; offset; offset >>= 1) value += simd_shuffle_xor(value, offset);
-    return value;
-}
-inline bool raster_group_any(bool value) {
-    if (!use_subgroup16) return simd_any(value);
-    uint bits = uint(value);
-    for (ushort offset = 8; offset; offset >>= 1) bits |= simd_shuffle_xor(bits, offset);
-    return bits != 0;
-}
-
 [[max_total_threads_per_threadgroup(128)]]
 kernel void raster_sum_backward_gaussian(
     constant RasterParams& p [[buffer(0)]], constant uint& count [[buffer(1)]],
@@ -854,14 +753,12 @@ kernel void raster_sum_backward_gaussian(
     device packed_float3* grad_conic [[buffer(10)]], device packed_float3* grad_color [[buffer(11)]],
     device float* grad_opacity [[buffer(12)]], constant uint& training_flags [[buffer(13)]],
     device const uint* work_order [[buffer(14)]], uint index [[thread_position_in_grid]],
-    uint physical_lane [[thread_index_in_simdgroup]]
+    uint lane [[thread_index_in_simdgroup]]
 ) {
-    const uint group_width = use_subgroup16 ? 16 : 32;
-    const uint lane = physical_lane & (group_width-1);
-    const uint job = index/group_width;
+    const uint job = index/32;
     const bool sparse_training = is_function_constant_defined(sparse_training_backward) && sparse_training_backward;
     const bool opacity_gradient = !sparse_training && !(training_flags & 1);
-    const bool may_be_dense = !use_all_splats && !sparse_training && !(training_flags & 2);
+    const bool may_be_dense = !sparse_training && !(training_flags & 2);
     if (job >= count) return;
     const uint g = sparse_training ? work_order[job] : job;
     float2 total_xy = float2(0.f);
@@ -881,7 +778,7 @@ kernel void raster_sum_backward_gaussian(
         const float off = abs(conic.y);
         const float condition = relaxed_training_reduction ? 0.001f : 0.05f;
         bool compact = isfinite(support) && support < 4096.f &&
-            (use_ellipse_bounds || min(conic.x-off, conic.z-off) > condition*(max(conic.x, conic.z)+off));
+            min(conic.x-off, conic.z-off) > condition*(max(conic.x, conic.z)+off);
         if (compact && may_be_dense) {
             for (uint ty = first.y; ty < end.y; ++ty)
                 for (uint tx = first.x; tx < end.x; ++tx) {
@@ -896,8 +793,7 @@ kernel void raster_sum_backward_gaussian(
             const int hi_y = min(int(p.height), min(int(end.y*16), int(ceil(a.y+extent.y))+1));
             // Keep lane ownership and each lane's summation order.
             const int start_x = lo_x + (max(lo_x, int(floor(a.x-extent.x)))-lo_x)/16*16;
-            const int row_step = use_subgroup16 ? 1 : 2;
-            const int start_y = lo_y + (max(lo_y, int(floor(a.y-extent.y)))-lo_y)/row_step*row_step;
+            const int start_y = lo_y + (max(lo_y, int(floor(a.y-extent.y)))-lo_y)/2*2;
             for (int base = start_x; base < hi_x; base += 16) {
                 const int x = base+int(lane&15);
                 if (x >= hi_x) continue;
@@ -906,14 +802,14 @@ kernel void raster_sum_backward_gaussian(
                 const float cx_dx = conic.x*dx, cy_dx = conic.y*dx, dx_term = cx_dx*dx;
                 int y = start_y+int(lane/16);
                 uint pixel = uint(y)*p.width+uint(x);
-                for (; y < hi_y; y += row_step, pixel += row_step*p.width)
+                for (; y < hi_y; y += 2, pixel += 2*p.width)
                     gaussian_pixel_gradient<false>(dx, a.y-float(y), cx_dx, cy_dx, dx_term, conic, color, opacity,
                         extent, bounded, grad_image, pixel, total_xy, total_conic, total_color, total_opacity, opacity_gradient);
             }
-            total_xy = float2(raster_group_sum(total_xy.x), raster_group_sum(total_xy.y));
-            total_conic = float3(raster_group_sum(total_conic.x), raster_group_sum(total_conic.y), raster_group_sum(total_conic.z));
-            total_color = float3(raster_group_sum(total_color.x), raster_group_sum(total_color.y), raster_group_sum(total_color.z));
-            if (opacity_gradient) total_opacity = raster_group_sum(total_opacity);
+            total_xy = float2(simd_sum(total_xy.x), simd_sum(total_xy.y));
+            total_conic = float3(simd_sum(total_conic.x), simd_sum(total_conic.y), simd_sum(total_conic.z));
+            total_color = float3(simd_sum(total_color.x), simd_sum(total_color.y), simd_sum(total_color.z));
+            if (opacity_gradient) total_opacity = simd_sum(total_opacity);
         } else {
             for (uint ty = first.y; ty < end.y; ++ty) {
                 for (uint tx = first.x; tx < end.x; ++tx) {
@@ -921,8 +817,8 @@ kernel void raster_sum_backward_gaussian(
                     const int2 range = bins[tile];
                     if (may_be_dense && range.y-range.x > 256) {
                         bool selected = false;
-                        for (uint base = 0; base < 256; base += group_width)
-                            selected = selected || raster_group_any(ids[range.x+base+lane] == int(g));
+                        for (uint base = 0; base < 256; base += 32)
+                            selected = selected || simd_any(ids[range.x+base+lane] == int(g));
                         if (!selected) continue;
                     }
                     const uint x = tx*16+(lane&15), base_y = ty*16+lane/16;
@@ -931,16 +827,16 @@ kernel void raster_sum_backward_gaussian(
                     float3 dc = float3(0.f), rgb = float3(0.f);
                     float dop = 0.f;
 #pragma unroll
-                    for (uint row = 0; row < (use_subgroup16 ? 16 : 8); ++row) {
-                        const uint y = base_y+(use_subgroup16 ? 1 : 2)*row;
+                    for (uint row = 0; row < 8; ++row) {
+                        const uint y = base_y+2*row;
                         if (x >= p.width || y >= p.height) continue;
                         gaussian_pixel_gradient(dx, a.y-float(y), cx_dx, cy_dx, cx_dx*dx, conic, color, opacity,
                             extent, bounded, grad_image, y*p.width+x, xy, dc, rgb, dop, opacity_gradient);
                     }
-                    xy = float2(raster_group_sum(xy.x), raster_group_sum(xy.y));
-                    dc = float3(raster_group_sum(dc.x), raster_group_sum(dc.y), raster_group_sum(dc.z));
-                    rgb = float3(raster_group_sum(rgb.x), raster_group_sum(rgb.y), raster_group_sum(rgb.z));
-                    if (opacity_gradient) dop = raster_group_sum(dop);
+                    xy = float2(simd_sum(xy.x), simd_sum(xy.y));
+                    dc = float3(simd_sum(dc.x), simd_sum(dc.y), simd_sum(dc.z));
+                    rgb = float3(simd_sum(rgb.x), simd_sum(rgb.y), simd_sum(rgb.z));
+                    if (opacity_gradient) dop = simd_sum(dop);
                     if (lane == 0) { total_xy += xy; total_conic += dc; total_color += rgb; total_opacity += dop; }
                 }
             }

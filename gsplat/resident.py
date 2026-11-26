@@ -3,7 +3,6 @@
 import ctypes as c
 import math
 import operator
-import os
 from pathlib import Path
 import platform
 from functools import lru_cache
@@ -45,12 +44,6 @@ class _Profile(c.Structure):
 @lru_cache
 def _library():
     lib = backend._library("metal")
-    version = getattr(lib, "gi_resident_protocol_version", None)
-    if version is not None:
-        version.argtypes = []
-        version.restype = c.c_uint
-    if version is None or version() != 4:
-        raise RuntimeError("Resident library/source protocol mismatch; use a matching source snapshot for baseline benchmarks")
     pointer = c.POINTER(backend._Buffer)
     signatures = {
         "gi_resident_supported": [c.c_char_p, c.POINTER(c.c_int)],
@@ -69,14 +62,6 @@ def _library():
     for name, types in signatures.items():
         getattr(lib, name).argtypes = types
         getattr(lib, name).restype = c.c_char_p
-    for name, types in {
-        "gi_resident_compat_probe": [pointer, pointer, c.c_uint],
-        "gi_resident_compat_sort": [c.c_void_p, c.c_uint],
-        "gi_resident_full_batch_info": [c.c_void_p, c.POINTER(c.c_uint)],
-    }.items():
-        if hasattr(lib, name):
-            getattr(lib, name).argtypes = types
-            getattr(lib, name).restype = c.c_char_p
     lib.gi_cpu_tanh.argtypes = [c.c_void_p, c.c_void_p, c.c_uint, c.c_void_p]
     lib.gi_cpu_tanh.restype = None
     lib.gi_resident_release.argtypes = [c.c_void_p]
@@ -107,35 +92,6 @@ def _buffers(tensors):
     ))
 
 
-@lru_cache
-def _compat_sort_supported():
-    """Check unstable tie order against this installed torch/SDK combination.
-
-    Use a local generator: capability detection must not consume training RNG.
-    An unknown runtime keeps the original torch.sort fallback.
-    """
-    library = _library()
-    if not hasattr(library, "gi_resident_compat_probe"):
-        return False
-    generator = torch.Generator().manual_seed(271126)
-    try:
-        for count in (0, 1, 5, 23, 24, 25, 127, 128, 129, 256, 257, 65535, 65536, 65537, 131073):
-            random = torch.randint(0, 94000, (count,), generator=generator, dtype=torch.int32)
-            ramp = torch.arange(count, dtype=torch.int32)
-            patterns = (random, random % 3, torch.zeros_like(random), random.sort().values,
-                        random.sort(descending=True).values, ramp % 257, torch.minimum(ramp, count-ramp))
-            for keys in patterns:
-                expected = torch.sort(keys.to(torch.int64)).indices
-                output = torch.empty_like(keys)
-                for workers in (1, 4):
-                    _check(library.gi_resident_compat_probe(_buffers((keys,)), _buffers((output,)), workers))
-                    if not torch.equal(output.to(torch.int64), expected):
-                        return False
-    except RuntimeError:
-        return False
-    return True
-
-
 class _State:
     def __init__(self, count, width, height, kind, planar=False, inference=False, fast_exp=False):
         self.handle = c.c_void_p()
@@ -144,8 +100,7 @@ class _State:
             raise ValueError("Gaussian count must be nonnegative and image dimensions positive")
         image_size(height, width)
         self.library = _library()
-        options = (backend._METAL_OPTIONS.get() | backend._raster_flags() | backend._forward_flags()
-                   | (8 if planar else 0) | (64 if inference else 0))
+        options = backend._METAL_OPTIONS.get() | (8 if planar else 0) | (64 if inference else 0)
         if (inference or fast_exp) and backend._FAST_INFERENCE_EXP.get():
             options |= 128
         if (inference or fast_exp) and backend._UNORDERED_INFERENCE.get():
@@ -173,22 +128,15 @@ class _State:
             self.handle, _buffers(inputs), _buffers(outputs), detailed, c.byref(status),
         ))
         if status.value:
-            sorted_ids = self.sort_indices()
+            _, count = self.profile()
+            keys = torch.empty(count, dtype=torch.int64)
+            ids = torch.empty(count, dtype=torch.int32)
+            _check(self.library.gi_resident_intersections(self.handle, _buffers((keys, ids))))
+            _, permutation = torch.sort(keys)
+            sorted_ids = ids[permutation].contiguous()
             _check(self.library.gi_resident_render_sorted(
                 self.handle, _buffers((sorted_ids,)), _buffers(outputs), detailed,
             ))
-
-    def sort_indices(self):
-        """Return torch IDs, or None when exact IDs were written natively."""
-        if os.environ.get("GSPLAT_METAL_COMPAT_SORT", "auto") != "torch" and _compat_sort_supported():
-            _check(self.library.gi_resident_compat_sort(self.handle, torch.get_num_threads()))
-            return None
-        _, count = self.profile()
-        keys = torch.empty(count, dtype=torch.int64)
-        ids = torch.empty(count, dtype=torch.int32)
-        _check(self.library.gi_resident_intersections(self.handle, _buffers((keys, ids))))
-        _, permutation = torch.sort(keys)
-        return ids[permutation].contiguous()
 
     def take_image(self, height, width):
         allocation, data = c.c_void_p(), c.c_void_p()

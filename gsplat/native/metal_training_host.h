@@ -123,11 +123,6 @@ struct TrainingSession : ResidentSession {
                 continue;
             }
             download(SortFlag, {status, 4, 1});
-            if ((metal_options & 1024) && supports_fixed_tiles()) {
-                const auto* counts = static_cast<const unsigned*>(pool.buffers[TileCounts].contents);
-                for (unsigned tile = 0; tile < tiles(); ++tile)
-                    if (counts[tile] > 256) { prefer_general = true; break; }
-            }
             if (!*status) download(TrainLoss, {loss, 4, 1});
             return;
         }
@@ -170,7 +165,6 @@ struct TrainingSession : ResidentSession {
         download(TrainBatchState, {&status, 4, 1});
         if (status & 0x80000000u) *completed = status & 0x7fffffffu;
         else *completed = status ? status-1 : count;
-        if (fixed && (metal_options & 1024) && status && !(status & 0x80000000u)) prefer_general = true;
         // On a non-finite loss, the remaining encoded steps reuse the last
         // transformed parameters. Their scratch still has the fixed layout.
         const bool saved_geometry = *completed == count || (fixed && (status & 0x80000000u));
@@ -182,11 +176,8 @@ struct TrainingSession : ResidentSession {
     }
 
     void sorted(const Buffer& ids, const TrainingOptions& option, bool detailed, float* loss) {
-        if (ids.data) {
-            if (ids.bytes != intersections*4) throw std::invalid_argument("Sorted ID count mismatch");
-            upload(SortedIds, ids);
-        }
-        restore_sort_metadata();
+        if (ids.bytes != intersections*4) throw std::invalid_argument("Sorted ID count mismatch");
+        upload(SortedIds, ids);
         ResidentCommands commands(context(), profile, detailed);
         commands.clear(pool.buffers[SortFlag]); clear_backward(commands);
         auto start = Clock::now();

@@ -4,7 +4,6 @@
 #include <cstdlib>
 #include <mach/mach_time.h>
 #include <cmath>
-#include "compat_sort.h"
 #if defined(__aarch64__)
 #include <arm_neon.h>
 #endif
@@ -23,7 +22,6 @@ enum ResidentBuffer : unsigned {
     TileParameters, RasterMasks, TrainBatchState, TrainBatchLosses, FixedIds, FixedBatchBins, FixedBatchMetadata,
     TrainingWorkOrder,
     DenseSortXY, DenseSortRadii, DenseSortIds,
-    FullCompatTargets, FullCompatRects, FullCompatOffsets, FullCompatStatus,
 };
 
 struct ResidentProfile {
@@ -297,10 +295,7 @@ struct ResidentSession {
     std::vector<float> means_snapshot, shape_snapshot, bound_snapshot, rotation_snapshot;
     bool dense_sort_valid = false;
     unsigned dense_sort_intersections = 0;
-    std::vector<CompatTilePair> compat_pairs;
-    bool full_compat_ready = false;
-    bool prefer_general = false;
-    NSMutableDictionary<NSString*, id<MTLComputePipelineState>>* local_pipelines[2*(RasterBallotMasks << 1)] = {};
+    NSMutableDictionary<NSString*, id<MTLComputePipelineState>>* local_pipelines[2*(UnorderedTileIds << 1)] = {};
 
     MetalContext& context() { return metal_context(); }
     unsigned tiles() const { return raster.tiles_x * ((raster.height + 15) / 16); }
@@ -387,10 +382,6 @@ struct ResidentSession {
 
     void select(id<MTLComputeCommandEncoder> encoder, NSString* name, unsigned specialization = 0) {
         auto start = Clock::now();
-        specialization |= (metal_options & 1024) ? AllRasterSplats : 0;
-        specialization |= (metal_options & 2048) ? EllipticRasterBounds : 0;
-        specialization |= (metal_options & 4096) ? BackwardSubgroup16 : 0;
-        specialization |= (metal_options & 32768) ? RasterBallotMasks : 0;
         if (profile.profiling_mode) encoder.label = name;
         const bool fast = (metal_options & 4) || ((metal_options & 2) && [name hasPrefix:@"raster_"]);
         auto& pipelines = local_pipelines[unsigned(fast)+2*specialization];
@@ -487,7 +478,7 @@ struct ResidentSession {
         linear(encoder, n);
     }
 
-    void encode_sort(ResidentCommands& commands, unsigned direct = 0, bool compat_replay = false) {
+    void encode_sort(ResidentCommands& commands, unsigned direct = 0) {
         profile.fixed_tile_id_bytes = 0;
         auto encoder = commands.stage(14);
         const unsigned bounds[] = {raster.tiles_x, (raster.height + 15) / 16, 1};
@@ -509,19 +500,18 @@ struct ResidentSession {
             scalar(encoder, &n, 4, 8);
         }
         scalar(encoder, &tile_count, 4, 0); bind(encoder, TileCounts, 1);
-        const unsigned limit = compat_replay || (metal_options & 1024) ? 0xffffffffu : 256;
+        const unsigned limit = 256;
         bind(encoder, Bins, 2); bind(encoder, Cursors, 3);
         scalar(encoder, &limit, 4, 4); bind(encoder, SortFlag, 5);
         if (direct) linear(encoder, 128, 128);
         else linear(encoder, 32, 32);
-        if (compat_replay) return;
         encoder = commands.stage(16);
         select(encoder, @"bin2d_scatter");
         scalar(encoder, &n, 4, 0); bind(encoder, XY, 1); bind(encoder, Radii, 2);
         bind(encoder, Cumulative, 3); scalar(encoder, bounds, 12, 4);
         bind(encoder, Metadata, 5); bind(encoder, Cursors, 6); bind(encoder, SortedIds, 7);
         scalar(encoder, &direct, 4, 8);
-        const bool unordered = (metal_options & 1) || (metal_options & 512) || (metal_options & 1024);
+        const bool unordered = (metal_options & 1) || (metal_options & 512);
         const unsigned prune = direct && (metal_options & 8);
         bind(encoder, PackedParameters, 9); bind(encoder, SortFlag, 10);
         scalar(encoder, &prune, 4, 11);
@@ -537,37 +527,29 @@ struct ResidentSession {
     }
 
     void encode_fixed_sort(ResidentCommands& commands, unsigned prune = 1) {
-        const bool wide = wide_tiles();
-        profile.fixed_tile_id_bytes = wide ? 4 : 2;
+        profile.fixed_tile_id_bytes = sizeof(std::uint16_t);
         const unsigned bounds[] = {raster.tiles_x, (raster.height+15)/16, 1};
         const unsigned tile_count = tiles();
         auto encoder = commands.stage(16);
-        select(encoder, wide ? @"bin2d_append_wide" : @"bin2d_append_fixed");
+        select(encoder, @"bin2d_append_fixed");
         scalar(encoder, &n, 4, 0); bind(encoder, Radii, 1); scalar(encoder, bounds, 12, 2);
         bind(encoder, PackedParameters, 3); bind(encoder, TileCounts, 4); bind(encoder, FixedIds, 5);
         scalar(encoder, &prune, 4, 6); linear(encoder, n, 128);
         encoder = commands.stage(17);
-        const bool unordered = (metal_options & 1) || (prune && (metal_options & 512)) || (metal_options & 1024);
-        select(encoder, wide ? @"bin2d_finish_wide" : @"bin2d_sort_fixed", unordered ? UnorderedTileIds : 0);
+        const bool unordered = (metal_options & 1) || (prune && (metal_options & 512));
+        select(encoder, @"bin2d_sort_fixed", unordered ? UnorderedTileIds : 0);
         scalar(encoder, &tile_count, 4, 0); bind(encoder, TileCounts, 1);
         bind(encoder, FixedIds, 2); bind(encoder, Bins, 3);
         bind(encoder, Metadata, 4); bind(encoder, SortFlag, 5);
         linear(encoder, tile_count*32, 128);
     }
 
-    bool wide_tiles() const {
-        // The broad experiment regressed on 24MP images. Keep the compact
-        // four-dispatch extension within the existing 8192-tile working set.
-        return (metal_options & 65536) && (metal_options & 1024) && (metal_options & 8) &&
-            n > 65535 && tiles() <= 8192;
-    }
-
     bool supports_fixed_tiles() const {
-        return ((n <= 65535 && tiles() <= 8192) || wide_tiles()) && !prefer_general;
+        return n <= 65535 && tiles() <= 8192;
     }
 
     void allocate_fixed_ids() {
-        buffer(FixedIds, std::size_t(tiles())*256*(wide_tiles() ? 4 : 2));
+        buffer(FixedIds, std::size_t(tiles())*256*sizeof(std::uint16_t));
     }
 
     void encode_fixed_forward(ResidentCommands& commands) {
@@ -600,7 +582,7 @@ struct ResidentSession {
 
     void encode_render(ResidentCommands& commands, unsigned outputs = 1, const unsigned* clamp_mask = nullptr, ResidentBuffer ids = SortedIds) {
         auto encoder = commands.stage(clamp_mask ? 22 : 3);
-        unsigned variant = (unit_opacity ? UnitOpacity : 0) | (ids == FixedIds && !wide_tiles() ? NarrowTileIds : 0);
+        unsigned variant = (unit_opacity ? UnitOpacity : 0) | (ids == FixedIds ? NarrowTileIds : 0);
         if (clamp_mask && !(outputs & 2)) variant |= NoTrainIndices;
         if ((clamp_mask || !(outputs & 2)) && (metal_options & 128)) variant |= FastRasterExp;
         if (!clamp_mask && !(outputs & 2) && (metal_options & 128)) variant |= FusedRasterArithmetic;
@@ -626,9 +608,7 @@ struct ResidentSession {
     void forward(const Buffer* inputs, const Buffer* outputs, bool detailed, int* status) {
         profile = ResidentProfile{};
         ready = false; raster_cached = false; direct_bins = true;
-        full_compat_ready = false;
         for (unsigned i = 0; i < 6; ++i) {
-            if (i < 3 && inputs[i].data) prefer_general = false;
             if (i < 3 && !inputs[i].data) {
                 // Rotation becomes valid only after the caller completes its
                 // PyTorch activation and reaches forward successfully.
@@ -670,7 +650,6 @@ struct ResidentSession {
             int fallback;
             download(SortFlag, {&fallback, 4, 1});
             if (fixed && fallback) {
-                if (metal_options & 1024) prefer_general = true;
                 fixed = false;
                 continue;
             }
@@ -694,60 +673,17 @@ struct ResidentSession {
         }
     }
 
-    void compat_sort_ids(unsigned workers) {
-        compat_pairs.resize(intersections);
-        const auto* xy = static_cast<const float*>(pool.buffers[XY].contents);
-        const auto* radii = static_cast<const int*>(pool.buffers[Radii].contents);
-        const auto* hits = static_cast<const int*>(pool.buffers[Hits].contents);
-        auto* cumulative = static_cast<int*>(pool.buffers[Cumulative].contents);
-        unsigned offset = 0;
-        const int width = raster.tiles_x, height = (raster.height+15)/16;
-        for (unsigned g = 0; g < n; ++g) {
-            const unsigned start = offset;
-            if (radii[g] > 0) {
-                const float cx = xy[2*g]/16.f, cy = xy[2*g+1]/16.f, r = radii[g]/16.f;
-                const int x0 = std::min(std::max(0, int(cx-r)), width);
-                const int y0 = std::min(std::max(0, int(cy-r)), height);
-                const int x1 = std::min(std::max(0, int(cx+r+1)), width);
-                const int y1 = std::min(std::max(0, int(cy+r+1)), height);
-                const unsigned area = unsigned((x1-x0)*(y1-y0));
-                if (offset > intersections || area > intersections-offset || area != unsigned(hits[g]))
-                    throw std::runtime_error("Compatibility sort intersection bounds mismatch");
-                for (int y = y0; y < y1; ++y)
-                    for (int x = x0; x < x1; ++x) compat_pairs[offset++] = {unsigned(y*width+x), g};
-            }
-            if (offset-start != unsigned(hits[g])) throw std::runtime_error("Compatibility sort hit count mismatch");
-            cumulative[g] = int(offset);
-        }
-        if (offset != intersections) throw std::runtime_error("Compatibility sort intersection total mismatch");
-        compat_sort(compat_pairs, workers);
-        auto* sorted = static_cast<int*>(buffer(SortedIds, std::size_t(intersections)*4).contents);
-        for (unsigned i = 0; i < intersections; ++i) sorted[i] = int(compat_pairs[i].gaussian);
-    }
-
-    void restore_sort_metadata() {
-        auto* data = static_cast<unsigned*>(pool.buffers[Metadata].contents);
-        data[1] = 0;
-        data[2] = (n+31)/32; data[3] = data[4] = 1;
-        data[5] = (intersections+255)/256; data[6] = data[7] = 1;
-        data[8] = tiles(); data[9] = data[10] = 1;
-    }
-
     void render_sorted(const Buffer& ids, const Buffer* outputs, bool detailed, bool remember = true) {
-        const std::size_t bytes = std::size_t(intersections)*4;
-        if (ids.data) {
-            if (ids.bytes != bytes) throw std::invalid_argument("Sorted ID count mismatch");
-            upload(SortedIds, ids);
-        }
-        restore_sort_metadata();
+        if (ids.bytes != intersections * 4) throw std::invalid_argument("Sorted ID count mismatch");
+        upload(SortedIds, ids);
         if (remember && (metal_options & 64)) {
             // Pool buffers participate in the existing idle-session memory cap.
             auto xy = buffer(DenseSortXY, std::size_t(n)*8);
             auto radii = buffer(DenseSortRadii, std::size_t(n)*4);
-            auto sorted = buffer(DenseSortIds, bytes);
+            auto sorted = buffer(DenseSortIds, ids.bytes);
             std::memcpy(xy.contents, pool.buffers[XY].contents, std::size_t(n)*8);
             std::memcpy(radii.contents, pool.buffers[Radii].contents, std::size_t(n)*4);
-            std::memcpy(sorted.contents, pool.buffers[SortedIds].contents, bytes);
+            std::memcpy(sorted.contents, pool.buffers[SortedIds].contents, ids.bytes);
             dense_sort_intersections = intersections;
             dense_sort_valid = true;
         }
@@ -813,7 +749,7 @@ struct ResidentSession {
                 bind(encoder, TrainingWorkOrder, 14);
                 profile.backward_work_order_bytes = std::size_t(n)*4;
             } else bind(encoder, Metadata, 14);
-            linear(encoder, n*((metal_options & 4096) ? 16 : 32), 128);
+            linear(encoder, n*32, 128);
         }
     }
 
@@ -902,13 +838,6 @@ struct ResidentSession {
 
     void prepare_raster() {
         if (!ready) throw std::runtime_error("Prepare the renderer before caching raster data");
-        prepare_full_compat();
-        if (metal_options & 1024) {
-            const auto* bins = static_cast<const unsigned*>(pool.buffers[Bins].contents);
-            for (unsigned tile = 0; tile < tiles(); ++tile) {
-                if (bins[2*tile+1]-bins[2*tile] > 256) { prefer_general = true; raster_cached = false; return; }
-            }
-        }
         buffer(TileParameters, std::size_t(intersections)*48);
         buffer(RasterMasks, std::size_t(tiles())*512*4);
         ResidentProfile preparation;
@@ -924,85 +853,15 @@ struct ResidentSession {
         raster_cached = true;
     }
 
-    void prepare_full_compat() {
-        const bool was_dense = full_compat_ready;
-        full_compat_ready = false;
-        if (!was_dense && !*static_cast<const int*>(pool.buffers[SortFlag].contents)) return;
-        // Freeze the CPU comparison-sort tie permutation as per-intersection
-        // destinations. Each batch frame still projects, counts and bins; a
-        // validated GPU scatter reconstructs the exact IDs without CPU work.
-        auto* targets = static_cast<unsigned*>(buffer(FullCompatTargets, std::size_t(intersections)*4).contents);
-        auto* rects = static_cast<unsigned*>(buffer(FullCompatRects, std::size_t(n)*16).contents);
-        auto* offsets = static_cast<unsigned*>(buffer(FullCompatOffsets, std::size_t(n)*4).contents);
-        buffer(FullCompatStatus, 4);
-        const auto* xy = static_cast<const float*>(pool.buffers[XY].contents);
-        const auto* radii = static_cast<const int*>(pool.buffers[Radii].contents);
-        const auto* hits = static_cast<const int*>(pool.buffers[Hits].contents);
-        const auto* ids = static_cast<const int*>(pool.buffers[SortedIds].contents);
-        const auto* bins = static_cast<const unsigned*>(pool.buffers[Bins].contents);
-        unsigned total = 0;
-        const unsigned width = raster.tiles_x, height = (raster.height+15)/16;
-        for (unsigned g = 0; g < n; ++g) {
-            offsets[g] = total;
-            auto* r = rects+4*g;
-            r[0] = r[1] = r[2] = r[3] = 0;
-            if (radii[g] > 0) {
-                const float cx = xy[2*g]/16.f, cy = xy[2*g+1]/16.f, radius = radii[g]/16.f;
-                r[0] = std::min(std::max(0, int(cx-radius)), int(width));
-                r[1] = std::min(std::max(0, int(cy-radius)), int(height));
-                r[2] = std::min(std::max(0, int(cx+radius+1)), int(width));
-                r[3] = std::min(std::max(0, int(cy+radius+1)), int(height));
-            }
-            const unsigned area = (r[2]-r[0])*(r[3]-r[1]);
-            if (area != unsigned(hits[g]) || total > intersections || area > intersections-total)
-                throw std::runtime_error("Dense batch preparation hit count mismatch");
-            total += area;
-        }
-        if (total != intersections) throw std::runtime_error("Dense batch preparation count mismatch");
-        std::fill_n(targets, intersections, 0xffffffffu);
-        for (unsigned tile = 0; tile < tiles(); ++tile) {
-            const unsigned x = tile%width, y = tile/width;
-            if (bins[2*tile] > bins[2*tile+1] || bins[2*tile+1] > intersections)
-                throw std::runtime_error("Dense batch preparation invalid tile range");
-            for (unsigned i = bins[2*tile]; i < bins[2*tile+1]; ++i) {
-                const unsigned g = unsigned(ids[i]);
-                if (g >= n) throw std::runtime_error("Dense batch preparation invalid Gaussian ID");
-                const auto* r = rects+4*g;
-                if (x < r[0] || x >= r[2] || y < r[1] || y >= r[3])
-                    throw std::runtime_error("Dense batch preparation invalid tile membership");
-                const unsigned index = offsets[g]+(y-r[1])*(r[2]-r[0])+x-r[0];
-                if (targets[index] != 0xffffffffu)
-                    throw std::runtime_error("Dense batch preparation duplicate intersection");
-                targets[index] = i;
-            }
-        }
-        if (std::find(targets, targets+intersections, 0xffffffffu) != targets+intersections)
-            throw std::runtime_error("Dense batch preparation missing intersection");
-        full_compat_ready = true;
-    }
-
-    void encode_full_compat(ResidentCommands& commands) {
-        auto encoder = commands.stage(17);
-        select(encoder, @"bin2d_compat_scatter");
-        scalar(encoder, &n, 4, 0);
-        const unsigned bounds[] = {raster.tiles_x, (raster.height+15)/16, 1};
-        scalar(encoder, bounds, 12, 1);
-        bind(encoder, XY, 2); bind(encoder, Radii, 3); bind(encoder, FullCompatRects, 4);
-        bind(encoder, FullCompatOffsets, 5); bind(encoder, FullCompatTargets, 6);
-        bind(encoder, SortedIds, 7); bind(encoder, Metadata, 8); bind(encoder, FullCompatStatus, 9);
-        scalar(encoder, &intersections, 4, 10);
-        linear(encoder, n, 128);
-    }
-
     void full_redraw(unsigned repeats, bool detailed) {
         if (!ready || !repeats) throw std::invalid_argument("A prepared scene and positive frame count are required");
-        const bool dense = full_compat_ready;
-        if (!dense && *static_cast<const int*>(pool.buffers[SortFlag].contents))
-            throw std::runtime_error("Prepare the dense compatibility permutation before GPU batching");
+        // The snapshot's capacity and sparse-tile fast path were validated by
+        // its initial synchronous forward. Dense CPU sorting remains on model().
+        if (*static_cast<const int*>(pool.buffers[SortFlag].contents))
+            throw std::runtime_error("Full GPU batching requires the non-dense tile path");
         const bool previous_cache = raster_cached;
-        const bool fixed = supports_fixed_tiles() && !dense;
+        const bool fixed = supports_fixed_tiles();
         profile = ResidentProfile{};
-        if (dense) *static_cast<unsigned*>(pool.buffers[FullCompatStatus].contents) = 0;
         if (fixed) {
             allocate_fixed_ids();
             buffer(FixedBatchBins, std::size_t(tiles())*8);
@@ -1025,8 +884,7 @@ struct ResidentSession {
                     encode_fixed_forward(commands);
                 } else {
                     encode_projection(commands, true);
-                    encode_sort(commands, 1, dense);
-                    if (dense) encode_full_compat(commands);
+                    encode_sort(commands, 1);
                     encode_render(commands);
                 }
             }
@@ -1038,9 +896,8 @@ struct ResidentSession {
             unsigned metadata[2];
             download(Metadata, {metadata, sizeof(metadata), 1});
             const int fallback = *static_cast<const int*>(pool.buffers[SortFlag].contents);
-            if (metadata[1] || (!dense && fallback) ||
-                (dense && *static_cast<const unsigned*>(pool.buffers[FullCompatStatus].contents)))
-                throw std::runtime_error("Full GPU batch exceeded its validated tile capacity or changed tile geometry");
+            if (metadata[1] || fallback)
+                throw std::runtime_error("Full GPU batch exceeded its validated tile capacity");
             intersections = metadata[0];
         } catch (...) {
             swap_batch_scratch();
@@ -1084,10 +941,6 @@ const char* resident_api(Function function) {
 }
 }
 
-// The resident host and Metal source share the dense-deferral status protocol.
-// Reject mixed source/library benchmarking instead of using stale metadata.
-extern "C" unsigned gi_resident_protocol_version() { return 4; }
-
 extern "C" const char* gi_resident_create(
     const char* source, unsigned n, unsigned width, unsigned height, unsigned kind, unsigned options, void** result
 ) {
@@ -1099,10 +952,7 @@ extern "C" const char* gi_resident_create(
         }
         if (session->n != n || session->raster.width != width || session->raster.height != height)
             session->dense_sort_valid = false;
-        if (session->n != n || session->raster.width != width || session->raster.height != height ||
-            session->metal_options != options || session->kind != kind) session->prefer_general = false;
         session->source = source;
-        session->full_compat_ready = false;
         session->n = n; session->kind = kind; session->metal_options = options;
         session->raster = {width, height, 16, 16, (width + 15) / 16, 3, 1, 0, 0};
         session->capacity = std::max(1024u, n * 4);
@@ -1120,7 +970,7 @@ extern "C" const char* gi_resident_create(
 
 extern "C" void gi_resident_release(void* handle) {
     std::unique_ptr<ResidentSession> session(static_cast<ResidentSession*>(handle));
-    std::size_t bytes = session->compat_pairs.capacity()*sizeof(CompatTilePair);
+    std::size_t bytes = 0;
     for (auto buffer : session->pool.buffers) if (buffer) bytes += buffer.length;
     if (bytes <= resident_idle_cache_budget()) cached_resident = std::move(session);
 }
@@ -1154,7 +1004,6 @@ extern "C" const char* gi_resident_activate(void* handle, const Buffer* inputs, 
             if (!s.rotation_cache_valid || s.rotation_snapshot.size() != s.n ||
                 std::memcmp(s.rotation_snapshot.data(), inputs[3].data, inputs[3].bytes)) {
                 s.rotation_cache_valid = false;
-                s.prefer_general = false;
                 const auto* raw = static_cast<const float*>(inputs[3].data);
                 s.rotation_snapshot.assign(raw, raw+s.n);
                 *rotation_output = s.buffer(Rotation, s.n*4).contents;
@@ -1171,7 +1020,6 @@ extern "C" const char* gi_resident_activate(void* handle, const Buffer* inputs, 
         const auto* raw_means = static_cast<const float*>(inputs[0].data);
         if (!s.means_cache_valid || s.means_snapshot.size() != s.n*2 ||
             std::memcmp(s.means_snapshot.data(), raw_means, inputs[0].bytes)) {
-            s.prefer_general = false;
             cpu_vector_tanh(raw_means, means, s.n*2, function);
             s.means_snapshot.assign(raw_means, raw_means+s.n*2);
             s.means_cache_valid = true;
@@ -1208,7 +1056,6 @@ extern "C" const char* gi_resident_activate(void* handle, const Buffer* inputs, 
             const float value = raw[i]+bound[per_gaussian_bound ? i : i%dimensions];
             shape[i] = s.kind ? std::abs(value) : value;
         }
-        s.prefer_general = false;
         s.shape_snapshot.assign(raw, raw+s.n*dimensions);
         s.bound_snapshot.assign(bound, bound+bound_count);
         s.shape_cache_valid = true;
@@ -1278,28 +1125,6 @@ extern "C" const char* gi_resident_intersections(void* handle, const Buffer* out
     });
 }
 
-extern "C" const char* gi_resident_compat_probe(const Buffer* keys, const Buffer* output, unsigned workers) {
-    return resident_api([&] {
-        if (keys->bytes != output->bytes || keys->bytes % 4)
-            throw std::invalid_argument("Compatibility probe expects matching int32 buffers");
-        const std::size_t count = keys->bytes/4;
-        std::vector<CompatTilePair> pairs(count);
-        const auto* values = static_cast<const unsigned*>(keys->data);
-        for (unsigned i = 0; i < count; ++i) pairs[i] = {values[i], i};
-        compat_sort(pairs, workers);
-        auto* indices = static_cast<unsigned*>(output->data);
-        for (unsigned i = 0; i < count; ++i) indices[i] = pairs[i].gaussian;
-    });
-}
-
-extern "C" const char* gi_resident_compat_sort(void* handle, unsigned workers) {
-    return resident_api([&] {
-        auto& session = *static_cast<ResidentSession*>(handle);
-        std::lock_guard<std::mutex> guard(session.lock);
-        session.compat_sort_ids(workers);
-    });
-}
-
 extern "C" const char* gi_resident_render_sorted(
     void* handle, const Buffer* ids, const Buffer* outputs, int detailed
 ) {
@@ -1325,14 +1150,6 @@ extern "C" const char* gi_resident_prepare_raster(void* handle) {
         auto& session = *static_cast<ResidentSession*>(handle);
         std::lock_guard<std::mutex> guard(session.lock);
         session.prepare_raster();
-    });
-}
-
-extern "C" const char* gi_resident_full_batch_info(void* handle, unsigned* compat) {
-    return resident_api([&] {
-        auto& session = *static_cast<ResidentSession*>(handle);
-        std::lock_guard<std::mutex> guard(session.lock);
-        *compat = session.full_compat_ready ? 1u : 0u;
     });
 }
 
