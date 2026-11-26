@@ -1,0 +1,13 @@
+{
+  "branch": "codex/archive/loose-roofline-reference",
+  "source": "runs/performance/roofline-reference",
+  "complete_snapshot": false,
+  "files": 1,
+  "source_sha256": "eee46bbb6d7ad123ddb5fd3828390f99ba8c68d7d90a65ad42cbf42064e7f147",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+  "type": "loose analysis scripts and source evidence",
+  "file_selection": [
+    "probe.py"
+  ]
+}
