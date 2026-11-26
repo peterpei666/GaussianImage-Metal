@@ -266,13 +266,11 @@ kernel void raster_sum_backward_partials_bf16(
     device SplatGradientBF16* partials [[buffer(23)]],
     device atomic_int* heads [[buffer(24)]],
     device int* next [[buffer(25)]],
-    device const uint* metadata [[buffer(26)]],
     uint tile [[threadgroup_position_in_grid]],
     uint tid [[thread_index_in_threadgroup]],
     uint lane [[thread_index_in_simdgroup]],
     uint simd [[simdgroup_index_in_threadgroup]]
 ) {
-    if (metadata[1]) return;
     threadgroup packed_float3 incoming[256];
     threadgroup int last[256];
     raster_sum_backward_partials_impl(p, ids, bins, centers, conics, colors, opacities, final_idx, grad_image, partials, heads, next, tile, tid, lane, simd, incoming, last, nullptr);

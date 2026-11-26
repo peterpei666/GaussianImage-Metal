@@ -9,7 +9,6 @@ from torch import Tensor
 from torch.autograd import Function
 
 from . import backend as _C
-from ._validation import cpu_tensor, image_size
 
 
 def project_gaussians_2d_scale_rot(
@@ -51,12 +50,6 @@ def project_gaussians_2d_scale_rot(
         - **conics** (Tensor): conic parameters for 2D gaussian.
         - **num_tiles_hit** (Tensor): number of tiles hit per gaussian.
     """
-    for name, value in (("means2d", means2d), ("scales2d", scales2d), ("rotation", rotation)):
-        cpu_tensor(name, value)
-    image_size(img_height, img_width, tile_bounds)
-    if (means2d.ndim != 2 or means2d.shape[1] != 2 or scales2d.shape != means2d.shape
-            or rotation.numel() != means2d.shape[0]):
-        raise ValueError("Expected means/scales (N, 2) and N rotation angles")
     return _ProjectGaussians2dScaleRot.apply(
         means2d.contiguous(),
         scales2d.contiguous(),
@@ -83,7 +76,7 @@ class _ProjectGaussians2dScaleRot(Function):
         clip_thresh: float = 0.01,
     ):
         num_points = means2d.shape[-2]
-        if means2d.ndim != 2 or means2d.shape[-1] != 2:
+        if num_points < 1 or means2d.shape[-1] != 2:
             raise ValueError(f"Invalid shape for means2d: {means2d.shape}")
         (
             xys,

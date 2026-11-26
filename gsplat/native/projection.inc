@@ -682,11 +682,12 @@ KERNEL void project_gaussians_backward(
     v_quat[idx] = quat_gradient;
 }
 
-inline float3 project_gaussians_2d_forward_impl(float2 mean, float3 elements, Dimensions img_size, Dimensions tile_bounds,
+inline void project_gaussians_2d_forward_impl(float2 mean, float3 elements, Dimensions img_size, Dimensions tile_bounds,
     DEVICE float2* xys, DEVICE float* depths, DEVICE int* radii,
-    DEVICE packed_float3* conics, DEVICE int32_t* num_tiles_hit, unsigned idx, bool write_auxiliary = true) {
+    DEVICE packed_float3* conics, DEVICE int32_t* num_tiles_hit, unsigned idx) {
     radii[idx] = 0;
-    if (write_auxiliary) { num_tiles_hit[idx] = 0; depths[idx] = 0.f; }
+    num_tiles_hit[idx] = 0;
+    depths[idx] = 0.f;
 
     // Retrieve the 2D Gaussian parameters
 
@@ -706,21 +707,23 @@ inline float3 project_gaussians_2d_forward_impl(float2 mean, float3 elements, Di
     float radius;
     bool ok = covariance_bounds(cov2d, conic, radius);
     if (!ok) {
-        xys[idx] = float2(0.f);
-        if (write_auxiliary) conics[idx] = packed_float3(0.f, 0.f, 0.f);
-        return float3(0.f);
+        xys[idx] = float2(0.f); conics[idx] = packed_float3(0.f, 0.f, 0.f);
+        return;
     }
 
+    conics[idx] = packed_float3(conic);
     xys[idx] = center;
     radii[idx] = (int)radius;
-    if (write_auxiliary) {
-        conics[idx] = packed_float3(conic);
-        uint2 tile_min, tile_max;
-        get_tile_bbox(center, radius, tile_bounds, tile_min, tile_max);
-        int32_t tile_area = (tile_max.x - tile_min.x) * (tile_max.y - tile_min.y);
-        if (tile_area > 0) num_tiles_hit[idx] = tile_area;
+    uint2 tile_min, tile_max;
+    get_tile_bbox(center, radius, tile_bounds, tile_min, tile_max);
+    int32_t tile_area = (tile_max.x - tile_min.x) * (tile_max.y - tile_min.y);
+    if (tile_area <= 0) {
+
+        return;
     }
-    return conic;
+    num_tiles_hit[idx] = tile_area;
+
+
 }
 
 KERNEL void project_gaussians_2d_forward(
@@ -742,11 +745,12 @@ KERNEL void project_gaussians_2d_forward(
         xys, depths, radii, conics, num_tiles_hit, idx);
 }
 
-inline float3 project_gaussians_2d_scale_rot_forward_impl(float2 mean, float2 scale, float angle, Dimensions img_size, Dimensions tile_bounds,
+inline void project_gaussians_2d_scale_rot_forward_impl(float2 mean, float2 scale, float angle, Dimensions img_size, Dimensions tile_bounds,
     DEVICE float2* xys, DEVICE float* depths, DEVICE int* radii,
-    DEVICE packed_float3* conics, DEVICE int32_t* num_tiles_hit, unsigned idx, bool write_auxiliary = true) {
+    DEVICE packed_float3* conics, DEVICE int32_t* num_tiles_hit, unsigned idx) {
     radii[idx] = 0;
-    if (write_auxiliary) { num_tiles_hit[idx] = 0; depths[idx] = 0.f; }
+    num_tiles_hit[idx] = 0;
+    depths[idx] = 0.f;
 
     // Retrieve the 2D Gaussian parameters
     float2 center = {0.5f * img_size.x * mean.x + 0.5f * img_size.x,
@@ -764,21 +768,23 @@ inline float3 project_gaussians_2d_scale_rot_forward_impl(float2 mean, float2 sc
     float radius;
     bool ok = covariance_bounds(cov2d, conic, radius);
     if (!ok) {
-        xys[idx] = float2(0.f);
-        if (write_auxiliary) conics[idx] = packed_float3(0.f, 0.f, 0.f);
-        return float3(0.f);
+        xys[idx] = float2(0.f); conics[idx] = packed_float3(0.f, 0.f, 0.f);
+        return;
     }
 
+    conics[idx] = packed_float3(conic);
     xys[idx] = center;
     radii[idx] = (int)radius;
-    if (write_auxiliary) {
-        conics[idx] = packed_float3(conic);
-        uint2 tile_min, tile_max;
-        get_tile_bbox(center, radius, tile_bounds, tile_min, tile_max);
-        int32_t tile_area = (tile_max.x - tile_min.x) * (tile_max.y - tile_min.y);
-        if (tile_area > 0) num_tiles_hit[idx] = tile_area;
+    uint2 tile_min, tile_max;
+    get_tile_bbox(center, radius, tile_bounds, tile_min, tile_max);
+    int32_t tile_area = (tile_max.x - tile_min.x) * (tile_max.y - tile_min.y);
+    if (tile_area <= 0) {
+
+        return;
     }
-    return conic;
+    num_tiles_hit[idx] = tile_area;
+
+
 }
 
 KERNEL void project_gaussians_2d_scale_rot_forward(
@@ -799,35 +805,6 @@ KERNEL void project_gaussians_2d_scale_rot_forward(
     if (idx >= num_points) return;
     project_gaussians_2d_scale_rot_forward_impl(means2d[idx], scales2d[idx], rotation[idx], img_size, tile_bounds,
         xys, depths, radii, conics, num_tiles_hit, idx);
-}
-
-inline float3 cholesky_projection_gradient(float3 elements, float3 gradient) {
-    const float l_11 = elements.x, l_21 = elements.y, l_22 = elements.z;
-    const float G_11 = gradient.x, G_12 = gradient.y, G_22 = gradient.z;
-    return float3(2 * l_11 * G_11 + 2 * G_12 * l_21,
-                  2 * l_11 * G_12 + 2 * l_21 * G_22,
-                  2 * l_22 * G_22);
-}
-
-inline float3 rs_projection_gradient(float2 scale, float angle, float3 gradient) {
-    matrix2 R = rotmat2d(angle);
-    matrix2 R_g = rotmat2d_gradient(angle);
-    matrix2 S = scale_to_mat2d(scale);
-    matrix2 M = R * S;
-    matrix2 theta_g = R_g * S * transpose(M) + M * transpose(S) * transpose(R_g);
-
-    matrix2 scale_x_g = matrix2(0.f);
-    scale_x_g[0][0] = 2.f * scale.x;
-    matrix2 scale_y_g = matrix2(0.f);
-    scale_y_g[1][1] = 2.f * scale.y;
-
-    matrix2 sigma_x_g = R * scale_x_g * transpose(R);
-    matrix2 sigma_y_g = R * scale_y_g * transpose(R);
-    const float G_11 = gradient.x, G_12 = gradient.y, G_22 = gradient.z;
-    return float3(
-        G_11 * sigma_x_g[0][0] + 2 * G_12 * sigma_x_g[0][1] + G_22 * sigma_x_g[1][1],
-        G_11 * sigma_y_g[0][0] + 2 * G_12 * sigma_y_g[0][1] + G_22 * sigma_y_g[1][1],
-        G_11 * theta_g[0][0] + 2 * G_12 * theta_g[0][1] + G_22 * theta_g[1][1]);
 }
 
 KERNEL void project_gaussians_2d_backward(
@@ -856,7 +833,24 @@ KERNEL void project_gaussians_2d_backward(
     cov2d_to_conic_vjp(conics[idx], v_conic[idx], covariance_gradient);
     v_cov2d[idx] = packed_float3(covariance_gradient);
 
-    v_L_elements[idx] = packed_float3(cholesky_projection_gradient(L_elements[idx], covariance_gradient));
+    float G_11 = v_cov2d[idx].x; // dL/dSigma_11
+    float G_12 = v_cov2d[idx].y; // dL/dSigma_12, which is the same as dL/dSigma_21
+    float G_22 = v_cov2d[idx].z; // dL/dSigma_22
+
+    // Extract the individual elements of the L matrix
+    float l_11 = L_elements[idx].x; // L_11
+    float l_21 = L_elements[idx].y; // L_21
+    float l_22 = L_elements[idx].z; // L_22
+
+    // Calculate the gradients with respect to the elements of L
+    float grad_l_11 = 2 * l_11 * G_11 + 2 * G_12 * l_21; // dL/dl_11
+    float grad_l_21 = 2 * l_11 * G_12 + 2 * l_21 * G_22; // dL/dl_21
+    float grad_l_22 = 2 * l_22 * G_22; // dL/dl_22
+
+    // Store the gradients back to the output gradient array
+    v_L_elements[idx].x = grad_l_11;
+    v_L_elements[idx].y = grad_l_21;
+    v_L_elements[idx].z = grad_l_22;
 
     v_mean2d[idx].x = v_xy[idx].x * (0.5f * img_size.x);
     v_mean2d[idx].y = v_xy[idx].y * (0.5f * img_size.y);
@@ -891,9 +885,35 @@ KERNEL void project_gaussians_2d_scale_rot_backward(
     cov2d_to_conic_vjp(conics[idx], v_conic[idx], covariance_gradient);
     v_cov2d[idx] = packed_float3(covariance_gradient);
 
-    const float3 shape_gradient = rs_projection_gradient(scales2d[idx], rotation[idx], covariance_gradient);
-    v_scale[idx] = float2(shape_gradient.x, shape_gradient.y);
-    v_rot[idx] = shape_gradient.z;
+    // get v_scale and v_rot
+    // scale_rot_to_cov2d_vjp(
+    //     scales2d[idx],
+    //     rotation[idx],
+    //     v_cov2d[idx],
+    //     v_scale[idx],
+    //     v_rot[idx]
+
+    matrix2 R = rotmat2d(rotation[idx]);
+    matrix2 R_g = rotmat2d_gradient(rotation[idx]);
+    matrix2 S = scale_to_mat2d(scales2d[idx]);
+    matrix2 M = R * S;
+    matrix2 theta_g = R_g * S * transpose(M) + M * transpose(S) * transpose(R_g);
+
+    matrix2 scale_x_g = matrix2(0.f);
+    scale_x_g[0][0] = 2.f * scales2d[idx].x;
+    matrix2 scale_y_g = matrix2(0.f);
+    scale_y_g[1][1] = 2.f * scales2d[idx].y;
+
+    matrix2 sigma_x_g = R * scale_x_g * transpose(R);
+    matrix2 sigma_y_g = R * scale_y_g * transpose(R);
+
+    float G_11 = v_cov2d[idx].x; // dL/dSigma_11
+    float G_12 = v_cov2d[idx].y; // dL/dSigma_12, which is the same as dL/dSigma_21
+    float G_22 = v_cov2d[idx].z; // dL/dSigma_22
+
+    v_scale[idx].x = G_11 * sigma_x_g[0][0] + 2 * G_12 * sigma_x_g[0][1] + G_22 * sigma_x_g[1][1];
+    v_scale[idx].y = G_11 * sigma_y_g[0][0] + 2 * G_12 * sigma_y_g[0][1] + G_22 * sigma_y_g[1][1];
+    v_rot[idx] = G_11 * theta_g[0][0] + 2 * G_12 * theta_g[0][1] + G_22 * theta_g[1][1];
 
     v_mean2d[idx].x = v_xy[idx].x * (0.5f * img_size.x);
     v_mean2d[idx].y = v_xy[idx].y * (0.5f * img_size.y);

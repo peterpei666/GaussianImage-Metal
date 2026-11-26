@@ -1,0 +1,9 @@
+{
+  "branch": "codex/archive/submission-latency-baseline",
+  "source": "runs/performance/submission-latency/baseline",
+  "complete_snapshot": true,
+  "files": 467,
+  "source_sha256": "33e4ef21204cdb22b7a4150f4030688a11ad455a464d0cb9b158f2b12491c7df",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only."
+}
