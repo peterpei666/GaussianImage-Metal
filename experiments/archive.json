@@ -1,0 +1,20 @@
+{
+  "branch": "codex/archive/loose-near-exact-20261125",
+  "source": "runs/performance/near-exact-20261125",
+  "complete_snapshot": false,
+  "files": 8,
+  "source_sha256": "cd511ed346f68359d9694487534324e85e309521f02a7a7b0abb0eb5c94ae17f",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+  "type": "loose analysis scripts and source evidence",
+  "file_selection": [
+    "checkpoints.py",
+    "full_compare.py",
+    "matrix.py",
+    "production_check.py",
+    "restore_exp_only_quality.py",
+    "smoke.py",
+    "train_paired.py",
+    "train_quality.py"
+  ]
+}
