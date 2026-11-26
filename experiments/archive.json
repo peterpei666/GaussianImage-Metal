@@ -1,0 +1,16 @@
+{
+  "branch": "codex/archive/loose-optimization-followup",
+  "source": "runs/performance/optimization-followup",
+  "complete_snapshot": false,
+  "files": 4,
+  "source_sha256": "6d77847c0ab59a6ebe842bd966770612665381be9f3cb16170d074294d98b410",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+  "type": "loose analysis scripts and source evidence",
+  "file_selection": [
+    "benchmark.py",
+    "compare_wait_modes.py",
+    "profile_render_stages.py",
+    "sweep_render_latency.py"
+  ]
+}
