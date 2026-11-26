@@ -15,7 +15,8 @@ struct SplatParameters {
     float4 spatial;       // center.xy, conic.xy
     float4 appearance;    // conic.z, color.rgb
     float opacity;
-    float extent_x, extent_y;
+    uint gaussian;
+    uint partial;
     uint reserved;
 };
 static_assert(sizeof(SplatParameters) == 48, "Packed parameter record layout");
@@ -62,10 +63,8 @@ kernel void raster_rgb_forward_tiled(
         for (uint i = 0; i < count && !done; ++i) {
             const float2 delta = local_centers[i] - float2(x, y);
             const float sigma = spatial_sigma(local_conics[i], delta);
-            const float opacity = local_opacities[i];
-            if (sigma < 0.f || (opacity >= 0.f && opacity <= 1.f && sigma > 6.f)) continue;
-            const float alpha = min(sum ? 1.f : 0.999f, opacity * exp(-sigma));
-            if (alpha < 1.f / 255.f) continue;
+            const float alpha = min(sum ? 1.f : 0.999f, local_opacities[i] * exp(-sigma));
+            if (sigma < 0.f || alpha < 1.f / 255.f) continue;
             const float weight = sum ? alpha : alpha * transmittance;
             if (!sum) {
                 const float next = transmittance * (1.f - alpha);
@@ -167,7 +166,7 @@ inline void raster_sum_backward_partials_impl(
 
     const int2 range = bins[tile];
     for (int index = range.x + int(simd); index < range.y; index += Workers) {
-        const int g = Packed ? 0 : ids[index];
+        const int g = Packed ? int(parameters[index].gaussian) : ids[index];
         float2 center;
         float3 conic, color;
         float opacity;
@@ -221,7 +220,7 @@ inline void raster_sum_backward_partials_impl(
         color_gradient = float3(simd_sum(color_gradient.x), simd_sum(color_gradient.y), simd_sum(color_gradient.z));
         opacity_gradient = simd_sum(opacity_gradient);
         if (lane == 0) {
-            const uint output = uint(index);
+            const uint output = Packed ? parameters[index].partial : uint(index);
             store_splat_gradient(partials[output], xy_gradient, conic_gradient,
                                  color_gradient, opacity_gradient);
             // Only integer list construction is atomic, once per intersection.
@@ -266,13 +265,11 @@ kernel void raster_sum_backward_partials_bf16(
     device SplatGradientBF16* partials [[buffer(23)]],
     device atomic_int* heads [[buffer(24)]],
     device int* next [[buffer(25)]],
-    device const uint* metadata [[buffer(26)]],
     uint tile [[threadgroup_position_in_grid]],
     uint tid [[thread_index_in_threadgroup]],
     uint lane [[thread_index_in_simdgroup]],
     uint simd [[simdgroup_index_in_threadgroup]]
 ) {
-    if (metadata[1]) return;
     threadgroup packed_float3 incoming[256];
     threadgroup int last[256];
     raster_sum_backward_partials_impl(p, ids, bins, centers, conics, colors, opacities, final_idx, grad_image, partials, heads, next, tile, tid, lane, simd, incoming, last, nullptr);

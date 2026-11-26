@@ -1,0 +1,9 @@
+{
+  "branch": "codex/archive/hotspot-opt-baseline",
+  "source": "runs/performance/hotspot-opt/baseline",
+  "complete_snapshot": true,
+  "files": 468,
+  "source_sha256": "fa2c916c39e1e9b05aef033cb79f1f91eecc2111df28d961334066e9a7b27c47",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only."
+}

@@ -22,10 +22,6 @@ struct KernelProfile {
     std::size_t device_allocated_bytes = 0;
 };
 
-extern "C" const char* gi_run(
-    const char* source, const char* name, unsigned count, Buffer* buffers, std::size_t size
-);
-
 #if defined(__APPLE__) && !defined(GSPLAT_CPU_ONLY)
 void run_metal(
     const char* source, const char* name, unsigned count, Buffer* buffers, std::size_t size,

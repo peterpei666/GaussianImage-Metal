@@ -1,8 +1,6 @@
-from gsplat.resident import render_2d, render_2d_inference
-from gsplat._validation import image_size
+from gsplat.resident import render_2d
 from utils import loss_fn, psnr_from_mse
 import torch
-import operator
 import torch.nn as nn
 import torch.nn.functional as F
 import numpy as np
@@ -16,11 +14,8 @@ class GaussianImage_Cholesky(nn.Module):
     def __init__(self, loss_type="L2", **kwargs):
         super().__init__()
         self.loss_type = loss_type
-        self.init_num_points = operator.index(kwargs["num_points"])
-        self.H, self.W = operator.index(kwargs["H"]), operator.index(kwargs["W"])
-        if self.init_num_points < 0 or min(self.H, self.W) < 1:
-            raise ValueError("Gaussian count must be nonnegative and image dimensions positive")
-        image_size(self.H, self.W)
+        self.init_num_points = kwargs["num_points"]
+        self.H, self.W = kwargs["H"], kwargs["W"]
         self.BLOCK_W, self.BLOCK_H = kwargs["BLOCK_W"], kwargs["BLOCK_H"]
         if (self.BLOCK_H, self.BLOCK_W) != (16, 16):
             raise ValueError("Gaussian projection and binning use 16×16 tiles")
@@ -74,14 +69,12 @@ class GaussianImage_Cholesky(nn.Module):
         return self._cholesky+self.cholesky_bound
 
     def forward(self):
-        inference = render_2d_inference(self)
-        if inference is not None:
-            image, self.xys, self.radii = inference
-            return {"render": image}
         out_img, self.xys, self.radii = render_2d(
             self.get_xyz, self.get_cholesky_elements, self.get_features, self._opacity,
-            self.H, self.W, self.background, image_output=True,
+            self.H, self.W, self.background,
         )
+        out_img = torch.clamp(out_img, 0, 1) #[H, W, 3]
+        out_img = out_img.view(-1, self.H, self.W, 3).permute(0, 3, 1, 2).contiguous()
         return {"render": out_img}
 
     def train_iter(self, gt_image):
@@ -107,8 +100,10 @@ class GaussianImage_Cholesky(nn.Module):
         colors, l_vqc, c_bit = self.features_dc_quantizer(self.get_features)
         out_img, self.xys, self.radii = render_2d(
             means, cholesky_elements, colors, self._opacity,
-            self.H, self.W, self.background, image_output=True,
+            self.H, self.W, self.background,
         )
+        out_img = torch.clamp(out_img, 0, 1)
+        out_img = out_img.view(-1, self.H, self.W, 3).permute(0, 3, 1, 2).contiguous()
         vq_loss = l_vqm + l_vqs + l_vqr + l_vqc
         return {"render": out_img, "vq_loss": vq_loss, "unit_bit":[m_bit, s_bit, r_bit, c_bit]}
 
@@ -140,8 +135,10 @@ class GaussianImage_Cholesky(nn.Module):
         colors = self.features_dc_quantizer.decompress(feature_dc_index)
         out_img, self.xys, self.radii = render_2d(
             means, cholesky_elements, colors, self._opacity,
-            self.H, self.W, self.background, image_output=True,
+            self.H, self.W, self.background,
         )
+        out_img = torch.clamp(out_img, 0, 1)
+        out_img = out_img.view(-1, self.H, self.W, 3).permute(0, 3, 1, 2).contiguous()
         return {"render":out_img}
 
     def analysis_wo_ec(self, encoding_dict):
@@ -159,7 +156,7 @@ class GaussianImage_Cholesky(nn.Module):
 
         feature_dc_index = feature_dc_index.int().cpu().numpy()
         index_max = np.max(feature_dc_index)
-        max_bit = int(index_max).bit_length() #calculate max bit for feature_dc_index
+        max_bit = np.ceil(np.log2(max(1, index_max))) #calculate max bit for feature_dc_index
         total_bits += feature_dc_index.size * max_bit #get_np_size(encoding_dict["feature_dc_index"]) * 8
 
         quant_cholesky_elements = quant_cholesky_elements.cpu().numpy()
@@ -207,8 +204,10 @@ class GaussianImage_Cholesky(nn.Module):
         colors = self.features_dc_quantizer.decompress(feature_dc_index)
         out_img, self.xys, self.radii = render_2d(
             means, cholesky_elements, colors, self._opacity,
-            self.H, self.W, self.background, image_output=True,
+            self.H, self.W, self.background,
         )
+        out_img = torch.clamp(out_img, 0, 1)
+        out_img = out_img.view(-1, self.H, self.W, 3).permute(0, 3, 1, 2).contiguous()
         return {"render":out_img}
 
     def analysis(self, encoding_dict):

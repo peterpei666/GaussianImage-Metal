@@ -52,7 +52,6 @@ extern "C" const char* gi_metal_diagnostic_buffer(void* handle, unsigned slot, B
     return resident_api([&] {
         auto& s = *static_cast<ResidentSession*>(handle);
         std::lock_guard<std::mutex> guard(s.lock);
-        if (slot == Bins || slot == SortedIds) s.compact_training_bins();
         if (slot >= s.pool.buffers.size() || !s.pool.buffers[slot] || output->bytes > s.pool.buffers[slot].length)
             throw std::invalid_argument("Invalid diagnostic buffer range");
         // These readbacks are intentionally excluded from the production profile.
@@ -83,8 +82,6 @@ extern "C" const char* gi_metal_replay(void* handle, unsigned operation, unsigne
         std::lock_guard<std::mutex> guard(s.lock);
         if (!repeats || repeats > 100 || operation > 3) throw std::invalid_argument("Invalid replay request");
         s.profile = ResidentProfile{};
-        if (operation <= 1) s.compact_training_bins();
-        if (operation == 1) s.allocate_projection_gradients();
         id<MTLBuffer> scratch = nil;
         if (evict_bytes) {
             scratch = [s.context().device newBufferWithLength:evict_bytes options:MTLResourceStorageModePrivate];
@@ -107,7 +104,7 @@ extern "C" const char* gi_metal_replay(void* handle, unsigned operation, unsigne
         }
         ResidentCommands commands(s.context(), s.profile, detailed != 0);
         for (unsigned i = 0; i < repeats; ++i) {
-            if (operation == 0) s.encode_render(commands);
+            if (operation == 0) s.encode_render(commands, true);
             else if (operation == 1) s.encode_backward(commands);
             else if (operation == 2) s.encode_scan(commands);
             else {
@@ -116,20 +113,9 @@ extern "C" const char* gi_metal_replay(void* handle, unsigned operation, unsigne
                 const unsigned pixels = s.raster.width*s.raster.height;
                 s.scalar(encoder, &pixels, 4, 0);
                 s.bind(encoder, TrainLossParts, 1); s.bind(encoder, TrainLoss, 2);
-                const unsigned parts = s.loss_part_count();
-                s.scalar(encoder, &parts, 4, 3); s.linear(encoder, 256, 256);
+                s.linear(encoder, 1, 1);
             }
         }
         commands.finish();
     });
-}
-
-// Observed allocation high-water mark at resident dispatch boundaries.
-extern "C" void gi_metal_memory(int reset, std::size_t* values) {
-    const auto current = metal_context().device.currentAllocatedSize;
-    if (reset) resident_peak_device_bytes.store(current, std::memory_order_relaxed);
-    auto peak = resident_peak_device_bytes.load(std::memory_order_relaxed);
-    while (peak < current && !resident_peak_device_bytes.compare_exchange_weak(peak, current, std::memory_order_relaxed)) {}
-    values[0] = current;
-    values[1] = resident_peak_device_bytes.load(std::memory_order_relaxed);
 }

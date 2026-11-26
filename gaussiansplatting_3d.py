@@ -1,14 +1,12 @@
 from gsplat.project_gaussians import project_gaussians
 from gsplat.rasterize import rasterize_gaussians
 from gsplat.sh import num_sh_bases, spherical_harmonics
-from gsplat._validation import image_size
 from utils import loss_fn, psnr_from_mse
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import numpy as np
 import math
-import operator
 from optimizer import Adan
 
 def random_quat_tensor(N):
@@ -32,13 +30,9 @@ class Gaussian3D(nn.Module):
     def __init__(self, loss_type="Fusion2", **kwargs):
         super().__init__()
         self.loss_type = loss_type
-        self.init_num_points = operator.index(kwargs["num_points"])
-        self.H, self.W = image_size(kwargs["H"], kwargs["W"])
-        if self.init_num_points < 4:
-            raise ValueError("3DGS requires at least four points for nearest-neighbor initialization")
+        self.init_num_points = kwargs["num_points"]
+        self.H, self.W = kwargs["H"], kwargs["W"]
         self.BLOCK_W, self.BLOCK_H = kwargs["BLOCK_W"], kwargs["BLOCK_H"]
-        if (self.BLOCK_H, self.BLOCK_W) != (16, 16):
-            raise ValueError("Gaussian projection and binning use 16×16 tiles")
         self.tile_bounds = (
             (self.W + self.BLOCK_W - 1) // self.BLOCK_W,
             (self.H + self.BLOCK_H - 1) // self.BLOCK_H,
@@ -121,8 +115,9 @@ class Gaussian3D(nn.Module):
         else:
             rgbs = torch.sigmoid(colors[:, 0, :])
 
-        out_img = rasterize_gaussians(self.xys, depths, self.radii, conics, num_tiles_hit,
-                rgbs, self.get_opacity, self.H, self.W, self.BLOCK_H, self.BLOCK_W, background=self.background)
+        out_img, alpha = rasterize_gaussians(self.xys, depths, self.radii, conics, num_tiles_hit,
+                rgbs, self.get_opacity, self.H, self.W, self.BLOCK_H, self.BLOCK_W, background=self.background, return_alpha=True)
+        alpha = alpha[..., None]
         out_img = torch.clamp(out_img, max=1.0)
         out_img = out_img.view(-1, self.H, self.W, 3).permute(0, 3, 1, 2).contiguous()
         return {"render": out_img}

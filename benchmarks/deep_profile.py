@@ -22,7 +22,7 @@ import subprocess
 import sys
 from time import perf_counter
 
-ROOT = Path(os.environ.get("GI_BENCH_SOURCE_ROOT", Path(__file__).resolve().parents[1])).resolve()
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import numpy as np
@@ -79,7 +79,7 @@ def diagnostics(state):
     return result
 
 
-def geometry(state, n, width, height, precision):
+def geometry(state, n, width, height):
     def read(slot, shape, dtype):
         result = np.empty(shape, dtype=dtype)
         buffer = backend._Buffer(result.ctypes.data, result.nbytes, 1)
@@ -107,8 +107,8 @@ def geometry(state, n, width, height, precision):
                 compact_note="candidate count; dense-tile checks can disable the compact path",
                 forward_tile_pixel_candidate_upper_bound=int(capped.sum())*256,
                 parameter_gather_logical_bytes=int(capped.sum())*48,
-                forward_output_logical_bytes=width*height*(16 if precision == "bf16" else 12),
-                fused_target_read_logical_bytes=width*height*12,
+                forward_output_logical_bytes=width*height*20,
+                mse_gradient_logical_bytes=width*height*36,
                 backward_gradient_output_bytes=n*36,
                 histogram=np.histogram(counts, bins=[0, 1, 32, 64, 128, 257, 2**31])[0].tolist(),
                 histogram_edges=[0, 1, 32, 64, 128, 257, 2**31])
@@ -233,7 +233,7 @@ def worker(args):
         if args.phase == "train":
             obj = create()
             for _ in range(args.warmup): action(obj)
-            result["geometry"] = geometry(obj._state, config["points"], model.W, model.H, args.precision)
+            result["geometry"] = geometry(obj._state, config["points"], model.W, model.H)
             profiler = cProfile.Profile()
             profiler.enable()
             for _ in range(100): action(obj)
