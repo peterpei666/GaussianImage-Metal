@@ -44,7 +44,7 @@
     "checkpoint_compatibility": "New 2D checkpoints tagged upstream-first-256; known gpu_all/1024/full-sum metadata rejected with archive-branch guidance. Untagged bare weights cannot be auto-classified."
   },
   "archive": {
-    "branches": 75,
+    "branches": 25,
     "partial_source_snapshots": 4,
     "catalog": "reports/exploration-branches-20261127.json",
     "complete_current_snapshot": "explore/full-sum-forward-20261127",
@@ -57,7 +57,11 @@
     "final_source_scan": "All retained run sources with common Python/C++/Metal/CUDA/Shell suffixes scanned; no other untracked source outside runs after excluding dependencies, datasets and build caches",
     "loose_file_integrity": "All 76 loose source blobs verified byte-for-byte against the original files",
     "branch_prefix_rename": "Removed codex/ from all 75 local refs; no commits deleted",
-    "duplicate_audit": "reports/branch-duplicates-20261127.json"
+    "duplicate_audit": "reports/branch-duplicates-20261127.json",
+    "total_branches_including_main": 26,
+    "independent_explorations": 24,
+    "consolidated_evidence": "archive/evidence",
+    "consolidation_report": "reports/branch-consolidation-20261127.json"
   },
   "validation": {
     "cpu_metal_tests": 91,
@@ -212,5 +216,5 @@
     "strict_hardware_reproduction": false
   },
   "normal_training_growth": "15-51% late-step growth with increasing support/intersections is recorded as workload evolution, not an optimization regression criterion",
-  "code_sha256": "4d95cb3899d63a15996c44cb85a9b787aa75093350539aff1076f9311f5d6bdb"
+  "code_sha256": "4c010c30ce40a20a890df3078d888dd186b7a581bd634d8bc113262895f1d38a"
 }

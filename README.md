@@ -46,7 +46,7 @@ python -m gaussianimage evaluate photo.png -o runs/photo-eval \
 
 默认 FP32 常驻训练最多每批提交 16 步，自动处理尾批和 StepLR 边界。主线保留的可选项包括精确/快速数学、训练指数、归约方式、BF16 局部暂存、GPU/自动求导训练、批大小、普通 tile 顺序、推理指数/顺序、激活缓存和等待方式。BF16 保持可选。选择 `--metal-raster legacy` 可关闭新增光栅组合，同时继续使用其他主线优化。
 
-取消 256 截断的完整求和、依赖该规则变化的 32 位固定列表扩展，以及没有稳定收益的光栅前向原型，已移出主线。主线新权重标记 `upstream-first-256`；读取带有完整求和标记的探索权重时会明确拒绝并提示对应分支，避免静默混用。无语义元数据的旧裸权重无法自动辨别，应自行确认来源。全部当前探索代码保存在 `explore/full-sum-forward-20261127`，其余历史源码、部分源码、候选方案和历史提交见[分支目录](reports/exploration-branches-20261127.json)。目录说明哪些分支可直接运行、哪些只保存残留代码；没有源码的旧 pilot 不臆造实现。此前的[光栅探索](reports/raster-optimization-20261127.json)和[前向长测](reports/forward-validation-20261127.json)为历史探索结果，不代表当前主线语义或性能。
+取消 256 截断的完整求和、依赖该规则变化的 32 位固定列表扩展，以及没有稳定收益的光栅前向原型，已移出主线。主线新权重标记 `upstream-first-256`；读取带有完整求和标记的探索权重时会明确拒绝并提示对应分支，避免静默混用。无语义元数据的旧裸权重无法自动辨别，应自行确认来源。全部当前探索代码保存在 `explore/full-sum-forward-20261127`，其余历史源码快照、部分源码和验证脚本已集中到 `archive/evidence`；旧提交作为归档分支的父提交完整保留。24 个明确探索方案仍各自保留分支，连同 `main` 和集中归档共 26 个分支，见[分支目录](reports/exploration-branches-20261127.json)。目录说明哪些分支可直接运行、哪些只保存残留代码；没有源码的旧 pilot 不臆造实现。此前的[光栅探索](reports/raster-optimization-20261127.json)和[前向长测](reports/forward-validation-20261127.json)为历史探索结果，不代表当前主线语义或性能。
 
 固定权重的 `MetalRenderer.benchmark_full()` 支持普通和密集场景。普通场景逐帧执行 GPU 投影、分桶和光栅；密集场景在构造时准备精确 CPU 兼容排列，每帧在 GPU 核验覆盖并重建 ID 列表，结果标记 `dense_sort_replay=true`。整批等待一次，固定参数快照改变后应重建渲染器。构造、排列准备和最终图像回读不计入 GPU 批次吞吐，该指标与同步完整 `model()` FPS 分开报告。
 

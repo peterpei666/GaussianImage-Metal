@@ -76,6 +76,9 @@ def create(branch, root, complete, override=None, file_names=None):
 
 
 def main():
+    if subprocess.run(["git", "show-ref", "--verify", "--quiet", "refs/heads/archive/evidence"], cwd=ROOT).returncode == 0:
+        print("History is consolidated in archive/evidence; raw snapshot branches will not be recreated.")
+        return
     head = git("rev-parse", "HEAD")
     # Compare staged entries, not index stat-cache bytes: background git status
     # may refresh cached mtimes without changing any staged source content.

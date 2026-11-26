@@ -47,7 +47,7 @@
     ]
   },
   "renamed_branches": 75,
-  "deleted_branches": 0,
+  "deleted_branches": 51,
   "interpretation": "Partial/loose evidence branches intentionally share their parent runtime and differ in preserved evidence. Complete-source pair forward baseline / raster final is identical. History refs can share runtime while differing in benchmarks/docs.",
   "audited_refs": {
     "archive/dense-tiles-20261127-baseline-source": "018a82eb11e2e38c95a9460216d1219a2e09f3e3",
@@ -126,5 +126,8 @@
     "history/7ff8eff": "7ff8eff0ae8522abd824432fc5b181468c4225a8",
     "history/e5f80c3": "e5f80c3ef11942b96fad824efcc261bc046191b5",
     "main": "cee9355208a54d780a63f9686e7fe64b74c0fc07"
-  }
+  },
+  "status": "historical audit; consolidation applied",
+  "consolidation_report": "reports/branch-consolidation-20261127.json",
+  "retention": "All old commit IDs remain reachable from archive/evidence; former names are indexed in archive/evidence:catalog.json"
 }
