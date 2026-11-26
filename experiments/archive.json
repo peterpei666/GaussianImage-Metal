@@ -1,0 +1,15 @@
+{
+  "branch": "codex/archive/loose-portable-final-20261126",
+  "source": "runs/performance/portable-final-20261126",
+  "complete_snapshot": false,
+  "files": 3,
+  "source_sha256": "b9f91341fc8ba1a747c50598ee3729f31697e06b882b2975c70a3ceedeba3c0c",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+  "type": "loose analysis scripts and source evidence",
+  "file_selection": [
+    "check_codec.py",
+    "check_large_cache.py",
+    "check_work_order.py"
+  ]
+}
