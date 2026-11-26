@@ -1,0 +1,16 @@
+{
+  "branch": "codex/archive/loose-metal-operators-20261125",
+  "source": "runs/performance/metal-operators-20261125",
+  "complete_snapshot": false,
+  "files": 4,
+  "source_sha256": "492feb62c8ede7fbd833fb12727a04d072f49837f48021a0f36b5cfa264deb38",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+  "type": "loose analysis scripts and source evidence",
+  "file_selection": [
+    "operator_summary.py",
+    "paired.py",
+    "verify.py",
+    "verify_training.py"
+  ]
+}
