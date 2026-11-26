@@ -1,0 +1,16 @@
+{
+  "branch": "codex/archive/loose-big-images-20261126",
+  "source": "runs/performance/big-images-20261126",
+  "complete_snapshot": false,
+  "files": 4,
+  "source_sha256": "775890ffcb8a84d70400cd81e3b44484953e8d8c11ddabbc4436e716284a38da",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+  "type": "loose analysis scripts and source evidence",
+  "file_selection": [
+    "check_prefix.py",
+    "check_render_cache.py",
+    "check_resume.py",
+    "check_wide_training.py"
+  ]
+}
