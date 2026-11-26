@@ -1,0 +1,9 @@
+{
+  "branch": "codex/archive/rejected-bf16-all-partials",
+  "source": "runs/performance/metal-training-rejected-source",
+  "complete_snapshot": false,
+  "files": 2,
+  "source_sha256": "5a8cdded22daeafda5fccdb2f42e3098aac01d94b9f983b1ef88c5fec7ee8e1f",
+  "preset_override": null,
+  "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only."
+}
