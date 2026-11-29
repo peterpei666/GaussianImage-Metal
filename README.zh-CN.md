@@ -52,7 +52,7 @@ python -m gaussianimage evaluate photo.png --backend metal \
 .venv/bin/python benchmarks/raster_search.py --variants base balanced --iterations 1000 --output runs/branch-recheck
 ```
 
-测速脚本硬编码 Kodak/DIV2K/24MP 路径；前向实验还需要历史 checkpoint，详见脚本 CASES。数据集与 runs/ 未随分支提交，未准备时命令不能完整运行。复测要求匹配源码和原生库，不保证历史快照通过后来版本的测试。
+24MP 检查使用作者自行拍摄且未公开的私人照片，仅验证大图支持；照片及重建不随仓库发布，这部分不能按公开数据集逐图复现。历史脚本包含本地 Kodak/DIV2K/私人 24MP 输入路径；前向实验还需要历史 checkpoint，详见脚本 CASES。数据集与 runs/ 未随分支提交，未准备时命令不能完整运行。复测要求匹配源码和原生库，不保证历史快照通过后来版本的测试。
 
 ## 证据与限制
 
