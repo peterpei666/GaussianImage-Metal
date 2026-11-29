@@ -8,7 +8,7 @@ Documentation date: 2026-11-29. Documented source commit: `d9165025b352657067583
 
 Remove the first-256 RGB-sum cap and accumulate all intersections on the GPU, avoiding dense CPU-compatible sorting.
 
-Branch preset override: `{"raster": 1024}`. On this branch balanced selects this candidate; `--metal-raster legacy` / `--metal-forward baseline` disables the respective dimension.
+Branch preset override: `{"raster": 1024}`. On this branch balanced selects this candidate; Set the environment variable `GSPLAT_METAL_RASTER=legacy` to disable this raster candidate; this historical CLI has no `--metal-raster` option.
 
 These sources are historical snapshots. Full summation changes contribution membership relative to mainline first-256 truncation, beyond floating-point order. For individual raster presets, bit 1024 determines gpu_all; forward exploration defaults to a full-sum raster balanced preset. Historical balanced is different from mainline balanced.
 
