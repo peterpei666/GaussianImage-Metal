@@ -1,0 +1,21 @@
+{
+  "branch": "archive/evidence",
+  "documented_source_commit": "d3e6b22b311711183adceed248eb967dbf08459a",
+  "documentation_date": "2026-11-29",
+  "measurement_reexecution": false,
+  "source_inventory": {
+    "branch": "archive/evidence",
+    "commit": "d3e6b22b311711183adceed248eb967dbf08459a",
+    "type": "consolidated evidence only",
+    "archived_ref_count": 51,
+    "evidence_file_count": 98
+  },
+  "evidence_source": "catalog.json",
+  "archive": {
+    "branch": "archive/evidence",
+    "commit": "d3e6b22b311711183adceed248eb967dbf08459a",
+    "type": "consolidated evidence only",
+    "archived_ref_count": 51,
+    "evidence_file_count": 98
+  }
+}
