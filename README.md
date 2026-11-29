@@ -8,7 +8,7 @@ Documentation date: 2026-11-29. Documented source commit: `185fcc4ca876d28d68af4
 
 Use a convex lower bound over a four-pixel region to skip noncontributing Gaussians before exponential evaluation.
 
-Branch preset override: `{"forward": 131072}`. On this branch balanced selects this candidate; `--metal-raster legacy` / `--metal-forward baseline` disables the respective dimension.
+Branch preset override: `{"forward": 131072}`. On this branch balanced selects this candidate; Set the environment variable `GSPLAT_METAL_FORWARD=baseline` to disable this forward candidate; this historical CLI has no `--metal-forward` option. Raster selection is separately controlled by `--metal-raster`.
 
 These sources are historical snapshots. Full summation changes contribution membership relative to mainline first-256 truncation, beyond floating-point order. For individual raster presets, bit 1024 determines gpu_all; forward exploration defaults to a full-sum raster balanced preset. Historical balanced is different from mainline balanced.
 
