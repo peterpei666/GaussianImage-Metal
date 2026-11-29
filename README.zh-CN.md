@@ -1,4 +1,4 @@
-# GaussianImage Metal & CPU
+# GaussianImage-Metal
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
@@ -6,18 +6,35 @@
 
 本文采用 **2026-11-29 完整测速**：15 个配置、2,580 次 50K 步训练，共 1.29 亿步；另复用 344 份权重完成 1,032 项推理测量。默认配置保持保守数值设置，速度优先可选 `fast-combined`。
 
+## 重建效果示例
+
+Kodak `kodim01`，768 × 512，Cholesky / `current` / FP32，训练 50,000 步。这里使用 Kodak 首图及其现有测速权重展示效果。
+
+| 原图 | 重建图 |
+| --- | --- |
+| ![Kodak kodim01 原图](docs/images/kodim01-original.png) | ![30,000 个 Gaussian 的 Cholesky 重建图](docs/images/kodim01-reconstruction.png) |
+
+| Gaussian 点数 | PSNR | 训练耗时 | 渲染耗时 |
+| --- | --- | --- | --- |
+| 30,000 | 34.45 dB | 41.52 s | 0.488 ms/帧（2,047 FPS） |
+
+耗时引用原 Apple M4 / Metal 测量：训练为拟合循环时间，渲染包含 GPU 完成等待与 CPU 图像输出。本次仅从已有权重导出图片，没有重新训练或测速。PSNR 在导出 8 位 PNG 前计算。点击图片可查看原始分辨率；另附 [指标与 SHA-256 来源记录](docs/images/kodim01-example.json)。
+
 ## 安装
 
 在项目根目录执行。需要 Python 3.11、C++17 编译器；Metal 需要 macOS，本项目在 Apple Silicon / Apple M4 上验证。CPU 后端无需 CUDA。依赖版本以 [requirements.txt](requirements.txt) 为准。
 
 ```sh
+git clone https://github.com/peterpei666/GaussianImage-Metal.git
+cd GaussianImage-Metal
+
 xcode-select --install  # macOS: install Command Line Tools if needed
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-首次调用自动构建 CPU 动态库或 Metal 原生库并编译着色器，缓存到 `.gsplat-build/`；用 `GSPLAT_BUILD_DIR` 指定独立缓存。首次编译与热态测速分开。数据集、权重、运行结果及虚拟环境不随 Git 分发。
+首次调用自动构建 CPU 动态库或 Metal 原生库并编译着色器，缓存到 `.gsplat-build/`；用 `GSPLAT_BUILD_DIR` 指定独立缓存。首次编译与热态测速分开。完整数据集、权重、运行结果及虚拟环境不随 Git 分发。
 
 ## 使用方式
 

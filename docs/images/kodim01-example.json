@@ -1,0 +1,28 @@
+{
+  "dataset": "Kodak",
+  "image": "kodim01.png",
+  "selection": "First Kodak image, default profile; not selected for best quality.",
+  "profile": "current",
+  "model": "cholesky",
+  "points": 30000,
+  "iterations": 50000,
+  "size": [
+    768,
+    512
+  ],
+  "measurement": "runs/paper-mainline-options-20261127/current/table3/kodak/cholesky/kodim01/measurement.json",
+  "measurement_sha256": "58ddb5a613bd4eb9ce19832882247ecd7a36052e944e7bdc7bbd3bda6050fbcd",
+  "checkpoint_sha256": "44b90c72117a099281d43ee352f8136b241577d96a82df89d530aeb62d15b84c",
+  "image_sha256": "a56e27cbf5f843c048b6af1d6e090760e9c92fadba88b7dee0205918a37523bd",
+  "measured_source_sha256": "6ce3f1fa2bbecc40843a4e19d8cd2724952bbe57bd0aa71f9f8de6090d92a971",
+  "psnr_db": 34.45177126974576,
+  "training_loop_seconds": 41.51983904838562,
+  "inference_seconds_per_frame": 0.0004884195327758789,
+  "inference_fps": 2047.4201642113073,
+  "verified_render_psnr_db": 34.45177126974576,
+  "notes": "Re-rendered existing checkpoint without training. Timings are original measurements, not new timings. PSNR is evaluated before 8-bit PNG export.",
+  "exported_png_sha256": {
+    "kodim01-original.png": "a56e27cbf5f843c048b6af1d6e090760e9c92fadba88b7dee0205918a37523bd",
+    "kodim01-reconstruction.png": "9498b51df59613c39bf295c6439effb0cf8c3bee5b6bf6ecad065394edbed06b"
+  }
+}

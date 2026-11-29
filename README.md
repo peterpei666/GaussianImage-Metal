@@ -1,4 +1,4 @@
-# GaussianImage Metal & CPU
+# GaussianImage-Metal
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
@@ -6,18 +6,35 @@ A CPU and Apple Metal port of ECCV 2024 [GaussianImage](https://github.com/Xinji
 
 Results reflect the **2026-11-29 completed benchmark**: 15 configurations, 2,580 fits of 50K steps (129 million steps), plus 1,032 inference measurements reusing 344 checkpoints. The default retains conservative arithmetic; `fast-combined` is available when training speed takes priority.
 
+## Reconstruction example
+
+Kodak `kodim01`, 768 × 512, Cholesky / `current` / FP32, 50,000 training steps. The first Kodak image is shown using its existing benchmark checkpoint.
+
+| Original | Reconstruction |
+| --- | --- |
+| ![Original Kodak kodim01](docs/images/kodim01-original.png) | ![Cholesky reconstruction with 30,000 Gaussians](docs/images/kodim01-reconstruction.png) |
+
+| Gaussians | PSNR | Training time | Rendering time |
+| --- | --- | --- | --- |
+| 30,000 | 34.45 dB | 41.52 s | 0.488 ms/frame (2,047 FPS) |
+
+Times come from the original Apple M4 / Metal measurement: training covers the fitting loop; rendering includes GPU completion and CPU image output. The existing checkpoint was rendered without retraining or retiming. PSNR is measured before 8-bit PNG export. Click either image for full resolution; [metrics and SHA-256 provenance](docs/images/kodim01-example.json) are included.
+
 ## Installation
 
 Run from the repository root. Requires Python 3.11 and a C++17 compiler. Metal requires macOS and has been validated on Apple Silicon / Apple M4. The CPU backend needs no CUDA. Dependencies are listed in [requirements.txt](requirements.txt).
 
 ```sh
+git clone https://github.com/peterpei666/GaussianImage-Metal.git
+cd GaussianImage-Metal
+
 xcode-select --install  # macOS: install Command Line Tools if needed
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-The first call builds the CPU or Metal native library and compiles Metal shaders, caching artifacts in `.gsplat-build/`. Set `GSPLAT_BUILD_DIR` for an isolated cache. First-use compilation is separate from steady-state timing. Datasets, checkpoints, run outputs and virtual environments are not distributed through Git.
+The first call builds the CPU or Metal native library and compiles Metal shaders, caching artifacts in `.gsplat-build/`. Set `GSPLAT_BUILD_DIR` for an isolated cache. First-use compilation is separate from steady-state timing. Full datasets, checkpoints, run outputs and virtual environments are not distributed through Git.
 
 ## Usage
 
