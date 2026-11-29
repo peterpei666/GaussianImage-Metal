@@ -5,7 +5,7 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from benchmarks.live_progress import run_logged
+from benchmarks.run import run_logged
 
 
 class LiveProgress(unittest.TestCase):
@@ -30,7 +30,7 @@ class LiveProgress(unittest.TestCase):
 
 class RunLock(unittest.TestCase):
     def test_lock_rejects_second_runner_and_releases_on_exit(self):
-        from benchmarks.live_progress import run_lock
+        from benchmarks.run import run_lock
         with TemporaryDirectory() as directory:
             root=Path(directory)
             with run_lock(root):

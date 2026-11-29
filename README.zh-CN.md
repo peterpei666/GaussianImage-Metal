@@ -77,7 +77,7 @@ Metal 原生接口接收 CPU FP32 参数，使用 16×16 tile。超出紧凑 ID 
 
 表中时间为每图训练循环均值，排除构造、编译、导出和写盘；`fit_ready_seconds` / `export_seconds` 在原始结果单列。FPS 是逐图 FPS 的算术均值，每种设置先做一次质量评估，再计时 100 次完整 `model()`，包含 GPU 等待和 CPU 图像输出；并非预处理复用或 GPU 批次吞吐。本机按字节验证并缓存未变参数的 CPU 激活。跨硬件比值仅表示达到论文报告数值的程度，不能解释为同硬件代码加速。
 
-DIV2K 30K 仅有匹配质量参考，不补造速度对照。内存 RSS 与 Metal 分配量口径不同，不能相加。完整限制见 [测速边界](benchmarks/PAPER_COMPARISON_LIMITS.md)。
+DIV2K 30K 仅有匹配质量参考，不补造速度对照。内存 RSS 与 Metal 分配量口径不同，不能相加。完整限制见 [测速边界](benchmarks/README.md#measurement-boundaries--计时边界)。
 
 ### 15 个主线训练配置
 
@@ -125,23 +125,24 @@ DIV2K 30K 仅有匹配质量参考，不补造速度对照。内存 RSS 与 Meta
 
 ```sh
 # Inspect the plan; no training
-./benchmarks/run_mainline_paper.sh --dry-run --profiles current fast-combined
+python benchmarks/run.py --dry-run --profiles current fast-combined
 
 # Small functional run; never a full paper comparison
-./benchmarks/run_mainline_paper.sh --smoke --profiles current --output runs/paper-smoke-docs
+python benchmarks/run.py --smoke --profiles current --output runs/paper-smoke-docs
 
 # New complete run of selected profiles; expensive
-./benchmarks/run_mainline_paper.sh --profiles current fast-combined --output runs/paper-reproduce
+python benchmarks/run.py --profiles current fast-combined --output runs/paper-reproduce
 
 # Rebuild the completed local report without training (requires existing run artifacts)
-.venv/bin/python benchmarks/continuations/report_paper_completed.py
+python benchmarks/run.py --report-only --output runs/paper-mainline-options-20261127 \
+  --report-dir runs/paper-mainline-options-20261127/reviewed-report
 
 # Regression suites
 python -m unittest discover -s tests
 GI_TEST_METAL=1 python -m unittest discover -s tests
 ```
 
-原始全量结果位于被 Git 忽略的 `runs/paper-mainline-options-20261127/`；[续跑入口](benchmarks/continuations/README.md) 只用于既有修订队列，当前已完成。不要用原始 all-options 入口续跑该目录。新实验使用新输出目录。默认全选计划包含 20 配置，区别于本次完成的 15 个训练配置及复用权重推理；QAT/codec、autograd、缓存关闭、spin-wait 和辅助诊断未纳入本次正式结果。
+原始全量结果位于被 Git 忽略的 `runs/paper-mainline-options-20261127/`。主线只保留 [一个完整测速脚本](benchmarks/README.md)，默认范围即最终 15 个训练配置，以及 current / fast-combined 的同权重推理；不再运行已排除的控制组、诊断、QAT/codec 和额外大图实验。新实验使用新目录和独立协议；旧结果仅可审计，不续写、不改标来源。原测量驱动保留在 Git 提交 `0d7db5b`，详见测速说明。
 
 ## 目录与分支文档
 
@@ -150,13 +151,13 @@ GI_TEST_METAL=1 python -m unittest discover -s tests
 | `gaussianimage.py` | 训练、量化、重建与评估 CLI |
 | `gaussianimage_cholesky.py`, `gaussianimage_rs.py` | 2D 模型与优化器入口 |
 | `gsplat/` | Python 绑定、CPU/Metal 内核、常驻训练/推理 |
-| `benchmarks/` | 测速、论文协议与诊断 |
+| `benchmarks/` | 单脚本完整测速、论文协议与审计 |
 | `reports/` | 版本化结果、CSV 和来源记录 |
 | `docs/branches/` | 所有本地分支的中英文设计与结果 |
 | `tests/` | CPU / Metal 正确性与边界验证 |
 
 
-26 个本地分支（主线、24 个探索、1 个证据归档）见 [分支索引](docs/branches/README.zh-CN.md)。每个分支有自己的中英文 README、设计思路、数值结果、复现方式与局限；源码提交及摘要证据以 `results.json` 记录。探索分支仍是历史快照，不能套用本次主线 50K 结果。更细的优化沿革见 [历史开发记录](docs/development-history.zh-CN.md)。
+26 个本地分支（主线、24 个探索、1 个证据归档）见 [分支索引](docs/branches/README.zh-CN.md)。每个分支有自己的中英文 README、设计思路、数值结果、复现方式与局限；源码提交及摘要证据以 `results.json` 记录。探索分支仍是历史快照，不能套用本次主线 50K 结果。过程脚本和开发记录保留在 Git 历史提交 `0d7db5b`，主线保留最终文档与关键结果。
 
 ## 来源与许可
 

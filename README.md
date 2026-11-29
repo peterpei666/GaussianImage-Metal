@@ -77,7 +77,7 @@ Source: [completed report](reports/paper-final-results-20261129.md) and [structu
 
 Times are mean training-loop seconds per image, excluding construction, compilation, export and disk I/O; raw results separately record `fit_ready_seconds` and `export_seconds`. FPS is the arithmetic mean of per-image rates: one quality evaluation precedes 100 complete `model()` calls including GPU completion and CPU image output. It is separate from prepared-render or GPU-batch throughput. Unchanged CPU activations are byte-validated and cached locally. Cross-device ratios describe reported values, not same-hardware implementation speedups.
 
-DIV2K 30K has matching quality references only, so no speed reference is invented. Process RSS and Metal allocations measure different things and must not be added. See [comparison boundaries](benchmarks/PAPER_COMPARISON_LIMITS.md).
+DIV2K 30K has matching quality references only, so no speed reference is invented. Process RSS and Metal allocations measure different things and must not be added. See [comparison boundaries](benchmarks/README.md#measurement-boundaries--计时边界).
 
 ### All 15 mainline training profiles
 
@@ -125,23 +125,24 @@ Provide Kodak at `dataset/kodak/kodim01.png`…`kodim24.png`, and DIV2K validati
 
 ```sh
 # Inspect the plan; no training
-./benchmarks/run_mainline_paper.sh --dry-run --profiles current fast-combined
+python benchmarks/run.py --dry-run --profiles current fast-combined
 
 # Small functional run; never a full paper comparison
-./benchmarks/run_mainline_paper.sh --smoke --profiles current --output runs/paper-smoke-docs
+python benchmarks/run.py --smoke --profiles current --output runs/paper-smoke-docs
 
 # New complete run of selected profiles; expensive
-./benchmarks/run_mainline_paper.sh --profiles current fast-combined --output runs/paper-reproduce
+python benchmarks/run.py --profiles current fast-combined --output runs/paper-reproduce
 
 # Rebuild the completed local report without training (requires existing run artifacts)
-.venv/bin/python benchmarks/continuations/report_paper_completed.py
+python benchmarks/run.py --report-only --output runs/paper-mainline-options-20261127 \
+  --report-dir runs/paper-mainline-options-20261127/reviewed-report
 
 # Regression suites
 python -m unittest discover -s tests
 GI_TEST_METAL=1 python -m unittest discover -s tests
 ```
 
-Raw results live in Git-ignored `runs/paper-mainline-options-20261127/`. The [continuation entry](benchmarks/continuations/README.md) is for that revised existing queue, which is now complete. Do not resume that directory with the original all-options entry; use a fresh output directory for new experiments. The original default plan contains 20 profiles, distinct from these 15 completed training profiles plus reused-checkpoint inference. QAT/codec, autograd, disabled caching, spin waiting and auxiliary diagnostics are excluded from this completed comparison.
+Raw results live in Git-ignored `runs/paper-mainline-options-20261127/`. Mainline retains [one complete benchmark script](benchmarks/README.md), defaulting to the final 15 training profiles plus same-checkpoint inference on current / fast-combined weights. Excluded controls, diagnostics, QAT/codec and extra large-image experiments are no longer scheduled. New runs use fresh directories and a distinct protocol; historical results are audit-only and keep their original provenance. The measured driver remains in Git commit `0d7db5b`; see the benchmark guide.
 
 ## Repository and branch documentation
 
@@ -150,13 +151,13 @@ Raw results live in Git-ignored `runs/paper-mainline-options-20261127/`. The [co
 | `gaussianimage.py` | Training, quantization, rendering and evaluation CLI |
 | `gaussianimage_cholesky.py`, `gaussianimage_rs.py` | 2D models and optimizer integration |
 | `gsplat/` | Python bindings, CPU/Metal kernels, resident training/rendering |
-| `benchmarks/` | Benchmarks, paper protocols and diagnostics |
+| `benchmarks/` | One complete benchmark, paper protocol and audit |
 | `reports/` | Versioned results, CSV exports and provenance |
 | `docs/branches/` | Bilingual design/results for every local branch |
 | `tests/` | CPU / Metal correctness and boundary checks |
 
 
-See the [branch index](docs/branches/README.md) for all 26 local branches: main, 24 explorations and one evidence archive. Each has bilingual documentation describing design, measurements, reproduction and limitations, with source commits and summarized evidence in `results.json`. Exploration branches remain historical snapshots and do not inherit the mainline 50K results. See [historical development notes](docs/development-history.zh-CN.md) for the detailed optimization history.
+See the [branch index](docs/branches/README.md) for all 26 local branches: main, 24 explorations and one evidence archive. Each has bilingual documentation describing design, measurements, reproduction and limitations, with source commits and summarized evidence in `results.json`. Exploration branches remain historical snapshots and do not inherit the mainline 50K results. Process scripts and development notes remain in Git commit `0d7db5b`; mainline retains final documentation and key results.
 
 ## Attribution and license
 

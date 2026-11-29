@@ -37,3 +37,5 @@
 历史 full-sum 不等于主线 first-256。分支名只表示方案，不意味着性能更好；组合缺少独立测量时明确标记。完整来源目录见 [历史分支清单](../../reports/exploration-branches-20261127.json)，原始结果大多在 Git 忽略的 runs/ 下，关键数值摘录在各 results.json 中。
 
 各历史分支本次新增的文档提交与原源码提交对照见 [提交清单](documentation-commits.json)。主线 README、分支文档镜像与该清单一并纳入主线提交。
+
+主线测速已收敛为 [一个完整脚本](../../benchmarks/README.md)。历史分支文档中的实验入口属于各自分支快照；主线的过程脚本与中间报告可从 Git 提交 `0d7db5b` 读取。

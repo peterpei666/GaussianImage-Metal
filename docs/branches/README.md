@@ -37,3 +37,5 @@ As of 2026-11-29: 26 local branches, comprising main, 24 explorations and one co
 Historical full-sum differs from mainline first-256. Branch names identify ideas rather than performance rankings; combinations without independent measurements are marked explicitly. See the [historical inventory](../../reports/exploration-branches-20261127.json). Most raw artifacts are under Git-ignored runs/; key numeric excerpts are retained in each results.json.
 
 See the [documentation commit manifest](documentation-commits.json) for historical source-to-documentation commit mappings. Mainline commits include the root README, branch documentation mirrors and this manifest.
+
+Mainline benchmarking is consolidated into [one complete script](../../benchmarks/README.md). Experiment commands in branch documents belong to those historical snapshots. Retired mainline scripts and intermediate reports remain in Git commit `0d7db5b`.
