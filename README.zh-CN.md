@@ -8,7 +8,7 @@
 
 用 32 位 ID 固定列表扩展到大点数/大 tile 工作集，历史原型允许至多 128 MiB；不等于最终 8 MiB 有界方案。
 
-分支预设覆盖：`{"forward": 8388608}`. 切换后 balanced 即选择该候选；光栅选择 `--metal-raster legacy`、前向选择 `--metal-forward baseline` 可关闭相应维度。
+分支预设覆盖：`{"forward": 8388608}`. 切换后 balanced 即选择该候选；用环境变量 `GSPLAT_METAL_FORWARD=baseline` 关闭本分支前向候选；此历史 CLI 没有 `--metal-forward` 参数。光栅预设另由 `--metal-raster` 控制。
 
 这些源码以历史快照保留。完整求和模式与主线首 256 截断有贡献成员差异，不只是浮点次序变化。单项 raster 预设是否开启 gpu_all 以 flags 的 1024 位为准；前向探索的默认 raster balanced 开启完整求和。旧报告中的 balanced 名称不等于当前主线 balanced。
 
