@@ -1,0 +1,115 @@
+{
+  "branch": "explore/forward-tight",
+  "documented_source_commit": "dc9b4aa627ee24f9ec784a40eb49caf4caec7ae8",
+  "documentation_date": "2026-11-29",
+  "measurement_reexecution": false,
+  "source_inventory": {
+    "branch": "explore/forward-tight",
+    "source": "runs/performance/forward-search-20261127/experiment-source-v3",
+    "complete_snapshot": true,
+    "files": 468,
+    "source_sha256": "093aa6bb06c791155da2bd593fa9e0cdde56831ab35ff59a1e4da243216c84d7",
+    "preset_override": {
+      "forward": 4194304
+    },
+    "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+    "commit": "dc9b4aa627ee24f9ec784a40eb49caf4caec7ae8",
+    "tree": "8e29988dea1cb5af547c36dda3be0260fa01d631"
+  },
+  "evidence_source": "reports/forward-validation-20261127.json",
+  "evidence_section": "prototype_measurements.tight-screen",
+  "mode": "tight",
+  "measurements": [
+    {
+      "case": "kodak-c",
+      "full_speedup": 0.9688805424109797,
+      "gpu_speedup": 1.0134224625643184,
+      "difference": {
+        "max_abs": 1.1920928955078125e-07,
+        "rms": 1.3016770772367181e-08
+      },
+      "quality_delta": {
+        "psnr": -1.6928680679484387e-10,
+        "ms_ssim": 0.0
+      }
+    },
+    {
+      "case": "kodak-r",
+      "full_speedup": 0.9840190523876409,
+      "gpu_speedup": 1.503263053699209,
+      "difference": {
+        "max_abs": 1.1920928955078125e-07,
+        "rms": 1.0645712755774639e-08
+      },
+      "quality_delta": {
+        "psnr": 2.8360318538034335e-09,
+        "ms_ssim": 0.0
+      }
+    },
+    {
+      "case": "div-c",
+      "full_speedup": 0.9886048128984419,
+      "gpu_speedup": 0.8305613431162089,
+      "difference": {
+        "max_abs": 1.1920928955078125e-07,
+        "rms": 1.3139775489889871e-08
+      },
+      "quality_delta": {
+        "psnr": -8.004263918337529e-09,
+        "ms_ssim": 5.960464477539063e-08
+      }
+    },
+    {
+      "case": "div-r",
+      "full_speedup": 1.0075845105884544,
+      "gpu_speedup": 0.9075139098069483,
+      "difference": {
+        "max_abs": 1.7881393432617188e-07,
+        "rms": 1.3457793102134019e-08
+      },
+      "quality_delta": {
+        "psnr": -4.808896392205497e-09,
+        "ms_ssim": 0.0
+      }
+    },
+    {
+      "case": "large-c",
+      "full_speedup": 0.965391372131313,
+      "gpu_speedup": 0.9542608280524677,
+      "difference": {
+        "max_abs": 5.960464477539063e-08,
+        "rms": 2.928176590089038e-10
+      },
+      "quality_delta": {
+        "psnr": 3.197442310920451e-13,
+        "ms_ssim": 0.0
+      }
+    },
+    {
+      "case": "large-r",
+      "full_speedup": 1.068203800015284,
+      "gpu_speedup": 1.0421246747162327,
+      "difference": {
+        "max_abs": 2.384185791015625e-07,
+        "rms": 4.722596091966125e-09
+      },
+      "quality_delta": {
+        "psnr": -1.0324185950594256e-11,
+        "ms_ssim": 0.0
+      }
+    },
+    {
+      "case": "dense-r",
+      "full_speedup": 0.9987476857108724,
+      "gpu_speedup": 1.0643663686804772,
+      "difference": {
+        "max_abs": 4.76837158203125e-07,
+        "rms": 1.1257751175719477e-08
+      },
+      "quality_delta": {
+        "psnr": -1.5167245237535099e-10,
+        "ms_ssim": 0.0
+      }
+    }
+  ]
+}

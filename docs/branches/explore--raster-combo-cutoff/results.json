@@ -1,0 +1,22 @@
+{
+  "branch": "explore/raster-combo-cutoff",
+  "documented_source_commit": "510d5a8e380e798934b79e0497053c9a09b11921",
+  "documentation_date": "2026-11-29",
+  "measurement_reexecution": false,
+  "source_inventory": {
+    "branch": "explore/raster-combo-cutoff",
+    "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+    "complete_snapshot": true,
+    "files": 468,
+    "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+    "preset_override": {
+      "raster": 23552
+    },
+    "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+    "commit": "510d5a8e380e798934b79e0497053c9a09b11921",
+    "tree": "93b5c2a8ca682685a64d47bf34d5c9e9fc16d450"
+  },
+  "evidence_source": "reports/raster-optimization-20261127.json",
+  "variant": "aggressive",
+  "measurements": []
+}

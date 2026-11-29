@@ -1,0 +1,93 @@
+{
+  "branch": "explore/raster-ballot",
+  "documented_source_commit": "bd25ade8199ae567a27e8f27e52463cc0df9e1e7",
+  "documentation_date": "2026-11-29",
+  "measurement_reexecution": false,
+  "source_inventory": {
+    "branch": "explore/raster-ballot",
+    "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+    "complete_snapshot": true,
+    "files": 468,
+    "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+    "preset_override": {
+      "raster": 32768
+    },
+    "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+    "commit": "bd25ade8199ae567a27e8f27e52463cc0df9e1e7",
+    "tree": "de9fafbec62f0fa99cea43ad3ce595fb9fef0de5"
+  },
+  "evidence_source": "reports/raster-optimization-20261127.json",
+  "variant": "ballot",
+  "measurements": [
+    {
+      "case": "kodak-c",
+      "variant": "ballot",
+      "source": "runs/performance/raster-search-20261127/combinations/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "cholesky",
+      "points": 30000,
+      "train_ms_per_step": 0.6963533789676148,
+      "full_forward_ms": 0.49119997565867374,
+      "psnr": 28.75133495599642,
+      "ms_ssim": 0.9778242707252502
+    },
+    {
+      "case": "kodak-r",
+      "variant": "ballot",
+      "source": "runs/performance/raster-search-20261127/combinations/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "rs",
+      "points": 30000,
+      "train_ms_per_step": 0.6256576640880667,
+      "full_forward_ms": 0.43499164894456044,
+      "psnr": 29.552573104361727,
+      "ms_ssim": 0.9826321601867676
+    },
+    {
+      "case": "div-c",
+      "variant": "ballot",
+      "source": "runs/performance/raster-search-20261127/combinations/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "cholesky",
+      "points": 70000,
+      "train_ms_per_step": 1.5551649180415552,
+      "full_forward_ms": 0.8684083244588692,
+      "psnr": 31.113274054536703,
+      "ms_ssim": 0.9805901050567627
+    },
+    {
+      "case": "div-r",
+      "variant": "ballot",
+      "source": "runs/performance/raster-search-20261127/combinations/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "rs",
+      "points": 50000,
+      "train_ms_per_step": 1.264474042924121,
+      "full_forward_ms": 0.652975075354334,
+      "psnr": 28.231209701412322,
+      "ms_ssim": 0.920037567615509
+    }
+  ],
+  "historical_decision": "adopt: direct ballot coverage masks; small mixed timing benefit",
+  "relative_summary": {
+    "train_speedup_mean": 1.0199039071144462,
+    "train_speedup_range": [
+      0.8853643260779352,
+      1.0836894102629202
+    ],
+    "quality_delta_range": {
+      "psnr": [
+        -5.404821053645037e-05,
+        0.004296428016868248
+      ],
+      "ms_ssim": [
+        1.0311603546142578e-05,
+        0.00029927492141723633
+      ]
+    }
+  }
+}

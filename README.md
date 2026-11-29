@@ -1,330 +1,163 @@
 # GaussianImage Metal & CPU
 
-基于 ECCV 2024 的 [GaussianImage](https://github.com/Xinjie-Q/GaussianImage/tree/main)，在 macOS 上可用 Metal GPU 或纯 CPU 训练和重建。保留 Cholesky、Scale-Rotation 和 3DGS 三种模型。两种 2D 模型支持上游的量化感知训练和重建。
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-## 安装
+A CPU and Apple Metal port of ECCV 2024 [GaussianImage](https://github.com/Xinjie-Q/GaussianImage), fitting and reconstructing individual images with Gaussian representations. Includes Cholesky, Scale-Rotation (RS), a 3DGS baseline, and quantization-aware fitting/reconstruction for the two 2D models.
 
-需要 Python 3.11 和 C++17 编译器。macOS 可用 `xcode-select --install` 安装 Command Line Tools。Metal 后端通过系统 Metal 框架在首次调用时编译着色器。C++ 后端只构建 CPU 动态库。首次运行会将动态库缓存到项目的 `.gsplat-build/`，可用 `GSPLAT_BUILD_DIR` 指定其他目录。
+Results reflect the **2026-11-29 completed benchmark**: 15 configurations, 2,580 fits of 50K steps (129 million steps), plus 1,032 inference measurements reusing 344 checkpoints. The default retains conservative arithmetic; `fast-combined` is available when training speed takes priority.
+
+## Installation
+
+Run from the repository root. Requires Python 3.11 and a C++17 compiler. Metal requires macOS and has been validated on Apple Silicon / Apple M4. The CPU backend needs no CUDA. Dependencies are listed in [requirements.txt](requirements.txt).
 
 ```sh
+xcode-select --install  # macOS: install Command Line Tools if needed
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-命令默认使用 C++ 后端。macOS 上可在任意子命令中加 `--backend metal`。
+The first call builds the CPU or Metal native library and compiles Metal shaders, caching artifacts in `.gsplat-build/`. Set `GSPLAT_BUILD_DIR` for an isolated cache. First-use compilation is separate from steady-state timing. Datasets, checkpoints, run outputs and virtual environments are not distributed through Git.
 
-## 单图训练、量化和重建
+## Usage
 
 ```sh
-python -m gaussianimage train photo.png -o runs/photo --points 2000 --iterations 1000
+# Fit one image with Metal
+python -m gaussianimage train photo.png --backend metal --model cholesky \
+  --points 30000 --iterations 50000 -o runs/photo
 
-python -m gaussianimage quantize photo.png -o runs/photo-quantized \
-  --checkpoint runs/photo/gaussian_model.pth.tar --iterations 1000
-
+# Reconstruct and evaluate the fitted checkpoint
 python -m gaussianimage render --backend metal \
-  --checkpoint runs/photo-quantized/gaussian_model.best.pth.tar -o runs/photo.png
+  --checkpoint runs/photo/gaussian_model.pth.tar -o runs/photo.png
+python -m gaussianimage evaluate photo.png --backend metal \
+  --checkpoint runs/photo/gaussian_model.pth.tar --benchmark 100 -o runs/photo-eval
 
-python -m gaussianimage evaluate photo.png -o runs/photo-eval \
-  --checkpoint runs/photo-quantized/gaussian_model.best.pth.tar --benchmark 10
-```
-
-- `train` 默认用 Cholesky。用 `--model rs` 选择 Scale-Rotation，或用 `--model 3dgs` 运行 3DGS 对照。可用 `--checkpoint` 从已有的未量化权重开始拟合。训练保存权重、重建 PNG、逐步损失和 PSNR，以及最终指标。
-- Metal 上未量化的 Cholesky/RS 训练默认将参数、目标图像、MSE 和 Adan 状态保留在 GPU，每步只回读损失及状态，结束后同步权重用于保存。`--metal-training autograd` 选择原来的 PyTorch 损失/优化器路径。默认精度为 FP32。
-- `train --backend metal --precision bf16` 可试验 BF16 颜色/不透明度局部梯度存储；几何梯度、主参数、优化器状态、损失和计算仍为 FP32。BF16 保持可选，默认 FP32。量化和 3DGS 继续使用原训练路径。
-- `quantize` 从已拟合的 2D 模型开始训练，保存最终权重和训练期间 PSNR 最高的权重。量化评估使用上游的无熵编码路径，bpp 由量化参数和索引估算。
-- `render` 直接从 checkpoint 重建。上游的裸 `state_dict` 缺少分辨率，使用这类文件时需传入 `--size WIDTH HEIGHT`。
-- `evaluate` 用原图计算 PSNR 和 MS-SSIM，并保存重建图和 `metrics.json`。短边不超过 160 像素时，MS-SSIM 在 JSON 中记为 `null`。可选的 `--benchmark` 报告重建端到端的耗时。
-
-通用模型入口按输入文件的实际尺寸和点数工作。论文数据集的文件名、尺寸校验位于独立 benchmark 中。合成输入已覆盖单像素、单行/列、奇数尺寸、4K，以及 0–100K Gaussian，另用原始 24MP 相机图检查 50K–200K Gaussian。超过 16 位 ID 或固定 tile 工作集时使用 32 位通用路径；密集 tile 保留原 CPU 兼容排序以选定首 256 个交点。
-
-输入图像转为三通道 RGB，支持常规 PNG/JPEG/TIFF、灰度、RGBA 颜色通道、16 位灰度和归一化浮点 TIFF，并处理 EXIF 方向。Metal 模型参数使用 CPU float32 张量，内核采用 16×16 tile 及图像边界检查。
-
-常驻 MetalTrainer 用于未量化 2D、L2、单组 Adan 和 StepLR。其他损失、优化器及冻结参数可用普通自动求导训练。协方差偏移支持标量、逐通道和逐 Gaussian 广播；这些布局以及非连续参数也可使用按字节核验的推理激活缓存。`step_many(n)` 按最多 16 步自动分块。常驻训练期间 CPU 模型为镜像，目标和辅助缓冲区在会话创建时快照，改变这些输入后创建新会话。
-
-[主线整理与兼容性核对](reports/mainline-finalization-20261127.json) 记录恢复语义、保留选项、归档和脚本验证。主线始终保留官方实现的 RGB sum 每 tile 首 256 个交点、对应反向成员选择、alpha 阈值和原梯度系数。`balanced` 只组合保守椭圆覆盖界、16 lane 反向归约和 ballot 掩码；`legacy` 关闭这三项，`ellipse` / `subgroup16` / `ballot` 可分别选择。各模式允许 FP32 累加顺序产生末位差异，但不增加或更换密集 tile 的贡献成员。CPU 与 Metal 遵守同一截断规则。密集场景仍使用经过核验的 CPU 平局排序，随后继续 GPU 光栅与反向。
-
-默认 FP32 常驻训练最多每批提交 16 步，自动处理尾批和 StepLR 边界。主线保留的可选项包括精确/快速数学、训练指数、归约方式、BF16 局部暂存、GPU/自动求导训练、批大小、普通 tile 顺序、推理指数/顺序、激活缓存和等待方式。BF16 保持可选。选择 `--metal-raster legacy` 可关闭新增光栅组合，同时继续使用其他主线优化。
-
-取消 256 截断的完整求和、依赖该规则变化的 32 位固定列表扩展，以及没有稳定收益的光栅前向原型，已移出主线。主线新权重标记 `upstream-first-256`；读取带有完整求和标记的探索权重时会明确拒绝并提示对应分支，避免静默混用。无语义元数据的旧裸权重无法自动辨别，应自行确认来源。全部当前探索代码保存在 `explore/full-sum-forward-20261127`，其余历史源码快照、部分源码和验证脚本已集中到 `archive/evidence`；旧提交作为归档分支的父提交完整保留。24 个明确探索方案仍各自保留分支，连同 `main` 和集中归档共 26 个分支，见[分支目录](reports/exploration-branches-20261127.json)。目录说明哪些分支可直接运行、哪些只保存残留代码；没有源码的旧 pilot 不臆造实现。此前的[光栅探索](reports/raster-optimization-20261127.json)和[前向长测](reports/forward-validation-20261127.json)为历史探索结果，不代表当前主线语义或性能。
-
-固定权重的 `MetalRenderer.benchmark_full()` 支持普通和密集场景。普通场景逐帧执行 GPU 投影、分桶和光栅；密集场景在构造时准备精确 CPU 兼容排列，每帧在 GPU 核验覆盖并重建 ID 列表，结果标记 `dense_sort_replay=true`。整批等待一次，固定参数快照改变后应重建渲染器。构造、排列准备和最终图像回读不计入 GPU 批次吞吐，该指标与同步完整 `model()` FPS 分开报告。
-
-### 手动启动主线论文配置测速
-
-新入口覆盖每个主线可选项的所有保留取值，不运行论文协方差偏移消融、QAT/codec 或额外 24MP 流程。只跑有原文速度参照的行：Table 1 的 Cholesky 70K 跑 Kodak-24 和 DIV2K X2-100；Table 3 的 Cholesky/RS 30K 仅跑 Kodak-24。DIV2K 30K 的 Table 5 没有训练时间/FPS，已排除。所有正式训练为 50,000 步、L2、Adan、lr=0.001、每 20K 步减半，模型初始化使用官方连续 RNG 顺序。
-
-```sh
-# 只检查数据和完整计划，不训练、不创建结果目录
-./benchmarks/run_mainline_paper.sh --dry-run
-
-# 手动启动：默认全部 20 个主线配置，完整语料
-./benchmarks/run_mainline_paper.sh
-
-# 仅跑默认主线，或选择部分配置
-./benchmarks/run_mainline_paper.sh --profiles current --output runs/paper-current
-./benchmarks/run_mainline_paper.sh --profiles current full-fast bf16 --output runs/paper-selected
-```
-
-默认是逐项对照及一个快速组合，不枚举全部笛卡尔积。每配置 172 个场景，计划共 3440 个场景、1.72 亿个训练步，工作量较大；`--profiles` 可分组运行，`--tables table1` 或 `table3` 可选择预算。`--smoke` 仅跑每数据集首图、16 步，输出明确标记为短跑，不产生论文全集速度比例。正式任务由使用者手动启动。
-
-全部配置的正式测量先结束，再启动独立诊断进程，避免 GPU 并发和诊断内存混入正式指标。训练循环、导出和权重可用总时间分别记录；论文前向按一次质量评估后连续 100 次完整 `model()` 计时。另记预热后的分布、算子时间、完整 GPU 批次、PSNR/MS-SSIM、RSS 和 Metal 分配量；后两者不能相加。Metal 同步 CPU 输出与论文 V100 异步 CUDA 输出有后端差异，报告始终标记非严格硬件复现。
-
-结果保存在 `runs/paper-mainline-options-20261127/`，包含主 manifest、逐配置/预算/图片的日志和权重，以及顶层 `comparison.json/csv`。两种格式均按相同预算和模型给出原文 PSNR/MS-SSIM、训练时间、FPS、本机相对训练速度、FPS 达到原文的百分比和质量差值；子集/短跑不冒充论文全集对比。相同命令可续跑；源码、输入或设置变化会拒绝混用旧输出。`--measure-only` 可先完成正式测量，之后在同一目录省略该参数补做诊断。正常训练后段因覆盖范围增长而变慢作为工作量变化记录，不按此单独判定优化退化。
-
-投影、光栅和球谐入口检查 CPU FP32 属性与逐点张量形状，投影和光栅使用 16×16 tile 布局；半径与 tile 计数使用 int32，错误布局会在调用原生代码前报错。图像尺寸须为正整数，像素总数须能用原生 32 位索引表示，实际可处理规模还受内存限制。球谐支持 0–4 阶及任意匹配的批次维度，包括非连续与空批次输入。空场景输出背景，alpha 为零。
-
-较早的[兼容性复核](reports/compatibility-review-20261127.json) 记录 74 项 CPU/Metal 回归、20 个合成边界场景及密集 24MP checkpoint 的交错复测。该 checkpoint 的热态同步推理由 56.6 ms 降至 13.3 ms，两轮新版本的完整 FP32 输出均与旧版逐位一致；首次排序和几何变化的训练不包含这项缓存收益。
-
-此前保持 legacy 语义的[密集 tile 训练与 GPU 批次复测](reports/dense-tiles-20261127.json) 以这份代码为基线。在真实 24MP／100K checkpoint 的 64 步交错续训中，训练从 127.3 降到 75.1 ms/步，同步推理从 12.8 降到 6.5 ms；损失、梯度、主参数及 Adan/StepLR 状态逐位一致。此前不可用的密集 GPU 批次现可运行，16 帧批次约 143 FPS，按上述 `dense_sort_replay` 边界计时。79 项回归通过，另覆盖两张真实 24MP 图、200K 点、Kodak 与 ID/tile/单像素边界；普通路径没有统一提速结论。
-
-复测使用匹配的源码快照，避免把旧原生库与新的 Metal 状态协议混用；不匹配时会明确报错。`GSPLAT_METAL_COMPAT_SORT=torch` 可强制原排序用于诊断。原始样本、源码指纹、独立训练内存和小图扩展复测均在报告中。复跑密集大图对照：
-
-```sh
-.venv/bin/python benchmarks/dense_tiles.py \
-  --baseline-root runs/performance/dense-tiles-20261127/baseline-source \
-  --cases real-dense real-dense-fast --frames 64 --steps 64 \
-  --output runs/performance/dense-tiles-recheck
-```
-
-
-## 批量运行
-
-`train`、`quantize` 和 `evaluate` 都接受图片目录。每张图单独拟合，结果位于输出目录的同名子目录下。批量加载权重时，`--checkpoint` 指向原运行目录。用 `--checkpoint-name` 选取每张图目录中的最佳权重。
-
-```sh
+# Fit a directory: one checkpoint per image
 python -m gaussianimage train ./photos --backend metal --model rs \
   --points 5000 --iterations 3000 -o runs/rs
 
-python -m gaussianimage quantize ./photos --backend metal \
-  --checkpoint runs/rs --iterations 3000 -o runs/rs-quantized
-
-python -m gaussianimage evaluate ./photos --backend metal \
-  --checkpoint runs/rs-quantized --checkpoint-name gaussian_model.best.pth.tar -o runs/rs-eval
+# Optional quantization-aware fine-tuning of a fitted 2D checkpoint
+python -m gaussianimage quantize photo.png --backend metal \
+  --checkpoint runs/photo/gaussian_model.pth.tar --iterations 1000 -o runs/photo-qat
 ```
 
-## 移植与验证
+Commands default to `--backend cpu`; add `--backend metal` for GPU execution. `train` defaults to Cholesky, 2,000 points and 1,000 iterations; the 30K/50K example sets these explicitly. Select `--model rs` or `3dgs` for another model. Training saves a checkpoint, reconstruction, loss/PSNR history and metrics. `--checkpoint` warm-starts fitted unquantized weights; this CLI warm start does not restore the entire optimizer state.
 
-- C++ 和 Metal 共享投影、分块、球谐、光栅化及其反向计算源码。2D Metal 渲染路径保留中间数据，前向和反向各提交、等待一次。CLI 的未量化 2D Metal 训练进一步将参数变换、L2 损失、反向和 Adan 串入每批最多 16 步的一次提交、等待；量化和其他损失保留 PyTorch 路径。
-- 保留上游公式、alpha 阈值和反向传播系数。全部主线选项保留 RGB sum 首 256 个交点及其反向成员选择。GPU 梯度并行归约、数学设置和累加顺序也会造成浮点差异。
-- Python 中可通过 `with use_backend("metal"):` 选择后端，函数从 `gsplat.backend` 导入。原生算子接收 CPU 张量、使用 float32 数据，并按 16×16 分块。
-- 本项目在 Apple Silicon 上验证。运行 `python -m unittest discover -s tests` 检查 C++ 路径，或运行 `GI_TEST_METAL=1 python -m unittest discover -s tests` 对照同一输入在 CPU 和 Metal 上的渲染与梯度。
+`train`, `quantize` and `evaluate` accept directories with unique image filename stems. For batch evaluation, point `--checkpoint` to the run root; use `--checkpoint-name gaussian_model.best.pth.tar` for the best QAT weights. Rendering an upstream bare state dict without size metadata requires `--size WIDTH HEIGHT`. MS-SSIM is `null` when the short side is ≤160 pixels. Images are EXIF-oriented and converted to RGB.
 
-### 算子级测速
+### Selecting execution settings
 
-`benchmarks/benchmark.py` 在独立进程中测量训练或渲染，报告端到端 median / p95、原生算子耗时、Metal GPU 时间戳、缓冲区分配与复制、进程 RSS 和 PyTorch 算子内存事件。首次调用与预热耗时另记，稳态计时默认预热 5 次、测量 20 次。PyTorch 的详细 profiler 单独执行 3 次。
+The CLI exposes `--metal-math precise|raster-fast|fast`, `--metal-sort stable|unordered`, `--metal-raster legacy|ellipse|subgroup16|ballot|balanced`, `--metal-training auto|gpu|autograd` and `--precision fp32|bf16`. Training defaults to precise / stable / balanced / auto / fp32; inference separately uses fast exponentials and unordered accumulation. `--metal-sort` controls ordinary-tile training order and does not force stable inference.
+
+`fast-combined` is a benchmark profile: `math_mode=fast`, `sort_mode=unordered`, `training_exp=fast`. Use the `--profiles fast-combined` command below to reproduce all its settings. Passing only `--metal-math fast --metal-sort unordered` to the CLI does not also switch training exponentials. Python callers can configure resident training through `gsplat.backend.use_metal_options(training_exp="fast", math_mode="fast", sorting="unordered")`.
+
+## Design and semantics
+
+The 2D Metal path keeps parameters, targets, L2 loss, backward work and Adan state on the GPU, submitting up to 16 steps per batch while respecting StepLR boundaries and tail batches. FP32 backward reduces per Gaussian; fused projection/packing and raster/MSE, bounded buffer reuse and byte-validated activation caching reduce overhead. Unquantized 2D fitting uses resident training by default. `--metal-training autograd` selects the PyTorch loss/optimizer path; QAT and 3DGS retain their existing path.
+
+Both mainline backends preserve `upstream-first-256`: the first 256 intersections per tile, matching backward membership, original alpha cutoff and gradient coefficients. `balanced` combines conservative ellipse bounds, 16-lane backward reduction and ballot masks. `legacy` disables these three while retaining other mainline optimizations. Dense tiles retain CPU-compatible sorting. Floating-point accumulation order can change rounding and training trajectories.
+
+Native Metal interfaces take CPU FP32 parameters and use 16×16 tiles. Inputs beyond compact ID/tile capacity use a general path; practical limits depend on memory. Resident trainers and renderers capture parameters/options at creation; rebuild sessions after changing captured inputs. Mainline rejects exploration checkpoints tagged with full-sum semantics. Untagged old state dicts require source verification.
+
+## Main benchmark comparison
+
+Source: [completed report](reports/paper-final-results-20261129.md) and [structured results](reports/paper-final-results-20261129.json). Local Apple M4 / Metal is compared with published NVIDIA V100 / CUDA results. Only four groups have matching speed references: Table 1 Kodak-24 / DIV2K X2-100 Cholesky 70K, and Table 3 Kodak-24 Cholesky/RS 30K. Each configuration has 172 fits from 124 distinct source images: 50,000 steps, L2, Adan, lr=0.001 halved every 20K steps, and the official continuous RNG initialization sequence.
+
+| Profile | Dataset/model/points | Local train s | Paper train s | Paper/local time | FPS | % paper FPS | PSNR dB | MS-SSIM |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| current | kodak/cholesky/70K | 69.25 | 106.59 | 1.539× | 1291.4 | 61.7% | 44.13765 | 0.9984964 |
+| current | div2k/cholesky/70K | 83.42 | 120.76 | 1.448× | 1118.8 | 64.4% | 39.52532 | 0.9975191 |
+| current | kodak/cholesky/30K | 42.42 | 91.06 | 2.147× | 2011.2 | 78.4% | 38.56505 | 0.9960795 |
+| current | kodak/rs/30K | 41.48 | 98.55 | 2.376× | 2027.7 | 87.4% | 38.83597 | 0.9963574 |
+| fast-combined | kodak/cholesky/70K | 62.49 | 106.59 | 1.706× | 1362.6 | 65.1% | 44.04869 | 0.9984556 |
+| fast-combined | div2k/cholesky/70K | 76.66 | 120.76 | 1.575× | 1077.4 | 62.0% | 39.52259 | 0.9975212 |
+| fast-combined | kodak/cholesky/30K | 38.87 | 91.06 | 2.343× | 2030.8 | 79.2% | 38.57382 | 0.9960859 |
+| fast-combined | kodak/rs/30K | 38.05 | 98.55 | 2.590× | 2017.5 | 86.9% | 38.84046 | 0.9963701 |
+
+
+Times are mean training-loop seconds per image, excluding construction, compilation, export and disk I/O; raw results separately record `fit_ready_seconds` and `export_seconds`. FPS is the arithmetic mean of per-image rates: one quality evaluation precedes 100 complete `model()` calls including GPU completion and CPU image output. It is separate from prepared-render or GPU-batch throughput. Unchanged CPU activations are byte-validated and cached locally. Cross-device ratios describe reported values, not same-hardware implementation speedups.
+
+DIV2K 30K has matching quality references only, so no speed reference is invented. Process RSS and Metal allocations measure different things and must not be added. See [comparison boundaries](benchmarks/PAPER_COMPARISON_LIMITS.md).
+
+### All 15 mainline training profiles
+
+| Profile | Train speed vs current | Group mean ΔPSNR dB | Worst image ΔPSNR | Loss >0.1dB /172 |
+| --- | --- | --- | --- | --- |
+| current | 1.000–1.000× | +0.00000…+0.00000 | +0.00000 | 0 |
+| single-step | 0.704–0.844× | -0.00000…+0.00000 | -0.00000 | 0 |
+| batch-4 | 0.931–0.970× | -0.00000…-0.00000 | -0.00000 | 0 |
+| batch-8 | 0.976–0.998× | -0.00000…-0.00000 | -0.00000 | 0 |
+| stable-reduction | 0.999–1.013× | -0.00000…+0.00000 | -0.00000 | 0 |
+| training-fast-exp | 1.027–1.049× | -0.03110…+0.00649 | -0.39285 | 6 |
+| raster-fast | 0.855–0.943× | -0.00571…+0.00255 | -0.25972 | 9 |
+| full-fast | 1.040–1.049× | -0.07804…+0.01351 | -0.53554 | 12 |
+| unordered-training | 1.016–1.036× | -0.09384…+0.00230 | -0.42122 | 13 |
+| fast-combined | 1.088–1.108× | -0.08896…+0.00878 | -0.44719 | 16 |
+| bf16 | 0.521–0.565× | -0.11625…+0.01209 | -0.67252 | 14 |
+| legacy-raster | 0.847–0.911× | -0.08092…+0.00318 | -0.34828 | 13 |
+| ellipse-only | 0.983–1.043× | -0.03994…+0.00838 | -0.54132 | 9 |
+| subgroup16-only | 0.778–0.815× | -0.04914…+0.00444 | -0.67709 | 7 |
+| ballot-only | 0.860–0.915× | -0.08092…+0.00318 | -0.34828 | 13 |
+
+
+`fast-combined` trains 8.8%–10.8% faster across the four groups, but the worst image loses 0.44719 dB PSNR and 16/172 images lose more than 0.1 dB, so it remains optional. BF16 compresses only local color/opacity gradients; master parameters, geometry, loss and optimizer remain FP32, and this implementation trains more slowly. Batch 16 outperforms 1/4/8. Training configurations were measured sequentially with one seed; differences near 1% do not establish a reliable benefit.
+
+### Same-checkpoint inference and historical 24MP results
+
+Each of 344 checkpoints was evaluated with fast/unordered, fast/stable and precise/stable in rotated order, with no retraining. Against fast/unordered, paired geometric mean speed is 0.9742× / 1.0088× for stable on current / fast-combined weights, and 0.9265× / 0.9634× for precise/stable. Maximum absolute PSNR change is <1e-6 dB. Stable ordering has no consistent advantage; inference retains fast/unordered defaults.
+
+The earlier [full-resolution 24MP study](reports/final-results-20261126.md) used 11 images, 50K/100K/200K points and 20K steps: mean PSNR 30.642/32.970/34.910 dB and synchronous FPS 166.0/137.3/132.1. The 100K set contains a dense-tile outlier and GPU batching was available for 10/11 images. These historical code/automatic-routing results do not represent current mainline. A subsequent [dense-tile fix](reports/dense-tiles-20261127.json) measured one checkpoint in paired short runs: 127.3→75.1 ms/train step and 12.8→6.5 ms synchronous inference; this does not replace a full 24MP rerun.
+
+### CPU / Metal port baseline (historical version)
+
+The early [paired CPU/Metal matrix](reports/performance.md) measured 30K points on the same M4 with matching initial weights, five warmups and 20 timed calls. These ordinary-timing medians describe the port’s starting point, before later resident-training optimizations; do not divide them by the final 50K results above.
+
+| Case | CPU ms | Metal ms |
+| --- | --- | --- |
+| Kodak Cholesky initial training | 227.042 | 16.653 |
+| Kodak Cholesky initial rendering | 125.220 | 5.883 |
+| DIV2K Cholesky initial training | 212.389 | 19.494 |
+| DIV2K Cholesky initial rendering | 125.517 | 9.030 |
+
+## Reproduction and validation
+
+Provide Kodak at `dataset/kodak/kodim01.png`…`kodim24.png`, and DIV2K validation bicubic X2 at `dataset/DIV2K_valid_LR_bicubic/X2/0801x2.png`…`0900x2.png`. Obtain these datasets separately; benchmarks validate filenames, sizes and hashes.
 
 ```sh
-.venv/bin/python benchmarks/benchmark.py dataset/kodak/kodim01.png \
-  --backend metal --phase train --points 30000 --threads 2 \
-  --output runs/performance/kodak-metal-train.json
+# Inspect the plan; no training
+./benchmarks/run_mainline_paper.sh --dry-run --profiles current fast-combined
 
-.venv/bin/python benchmarks/suite.py
-.venv/bin/python benchmarks/report.py
+# Small functional run; never a full paper comparison
+./benchmarks/run_mainline_paper.sh --smoke --profiles current --output runs/paper-smoke-docs
+
+# New complete run of selected profiles; expensive
+./benchmarks/run_mainline_paper.sh --profiles current fast-combined --output runs/paper-reproduce
+
+# Rebuild the completed local report without training (requires existing run artifacts)
+.venv/bin/python benchmarks/continuations/report_paper_completed.py
+
+# Regression suites
+python -m unittest discover -s tests
+GI_TEST_METAL=1 python -m unittest discover -s tests
 ```
 
-完整矩阵覆盖两张真实图、三种模型、CPU 与 Metal 的训练和渲染，另含已有的 1,000 步 Cholesky 权重。已训练场景读取 `runs/reproduction/metal-precise-*/step-1000.pth.tar`。矩阵逐个执行 32 个短时场景，原始计时及 Chrome trace 位于 `runs/performance/full/`，汇总报告和 CSV 位于 `reports/`。
+Raw results live in Git-ignored `runs/paper-mainline-options-20261127/`. The [continuation entry](benchmarks/continuations/README.md) is for that revised existing queue, which is now complete. Do not resume that directory with the original all-options entry; use a fresh output directory for new experiments. The original default plan contains 20 profiles, distinct from these 15 completed training profiles plus reused-checkpoint inference. QAT/codec, autograd, disabled caching, spin waiting and auxiliary diagnostics are excluded from this completed comparison.
 
-### Metal 优化
+## Repository and branch documentation
 
-优化前的代码和测速报告保存在提交 `59342d5`，标签为 `metal-performance-baseline`。当前 Metal RGB 光栅器使用 tile 缓存和寄存器累加。2D 求和反向采用 SIMD 局部归约与按 Gaussian 的二次合并，3DGS 反向采用 SIMD 归约。共享缓冲区按调用线程缓存复用。
+| Path | Purpose |
+| --- | --- |
+| `gaussianimage.py` | Training, quantization, rendering and evaluation CLI |
+| `gaussianimage_cholesky.py`, `gaussianimage_rs.py` | 2D models and optimizer integration |
+| `gsplat/` | Python bindings, CPU/Metal kernels, resident training/rendering |
+| `benchmarks/` | Benchmarks, paper protocols and diagnostics |
+| `reports/` | Versioned results, CSV exports and provenance |
+| `docs/branches/` | Bilingual design/results for every local branch |
+| `tests/` | CPU / Metal correctness and boundary checks |
 
-2D 使用 GPU 分桶和普通 tile 排序；各主线模式在密集求和 tile 或超出 GPU 排序容量时保留 CPU 兼容排序；3DGS 的有序 alpha 混合仍使用原路径。以下报告记录的是各自历史版本。
 
-优化前后的耗时、内存及画质对照见 [Metal 优化报告](reports/metal-optimization.md)。单独复测 Metal 可运行以下命令。
+See the [branch index](docs/branches/README.md) for all 26 local branches: main, 24 explorations and one evidence archive. Each has bilingual documentation describing design, measurements, reproduction and limitations, with source commits and summarized evidence in `results.json`. Exploration branches remain historical snapshots and do not inherit the mainline 50K results. See [historical development notes](docs/development-history.zh-CN.md) for the detailed optimization history.
 
-```sh
-.venv/bin/python benchmarks/validate_metal.py
-.venv/bin/python benchmarks/suite.py --backends metal --output runs/performance/optimized
-.venv/bin/python benchmarks/compare_metal.py
-```
+## Attribution and license
 
-在提交 `7912ec3` 的基础上，2D 模型的普通训练、量化训练和解码均使用 GPU 驻留路径。计算图持有前向状态，反向结束后可复用缓冲区；交点容量不足会增加同步，legacy 的密集兼容排序也会增加同步。公开的 `xys`、`radii`、最终图像和参数梯度继续通过 CPU 张量接口返回。3DGS 保留上一轮路径。
-
-复制与同步次数、算子 GPU 耗时、RSS / Metal 资源占用和 1,000 步画质结果见 [中间数据驻留报告](reports/metal-residency.md)。驻留减少往返复制，同时增加需要保留到反向的 Metal 资源。普通测速每个方向只提交一次；分段诊断为了获取 GPU 时间戳，按阶段提交并在最后统一等待。
-
-```sh
-.venv/bin/python benchmarks/suite.py --backends metal --output runs/performance/resident
-.venv/bin/python benchmarks/validate_metal.py --output runs/performance/resident-validation.json
-.venv/bin/python benchmarks/compare_resident.py
-```
-
-交错复测由 `benchmarks/paired_resident.py --baseline-root /path/to/7912ec3-source` 执行，需要一份从基线提交导出的源码；每轮交换新旧版本的执行顺序。原始测量和训练文件保存在 `runs/performance/`，Git 中保存代码与汇总报告。
-
-### 全 GPU 训练与精度实验
-
-基于 `e5f80c3` 的损失/优化器迁移、算子时间、内存和重复 1,000 步画质测试见 [全 GPU 训练与 BF16 报告](reports/metal-training.md)。报告同时记录 FP32 运行波动，以及 BF16 引入的额外舍入。
-
-```sh
-GI_TEST_METAL=1 .venv/bin/python -m unittest discover -s tests
-.venv/bin/python benchmarks/validate_training.py
-.venv/bin/python benchmarks/benchmark.py dataset/kodak/kodim01.png \
-  --backend metal --phase train --training-engine gpu --precision fp32 \
-  --output runs/performance/gpu-training.json
-```
-
-Python 中可在 `use_backend("metal")` 范围内使用 `with MetalTrainer(model, target) as trainer:`，从 `gsplat.training` 导入。调用 `trainer.step()` 不更新 CPU 模型镜像；需要读参数或调用模型重建时，先调用 `trainer.sync()`。正常离开上下文会导出参数和 Adan 状态。训练器支持未量化的 2D L2、单参数组 Adan（不含梯度裁剪）和 StepLR。
-
-`trainer.step_many(8)` 在支持固定 tile 列表的 FP32 场景中每步使用 10 个 dispatch，math/sort 选项保持该路径，整批提交并等待一次。固定列表用 16 位 ID，遇到密集 tile 时从首个未完成的步骤改走通用分桶；各主线光栅模式均保留密集 tile 的 CPU 兼容排序。`trainer.geometry()` 在导出时重建连续的 32 位列表。
-
-FP32 训练初始化时建立一次按图像位置排序的反传工作表。光栅反传按这张表访问 Gaussian，参数和梯度仍按原始 ID 存放。默认允许更多具有有限保守覆盖界的 Gaussian 使用紧凑像素遍历，减少无贡献遍历并改变部分 FP32 求和顺序。使用 `use_metal_options(training_reduction="stable")` 可恢复此前较严格的条件数门槛。
-
-未量化 2D Metal 推理默认使用快速 FP32 指数、FMA 和普通固定 tile 内的无序累加。全部主线模式均保留密集 tile 的 first-256 成员。可用 `use_metal_options(inference_exp="precise")` 选择精确指数、分离乘加；`inference_sort="stable"` 恢复普通 tile 的稳定顺序，`raster_mode="legacy"` 关闭新增光栅组合。常驻训练默认使用精确指数，`use_metal_options(training_exp="fast")` 可试验训练快速指数。此前保持 legacy 截断的 108 个正式 checkpoint 快速渲染实验中，图像最大绝对差为 6.56e-7，采样的 8 位 RGB 每张最多 18 个通道值相差一级；这不是当前 balanced 的全输入误差界。无序累加的末位可随调度变化。
-
-### FP32 光栅反向与排序
-
-在 `60bf689` 基础上，2D 排序省去冗余的 64 位深度键，使用 SIMD 前缀和与寄存器内 ID 排序；光栅化使用对齐的 Gaussian 参数缓存，反向复用横坐标计算并跳过精确无贡献的像素。该历史版本保留原 alpha 门槛、首批 256 交点和密集排序回退；当前默认 balanced 的变化见上文，默认精度仍为 FP32。
-
-[FP32 光栅反向与排序报告](reports/metal-raster-sort.md) 包含两轮交错测速、排序子阶段时间、RSS/Metal 资源峰值、1,000 步画质以及与旧 GPU 实现的逐位中间结果对照。报告中的单步接口每步提交并等待一次，回读 52 字节。
-
-```sh
-.venv/bin/python benchmarks/raster_sort_suite.py --baseline-root /path/to/60bf689-source
-.venv/bin/python benchmarks/compare_raster_sort.py
-```
-
-### 论文画质实验
-
-```text
-dataset/
-├── kodak/                      # kodim01.png 至 kodim24.png
-├── DIV2K_valid_HR/              # 0801.png 至 0900.png，验证集原图
-└── DIV2K_valid_LR_bicubic/X2/   # 0801x2.png 至 0900x2.png，论文评估输入
-```
-
-论文的 DIV2K 画质实验使用官方 bicubic ×2 验证集。论文表 5 使用 Cholesky、30,000 个高斯和 50,000 步 Adan 训练。下面用相同模型、点数和初始种子做 1,000 步短期对照。参见 [arXiv v5 表 5](https://arxiv.org/html/2403.08551v5#A3.T5) 和 [DIV2K 数据集主页](https://data.vision.ee.ethz.ch/cvl/DIV2K/)。
-
-```sh
-for backend in cpu metal; do
-  python -m gaussianimage train dataset/kodak/kodim01.png --backend "$backend" \
-    --model cholesky --points 30000 --iterations 1000 --seed 1 -o "runs/quality/kodim01-$backend"
-  python -m gaussianimage train dataset/DIV2K_valid_LR_bicubic/X2/0801x2.png --backend "$backend" \
-    --model cholesky --points 30000 --iterations 1000 --seed 1 -o "runs/quality/0801x2-$backend"
-done
-
-python -m gaussianimage evaluate dataset/kodak/kodim01.png --backend cpu \
-  --checkpoint runs/quality/kodim01-metal/gaussian_model.pth.tar -o runs/quality/kodim01-cpu-eval
-```
-
-上游版本为 [GaussianImage `d53393b`](https://github.com/Xinjie-Q/GaussianImage/tree/d53393bee7c9fbb24e3510614e3ff2c85b8fbbc1) 和其子模块 [gsplat `bcca3ec`](https://github.com/XingtongGe/gsplat/tree/bcca3ecae966a052e3bf8dd1ff9910cf7b8f851d)。保留 [GaussianImage 的 MIT 许可](LICENSE)、[gsplat 的 Apache-2.0 许可](gsplat/LICENSE) 和 [GLM 许可](gsplat/native/glm-LICENSE)。
-
-引用请使用原论文 [GaussianImage: 1000 FPS Image Representation and Compression by 2D Gaussian Splatting](https://arxiv.org/abs/2403.08551)。
-
-
-### 无原子链表反向与常驻前向渲染
-
-FP32 2D 反向现在由每个 SIMD group 独占一个 Gaussian，直接归约并写出梯度，删除生产路径的 tile partial、原子 Heads/Next 链表和二次归约。前向采用 64 线程、每线程四像素、64 Gaussian 分批暂存，复用参数读取和横坐标计算。该历史版本默认保留 FP32 精确数学与稳定 ID 顺序。详细算子时间、内存、排序/fast math 消融和两数据集 1000 步结果见 [前向与反向优化报告](reports/metal-forward-backward.md)。
-
-可分别试验快速数学与无序累加：
-
-```sh
-python gaussianimage.py train dataset/kodak/kodim01.png --backend metal \
-  --iterations 1000 --metal-math raster-fast -o runs/raster-fast
-python gaussianimage.py train dataset/kodak/kodim01.png --backend metal \
-  --iterations 1000 --metal-math fast --metal-sort unordered -o runs/fast-unordered
-```
-
-`--metal-math precise` 是默认值；`raster-fast` 仅加速光栅内核，`fast` 对常驻训练/渲染的全部内核启用快速 FP32 数学函数、FMA 和编译器浮点优化。它们没有切换到 BF16。训练指标记录运行选项，非默认模式额外报告 `precise_reference`，用精确渲染器评估最终 FP32 权重。
-
-在 legacy 中，`--metal-sort unordered` 只跳过普通 tile 的 ID 排序，密集 tile 仍保留 first-256 的兼容排序。balanced 也保留相同的密集 first-256 选择。FP32 加法次序会影响舍入与训练轨迹；3DGS 的透明度合成继续按深度排序。
-
-固定权重连续渲染可复用投影和分桶结果：
-
-```python
-from gsplat.backend import use_backend, use_metal_options
-from gsplat.rendering import MetalRenderer
-
-# model 是已加载权重的未量化 Cholesky/RS CPU float32 模型。
-with use_backend("metal"), use_metal_options(math_mode="precise"):
-    with MetalRenderer(model) as renderer:
-        renderer.render(readback=False)  # 像素留在 GPU；本接口每帧仍等待完成
-        image = renderer.readback()      # 需要时再取 CPU NCHW 图像
-        rates = renderer.benchmark(200)  # 批量 GPU 栅格吞吐，排除准备、回读和显示
-```
-
-`MetalRenderer` 捕获创建时的权重；训练更新后需重建。`evaluate --benchmark N` 继续报告含投影、排序、回读的 `rendering_fps`，另外报告复用预处理的 `prepared_gpu_fps` 和批量 wall time，二者测量范围不同。Python 创建的训练器、渲染器和 autograd 图会保留创建时的数学/排序选项。
-
-## Metal 深度性能诊断
-
-[深度测速与瓶颈报告](reports/metal-deep-profile.md) 包含 GPU pass 时间戳、CPU 提交/排队/唤醒、真实分配与复制字节、Xcode 硬件缓存 miss/带宽/occupancy、固定几何回放，以及桌面争用对尾延迟的影响。正式延迟不启用分阶段采样；诊断单独运行，并测量诊断扰动。
-
-```sh
-.venv/bin/python benchmarks/deep_profile.py --suite --rounds 3 --repeats 100 \
-  --output runs/performance/deep-profile/reproduction
-.venv/bin/python benchmarks/report_deep_profile.py \
-  --input runs/performance/deep-profile/reproduction --output reports/metal-deep-profile-data
-MTL_CAPTURE_ENABLED=1 .venv/bin/python benchmarks/deep_profile.py \
-  dataset/kodak/kodim01.png --rounds 1 --repeats 10 --capture-mode passes \
-  --capture runs/performance/training-passes.gputrace --output runs/performance/capture.json
-```
-
-`GSPLAT_METAL_PROFILE_MODE` 只在 `profile_kernels` 范围内生效：`production` 保留单 encoder，`passes` 用单 command buffer 的多个 encoder，`counters` 在这些 encoder 边界采样 GPU 时间戳，`split` 则逐阶段提交（原诊断行为，默认）。M4 公开 API 只支持 pass 边界时间戳；更完整的硬件计数器需在 Xcode 打开 `.gputrace`，勾选 **Profile after replay**，进入 Performance → Counters → Share → Export Encoder Counters。硬件回放会改变调度和缓存状态，不能代替普通延迟。
-
-`benchmarks/benchmark.py --preheat 200` 可在重置权重前额外预热，减少 GPU 频率爬升对短时测速的影响。完整消融使用 `benchmarks/run_raster_ablation.py`，报告由 `benchmarks/compare_raster_ablation.py` 生成。`trainer.geometry()` 在 FP32 下按需重算诊断局部梯度，额外分配和 GPU 工作不属于生产训练路径。
-
-
-### 主线前向与训练优化
-
-[主线优化与数值验收报告](reports/metal-mainline-optimization.md) 记录 Cholesky/RS 的前向、训练和量化解码对照。光栅前向用行列覆盖位图减少无贡献计算，训练融合光栅与 MSE 图像梯度，推理直接输出连续 NCHW。最终争用窗口中 Cholesky 完整前向加速约 1.64–1.97 倍，默认每步 16 个 dispatch。四组 1,000 步训练的最终权重和重建均与旧版逐位一致，量化链路也完成逐位验收。完整计时边界、原始样本和标量 loss 舍入差异见报告。
-
-### Kodak 30K 前向渲染测速
-
-完整跑 Kodak-24、DIV2K bicubic ×2 验证集 100 张及 Cholesky/RS 两种模型，可使用 `benchmarks/paper_full_suite.py`。对应论文表 3、表 5 加 0.5 模型行的 30K/50K 设置从头训练共 248 个场景。全部正式测量先完成，再启动独立诊断进程；汇总内存只取正式进程，诊断不进入整体计时或峰值。支持逐场景续跑。启动命令、计时边界与内存口径见[完整测试说明](benchmarks/PAPER_FULL_SUITE.md)。
-
-Cholesky 与 Scale-Rotation 均支持共享输入和完整推理。标准 30K 稀疏场景的 precise、stable 路径使用四个 dispatch。CPU 激活按原始参数逐字节检查后复用，参数变化立即重算，每帧仍重新投影、分桶和光栅化；普通 tile 可按推理顺序选项执行 GPU 排序或无序累加，密集 tile 可复用严格核验的 CPU 排列。30K 参数快照约增加 0.57 MiB。输出池最多保留 8 个空闲图像 allocation；容量按设备推荐工作集的 1/32 限制在 64–512 MiB，支持复用完整 24MP FP32 输出。闲置原生会话另按相同预算限制，较大点数也可保留几何资源和激活快照。历史测量、消融和数值验证见[CPU 参数与提交等待优化](reports/metal-latency-forward.md)。
-
-两种模型使用同一命令顺序测速，默认读取现有的 Kodak kodim01 30K、50,000 步权重，使用 precise FP32。
-
-```sh
-.venv/bin/python benchmarks/benchmark_render.py --both --paper --threads 1 \
-  --wait-mode spin --breakdown --output runs/performance/dual-render-latest.json
-```
-
-使用 --paper 按论文采用外层计时器测量每轮 100 次完整 model()，--breakdown 在普通计时结束后单独采集 CPU/native 与 GPU pass 诊断。--wait-mode spin 主动等待最多 2 ms 后转为阻塞，会增加 CPU 占用；默认 blocking，可用同一脚本对照。--parameter-cache off 可测每帧重算 CPU 激活。
-
-可加 --full-gpu-batch 测量每批 1/4/16/100 帧的完整 GPU 流水线。支持固定列表的场景每帧重做四个 dispatch，其余场景使用通用分桶，批末统一等待一次。该项使用构造时快照的 CPU 参数、只保留最后一帧回读，单独记录为 full_gpu_batches。提交策略和历史批次曲线见[提交和完成通知实验](reports/metal-submission-latency.md)。
-
-去掉 --both 并加 --all 可测 Cholesky 全部 24 张。--checkpoint 可指定单模型权重，--rs-checkpoint 可覆盖统一命令中的 RS 权重。--both --all 需要同时提供 --rs-checkpoint-root，目录应含 kodim01 至 kodim24 的已训练 RS 权重。脚本分别汇总两种模型。
-
-脚本默认预热 100 次，测量 5 轮，每轮 200 帧，保存均值 FPS、median/p95/p99 延迟、逐次样本、权重/代码指纹和设备状态。结果写入 runs/performance/render-benchmark.json。
-
-- full_cpu_output 为完整 model() 前向，逐帧检查 CPU 参数内容、按需重算激活，并执行投影、分桶/排序、光栅和完成等待，返回可直接访问的 CPU NCHW 图像。
-- prepared_cpu_output 复用固定模型的 GPU 预处理，每帧绘制、等待并复制出独立 CPU 图像。
-- prepared_gpu_batch 每批绘制 100 帧，报告 GPU 平均单帧耗时和吞吐。
-
-[本轮前向优化记录](reports/metal-render-forward.md) 说明共享内存输出、投影/打包融合和覆盖掩码缓存。完整前向的 CPU 图像直接持有完成后的 Metal Shared allocation，Tensor 和切片决定其存储生命周期；后续渲染使用独立 allocation。MetalRenderer 构造时快照权重并预计算覆盖掩码，每帧继续执行 Gaussian 的 exp、颜色加权和累加。
-
-### Kodak 全集：论文设置及 fast math 对照
-
-手动启动（默认顺序运行 precise、raster-fast、fast，全部 FP32）：
-
-```sh
-OMP_NUM_THREADS=2 VECLIB_MAXIMUM_THREADS=2 .venv/bin/python benchmarks/kodak_paper.py
-```
-
-默认对齐论文表 3：Kodak 原分辨率 24 张、Cholesky、30,000 Gaussian、50,000 步、L2/Adan、初始 lr=0.001，每 20,000 步减半。50,000 Gaussian 是上游代码的默认参数，不是表 3 的点数；如需这一预算，用 `--points 50000 --output runs/kodak-50k`，脚本不会将其自动与表 3 比较。
-
-- `--dry-run` 仅检查文件存在并打印配置，不训练、不创建结果目录。
-- `--math precise` 只跑精确组；默认三组各自独立进程、相同 seed 和图像顺序，禁止并发 GPU 测速。复现该历史三组协议时使用 `GSPLAT_METAL_RASTER=legacy` 关闭新增光栅归约选项。
-- 按上游仅在全集开始时设 seed，图像之间连续使用随机数流。已完成图像保存 RNG 状态；重复相同命令会跳过它们并恢复随机数流。中断中的那张图从头重跑，避免把分段训练时间误当完整时间。
-- 训练计时只含完整训练循环及每 10 步的进度更新、必要 GPU 完成等待；编译预热使用丢弃模型并恢复 RNG，初始化/目标上传、最终参数导出、评估、读写盘均在区间外。
-- 前向先做一次质量评估，再对完整 `model()` 渲染 100 次取平均，包含每次投影、分桶/排序、光栅、等待和 CPU 图像回读/布局转换，不复用预处理，不计磁盘操作。CUDA 原版输出留在 GPU，且上游计时未显式 synchronize；本脚本保留同步完成与 CPU 回读，因此不把异步提交或仅 GPU 栅格当作论文 FPS。
-- 每组既报告自身渲染器的 PSNR/MS-SSIM，也统一用 precise 渲染最终 FP32 权重，报告 `reference_psnr/reference_ms_ssim`。跨模式质量比较使用后者。
-
-结果默认在 `runs/kodak-paper-table3/`。各模式保存逐图权重、重建 PNG、`metrics.json`、`summary.json/summary.csv`；三组完成后根目录生成 `comparison.json/comparison.csv`，列出精确参考画质差异、训练加速比与 FPS 比。全集 FPS 按上游取逐图 FPS 的算术平均，同时另列平均延迟的倒数。配置、输入文件和代码指纹不同会拒绝混用旧输出目录。只有 24 张全部完成且设置匹配时，才生成论文表 3 的比较项；M4 与 V100 的硬件差异仍需保留。
-
-
-### 原始 24MP 大图测试
-
-统一入口 `./benchmarks/run_paper_comparison.sh` 在未量化表示和可选路径比较完成后，追加 `dataset/big_images` 的原始分辨率测试。也可单独启动：
-
-```sh
-./benchmarks/run_big_images.sh
-```
-
-默认 11 张 × 50K/100K/200K Gaussian × 20K 步，共 33 组；每 2000 步保存权重和全尺寸 PNG，计算 PSNR/MS-SSIM、同步渲染 FPS、完整 GPU 批次 FPS，并记录训练/评估的耗时与内存，共 330 个快照。各 Gaussian 预算自动测速选择模型及通过 50K 画质对照的路径，保留快速推理优化。全分辨率 MS-SSIM 分条计算，不预先缩小图像。支持恢复最后一个完整快照的 Adan/StepLR 状态。设置、测量口径、内存定义和短跑预估见 [大图测试说明](benchmarks/BIG_IMAGES.md)。
-
-量化模型的无梯度 `forward_quantize()` 和 `decompress_wo_ec()` 也使用固定/通用列表、快速指数与 FMA 的推理路径。用 `use_metal_options(inference_exp="precise", inference_sort="stable")` 可恢复精确渲染选项，量化训练的可微前向保留其训练选项。
-
-正式入口会实时显示编码进度，同时保留 worker 日志。大图进度条显示当前场景、Gaussian 点数、轮次、速度、预计剩余时间，以及编码、保存、画质评估和渲染测速阶段。可用 `benchmarks/portability_audit.py --output runs/portable-check.json` 对独立于数据集的合成边界输入复查路径、分配和画质。
-
-统一完整测速入口已移除 QAT 与量化 codec 阶段，仅运行未量化表示训练、执行路径对照及原始大图测试。独立量化 API 和历史实验代码保留。
+Based on the [official GaussianImage repository](https://github.com/Xinjie-Q/GaussianImage) and [GaussianImage: 1000 FPS Image Representation and Compression by 2D Gaussian Splatting](https://arxiv.org/abs/2403.08551). Published comparison values follow the repository’s recorded v5 Table 1 / Table 3 references; see reports for provenance. Distributed under the [MIT License](LICENSE).

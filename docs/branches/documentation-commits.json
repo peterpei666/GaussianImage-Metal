@@ -1,0 +1,280 @@
+{
+  "date": "2026-11-29",
+  "mainline_status": "Mainline README, branch documentation mirrors and this manifest are included together in the mainline documentation commit.",
+  "method": "25 additive documentation commits plus 23 additive historical-CLI documentation corrections; atomic compare-and-swap ref transactions; no checkout or shared-index modification.",
+  "branches": [
+    {
+      "branch": "archive/evidence",
+      "source_commit": "d3e6b22b311711183adceed248eb967dbf08459a",
+      "documentation_commit": "9beb146541e09e0fa179fa757c2b32a6d7146448",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ]
+    },
+    {
+      "branch": "explore/forward-batch32",
+      "source_commit": "5142f3d8927e55fa9d6752e6d0b526599e29fc09",
+      "documentation_commit": "acc2889e59ce24232fa001999afedc0b2c647e97",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "7e34e6b75a6f98f32f0d70a07ceb80a2cc50dcad"
+    },
+    {
+      "branch": "explore/forward-exp2",
+      "source_commit": "11465414bf11656dd84d5b40b89565d43f18feba",
+      "documentation_commit": "15cb15d84464d3640e254b07c1c4ef6a18fb5bd6",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "f3527a96564b900b4ee1943e0f66cbeefdbb5ef0"
+    },
+    {
+      "branch": "explore/forward-pair",
+      "source_commit": "2b26f62922021cf20464edc4e731b3809c3e4847",
+      "documentation_commit": "dc1eb8ce25743c905da75c78668c53bf887e57ac",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "c55468134ae2348d04f018583b37904105757866"
+    },
+    {
+      "branch": "explore/forward-pixel",
+      "source_commit": "41eb29e291300ce4f664f3e29a75c396ac99b52e",
+      "documentation_commit": "824604dd7fc1e691fff802949c7a238cc7bb429b",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "30038b3ea8139898711deea53d5fe00cce22b4a8"
+    },
+    {
+      "branch": "explore/forward-quad",
+      "source_commit": "185fcc4ca876d28d68af456764881f3643eb6c6d",
+      "documentation_commit": "0f11a4d43237f463852c6db9a3d124b8692a01a1",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "ad07bec2e9d25d97d3b1eab7d49a221cc7614292"
+    },
+    {
+      "branch": "explore/forward-small",
+      "source_commit": "800ce3fe0e4aaa68cf6072bfca8862576e2d8826",
+      "documentation_commit": "d375704b52f9940e8ccb440e0fb37370781de6fe",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "e958adafe3991ab8c3f74df2820d54e1825aac8c"
+    },
+    {
+      "branch": "explore/forward-tight",
+      "source_commit": "dc9b4aa627ee24f9ec784a40eb49caf4caec7ae8",
+      "documentation_commit": "4e72dc56bfaf9868a1337a0e55e5820122bacfad",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "863976e30da70116fcfb4f190bee134492083731"
+    },
+    {
+      "branch": "explore/forward-tight-batch32",
+      "source_commit": "656c48e0413e74749f062c385c643591684fcab5",
+      "documentation_commit": "fea64675aec27e1e538c98bddf724532ecbe9a30",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "a016a92ed69823c08d7deb166e0e67a37471117a"
+    },
+    {
+      "branch": "explore/forward-wide",
+      "source_commit": "e6802f130b796419c446d7a081898028600127c9",
+      "documentation_commit": "904a304e4082f3cf3203722c464bcedaef2a500c",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "4d4af13ddca43ca4b03d18821d6f67270336b469"
+    },
+    {
+      "branch": "explore/forward-wide-batch32",
+      "source_commit": "e856a2279849ec3499941d98b44b2deb07de0a3d",
+      "documentation_commit": "a1bbca50cd034bf5dc1a48b1625eed7d7825a8c7",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "abd53ca1abe92a930391d58e13554add1613c721"
+    },
+    {
+      "branch": "explore/full-sum-forward-20261127",
+      "source_commit": "754696287f29c21655889b718d90cb0a94203689",
+      "documentation_commit": "ece9a14330d0b3a266cc8942608e151c70bac216",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ]
+    },
+    {
+      "branch": "explore/raster-ballot",
+      "source_commit": "bd25ade8199ae567a27e8f27e52463cc0df9e1e7",
+      "documentation_commit": "0e3fd5a3f08a4e716f4ae5d4492319bc456b56f4",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "9baa5f26dc3542cf28899d67bc8e22da0326674c"
+    },
+    {
+      "branch": "explore/raster-combo-all",
+      "source_commit": "7176fa988babf9584e454f6b09f9e95f946d0f9e",
+      "documentation_commit": "edbcbb697d2aa99136b58b6864cc7c0371067b06",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "18b55ae511b17a004418868a0b926a1cc1282534"
+    },
+    {
+      "branch": "explore/raster-combo-cutoff",
+      "source_commit": "510d5a8e380e798934b79e0497053c9a09b11921",
+      "documentation_commit": "da701884e459215e75afaab4a9ea49feb8b5a998",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "2da932ce7dd4c69f54ec7b901c020c1dce9f58b4"
+    },
+    {
+      "branch": "explore/raster-combo-half",
+      "source_commit": "397269cf55cce4bf307ce5cd816e0a3fb9e323cc",
+      "documentation_commit": "65a5a139c50d8a375e4fbcee8649b5b2c60b4c40",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "e6d466a6c91aa5a31f9464a3702581cdd14bce1c"
+    },
+    {
+      "branch": "explore/raster-combo3",
+      "source_commit": "445baeb014e985838301cc92e48745e0e5cfca2a",
+      "documentation_commit": "9467a67fc23237a8f6f0dd6eb4e1f8249f3c51a4",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "376ea25b232a36f34cdd86015651fb623ecaf480"
+    },
+    {
+      "branch": "explore/raster-combo4",
+      "source_commit": "9ec494163020083440e7401d6541999aba6d113f",
+      "documentation_commit": "2981d7b12f9b377da943276d08cf4eb9455aa90d",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "ba69db59afceb0f1d867e19f699a8ec2f8aa267a"
+    },
+    {
+      "branch": "explore/raster-cutoff",
+      "source_commit": "58e48a03337a884585fa6ccf77ab78fc78a0e03e",
+      "documentation_commit": "7dd7d3c627e35f65dafba4985e5703f249952dff",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "5c9546dd43d5cc3a6f98174c20209966a066a113"
+    },
+    {
+      "branch": "explore/raster-ellipse",
+      "source_commit": "cd53288b4c36e5954c871c0c480634a6b31995eb",
+      "documentation_commit": "9b2cd1c25b97c4f1350ba310315a8eff69fa2b00",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "cdd7c752fba2710cbc3a1891bd8ae61ee0137a30"
+    },
+    {
+      "branch": "explore/raster-gpu-all",
+      "source_commit": "d9165025b3526570675839f942d63ba276c87f8e",
+      "documentation_commit": "f6b7291e7f5405f0468d0f43e9961b4586d3a7ef",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "712c875bbd761c5eaad077a6d8a7cfc87de41bc1"
+    },
+    {
+      "branch": "explore/raster-gpu-ellipse",
+      "source_commit": "48aa5d053071595939895e3305adc9643456a5b3",
+      "documentation_commit": "3bc8bdb8eab13ae40bf8fe099ee3ac71b716f8a1",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "a8c3a710d5ad11d275a3db352a6895d561812969"
+    },
+    {
+      "branch": "explore/raster-gpu-subgroup",
+      "source_commit": "0c0c6645890b5568a812bcc919b555072a5b831f",
+      "documentation_commit": "314ae348e9f4f86dc14a2ce7dad4792ed356edc6",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "8eada345416b3bfea4dab38e46885e15d2ab5f1f"
+    },
+    {
+      "branch": "explore/raster-half-stage",
+      "source_commit": "09aa23ea817f577b886442281db90935607facdd",
+      "documentation_commit": "dae767d2228e9104b448d13d061d3274b00eaeb6",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "0859374bd1038523217de9b0407ae86382968022"
+    },
+    {
+      "branch": "explore/raster-subgroup16",
+      "source_commit": "1b6e194412f09bd8e9c6814d7b73a8e85f6ab997",
+      "documentation_commit": "fd5d6c57537d3da3e9181fc6ed98970e7e32a4b0",
+      "files": [
+        "README.md",
+        "README.zh-CN.md",
+        "results.json"
+      ],
+      "initial_documentation_commit": "60271e09da22526fde218272ad8f74210a007e1f"
+    }
+  ]
+}

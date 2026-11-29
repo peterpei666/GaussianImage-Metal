@@ -1,0 +1,75 @@
+{
+  "branch": "explore/raster-gpu-subgroup",
+  "documented_source_commit": "0c0c6645890b5568a812bcc919b555072a5b831f",
+  "documentation_date": "2026-11-29",
+  "measurement_reexecution": false,
+  "source_inventory": {
+    "branch": "explore/raster-gpu-subgroup",
+    "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+    "complete_snapshot": true,
+    "files": 468,
+    "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+    "preset_override": {
+      "raster": 5120
+    },
+    "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+    "commit": "0c0c6645890b5568a812bcc919b555072a5b831f",
+    "tree": "b99badf891a76aaef59976989f5c5060be4a5fcd"
+  },
+  "evidence_source": "reports/raster-optimization-20261127.json",
+  "variant": "gpu-subgroup",
+  "measurements": [
+    {
+      "case": "kodak-c",
+      "variant": "gpu-subgroup",
+      "source": "runs/performance/raster-search-20261127/combinations/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "cholesky",
+      "points": 30000,
+      "train_ms_per_step": 0.7014100022206549,
+      "full_forward_ms": 0.46331777339219116,
+      "psnr": 28.74945918414533,
+      "ms_ssim": 0.9778197407722473
+    },
+    {
+      "case": "kodak-r",
+      "variant": "gpu-subgroup",
+      "source": "runs/performance/raster-search-20261127/combinations/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "rs",
+      "points": 30000,
+      "train_ms_per_step": 0.6543735001760069,
+      "full_forward_ms": 0.4410916255437769,
+      "psnr": 29.5501331121638,
+      "ms_ssim": 0.982628583908081
+    },
+    {
+      "case": "div-c",
+      "variant": "gpu-subgroup",
+      "source": "runs/performance/raster-search-20261127/combinations/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "cholesky",
+      "points": 70000,
+      "train_ms_per_step": 1.610102332837414,
+      "full_forward_ms": 0.7831395996618085,
+      "psnr": 31.097860208952575,
+      "ms_ssim": 0.9804632067680359
+    },
+    {
+      "case": "div-r",
+      "variant": "gpu-subgroup",
+      "source": "runs/performance/raster-search-20261127/combinations/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "rs",
+      "points": 50000,
+      "train_ms_per_step": 1.1045092030835804,
+      "full_forward_ms": 0.7028239248029422,
+      "psnr": 28.241698273555137,
+      "ms_ssim": 0.920063316822052
+    }
+  ]
+}

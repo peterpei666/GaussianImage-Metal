@@ -1,0 +1,22 @@
+{
+  "branch": "explore/raster-combo-half",
+  "documented_source_commit": "397269cf55cce4bf307ce5cd816e0a3fb9e323cc",
+  "documentation_date": "2026-11-29",
+  "measurement_reexecution": false,
+  "source_inventory": {
+    "branch": "explore/raster-combo-half",
+    "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+    "complete_snapshot": true,
+    "files": 468,
+    "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+    "preset_override": {
+      "raster": 15360
+    },
+    "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+    "commit": "397269cf55cce4bf307ce5cd816e0a3fb9e323cc",
+    "tree": "723881e1bad27813cb19841fdee2114b80cd9d21"
+  },
+  "evidence_source": "reports/raster-optimization-20261127.json",
+  "variant": "balanced-half",
+  "measurements": []
+}

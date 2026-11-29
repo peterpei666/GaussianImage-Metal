@@ -1,0 +1,106 @@
+{
+  "branch": "explore/raster-gpu-all",
+  "documented_source_commit": "d9165025b3526570675839f942d63ba276c87f8e",
+  "documentation_date": "2026-11-29",
+  "measurement_reexecution": false,
+  "source_inventory": {
+    "branch": "explore/raster-gpu-all",
+    "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+    "complete_snapshot": true,
+    "files": 468,
+    "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+    "preset_override": {
+      "raster": 1024
+    },
+    "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+    "commit": "d9165025b3526570675839f942d63ba276c87f8e",
+    "tree": "e4c1a29f57caffc6458d03f48852923720ea52fd"
+  },
+  "evidence_source": "reports/raster-optimization-20261127.json",
+  "variant": "gpu",
+  "measurements": [
+    {
+      "case": "kodak-c",
+      "variant": "gpu",
+      "source": "runs/performance/raster-search-20261127/screen/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "cholesky",
+      "points": 30000,
+      "train_ms_per_step": 0.675123251916375,
+      "full_forward_ms": 0.4393687268020585,
+      "psnr": 28.75031583806814,
+      "ms_ssim": 0.9778010249137878
+    },
+    {
+      "case": "kodak-r",
+      "variant": "gpu",
+      "source": "runs/performance/raster-search-20261127/screen/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "rs",
+      "points": 30000,
+      "train_ms_per_step": 0.6208537501806859,
+      "full_forward_ms": 0.4455989757843781,
+      "psnr": 29.54846516409085,
+      "ms_ssim": 0.982617199420929
+    },
+    {
+      "case": "div-c",
+      "variant": "gpu",
+      "source": "runs/performance/raster-search-20261127/screen/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "cholesky",
+      "points": 70000,
+      "train_ms_per_step": 1.5506330440402962,
+      "full_forward_ms": 0.86352087528212,
+      "psnr": 31.105053884019714,
+      "ms_ssim": 0.9805199503898621
+    },
+    {
+      "case": "div-r",
+      "variant": "gpu",
+      "source": "runs/performance/raster-search-20261127/screen/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "rs",
+      "points": 50000,
+      "train_ms_per_step": 1.167609083960997,
+      "full_forward_ms": 0.5665166470862459,
+      "psnr": 28.232940312859782,
+      "ms_ssim": 0.9198163151741028
+    },
+    {
+      "case": "dense-r",
+      "variant": "gpu",
+      "source": "runs/performance/raster-search-20261127/dense-screen/results.json",
+      "iterations": 200,
+      "seed": 1,
+      "model": "rs",
+      "points": 100000,
+      "train_ms_per_step": 20.121134989894927,
+      "full_forward_ms": 6.804259125601675,
+      "psnr": 33.41809649064221,
+      "ms_ssim": 0.9463468194007874
+    }
+  ],
+  "historical_decision": "adopt: full GPU accumulation; explicit first-256 semantic change",
+  "relative_summary": {
+    "train_speedup_mean": 1.0495633335373196,
+    "train_speedup_range": [
+      0.9588142334921688,
+      1.107768779750166
+    ],
+    "quality_delta_range": {
+      "psnr": [
+        -0.008274218727525096,
+        0.006027039464328254
+      ],
+      "ms_ssim": [
+        -5.513429641723633e-05,
+        7.802248001098633e-05
+      ]
+    }
+  }
+}

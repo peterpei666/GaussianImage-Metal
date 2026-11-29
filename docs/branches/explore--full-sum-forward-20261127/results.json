@@ -1,0 +1,255 @@
+{
+  "branch": "explore/full-sum-forward-20261127",
+  "documented_source_commit": "754696287f29c21655889b718d90cb0a94203689",
+  "documentation_date": "2026-11-29",
+  "measurement_reexecution": false,
+  "source_inventory": {
+    "branch": "explore/full-sum-forward-20261127",
+    "commit": "754696287f29c21655889b718d90cb0a94203689",
+    "type": "complete pre-restoration workspace"
+  },
+  "evidence_source": "reports/forward-validation-20261127.json",
+  "measurements": [
+    {
+      "case": "kodak-c",
+      "model": "cholesky",
+      "points": 30000,
+      "size": [
+        768,
+        512
+      ],
+      "full_ms": [
+        0.46506047716926935,
+        0.46453716914887383
+      ],
+      "full_speedup": 1.0011265148520931,
+      "gpu_median_ms": [
+        0.14831510452495422,
+        0.14816536531725433
+      ],
+      "gpu_speedup": 1.0010106222016142,
+      "quality_delta": {
+        "psnr": -3.3832634471764322e-09,
+        "ms_ssim": 0.0
+      },
+      "max_abs": 1.1920928955078125e-07,
+      "max_batch_error": 1.1920928955078125e-07,
+      "batch_dispatches_per_frame": {
+        "baseline": 4.0,
+        "balanced": 4.0
+      }
+    },
+    {
+      "case": "kodak-r",
+      "model": "rs",
+      "points": 30000,
+      "size": [
+        768,
+        512
+      ],
+      "full_ms": [
+        0.45992589116697974,
+        0.45620786724612117
+      ],
+      "full_speedup": 1.0081498461289198,
+      "gpu_median_ms": [
+        0.14593098967452534,
+        0.14635807383456267
+      ],
+      "gpu_speedup": 0.9970819227880786,
+      "quality_delta": {
+        "psnr": -6.906653027272114e-09,
+        "ms_ssim": -5.960464477539063e-08
+      },
+      "max_abs": 1.1920928955078125e-07,
+      "max_batch_error": 1.7881393432617188e-07,
+      "batch_dispatches_per_frame": {
+        "baseline": 4.0,
+        "balanced": 4.0
+      }
+    },
+    {
+      "case": "div-c",
+      "model": "cholesky",
+      "points": 70000,
+      "size": [
+        1020,
+        678
+      ],
+      "full_ms": [
+        0.8218200129582934,
+        0.7327734138380038
+      ],
+      "full_speedup": 1.1215199643419043,
+      "gpu_median_ms": [
+        0.3477617183307302,
+        0.3047265618079109
+      ],
+      "gpu_speedup": 1.1412254851283596,
+      "quality_delta": {
+        "psnr": 5.931099167355569e-09,
+        "ms_ssim": 5.960464477539063e-08
+      },
+      "max_abs": 1.1920928955078125e-07,
+      "max_batch_error": 1.7881393432617188e-07,
+      "batch_dispatches_per_frame": {
+        "baseline": 6.0,
+        "balanced": 4.0
+      }
+    },
+    {
+      "case": "div-r",
+      "model": "rs",
+      "points": 50000,
+      "size": [
+        1020,
+        768
+      ],
+      "full_ms": [
+        0.6569291383493692,
+        0.6536050498107215
+      ],
+      "full_speedup": 1.0050857754841556,
+      "gpu_median_ms": [
+        0.2795000000332948,
+        0.27847395813296316
+      ],
+      "gpu_speedup": 1.0036845165243125,
+      "quality_delta": {
+        "psnr": -1.4661267755400331e-08,
+        "ms_ssim": 0.0
+      },
+      "max_abs": 1.1920928955078125e-07,
+      "max_batch_error": 1.7881393432617188e-07,
+      "batch_dispatches_per_frame": {
+        "baseline": 4.0,
+        "balanced": 4.0
+      }
+    },
+    {
+      "case": "large-c",
+      "model": "cholesky",
+      "points": 50000,
+      "size": [
+        4000,
+        6000
+      ],
+      "full_ms": [
+        4.457692457241744,
+        4.6121687966903355
+      ],
+      "full_speedup": 0.9665067896995784,
+      "gpu_median_ms": [
+        4.117449218938418,
+        4.210347657135571
+      ],
+      "gpu_speedup": 0.9779356847077196,
+      "quality_delta": {
+        "psnr": -1.1723955140041653e-13,
+        "ms_ssim": 0.0
+      },
+      "max_abs": 5.960464477539063e-08,
+      "max_batch_error": 5.960464477539063e-08,
+      "batch_dispatches_per_frame": {
+        "baseline": 6.0,
+        "balanced": 6.0
+      }
+    },
+    {
+      "case": "large-r",
+      "model": "rs",
+      "points": 200000,
+      "size": [
+        4000,
+        6000
+      ],
+      "full_ms": [
+        6.744223910912599,
+        6.600015853182413
+      ],
+      "full_speedup": 1.021849653233886,
+      "gpu_median_ms": [
+        5.612277343971073,
+        5.611799479083857
+      ],
+      "gpu_speedup": 1.0000851535927107,
+      "quality_delta": {
+        "psnr": 3.6786929058507667e-10,
+        "ms_ssim": 0.0
+      },
+      "max_abs": 2.384185791015625e-07,
+      "max_batch_error": 2.384185791015625e-07,
+      "batch_dispatches_per_frame": {
+        "baseline": 6.0,
+        "balanced": 6.0
+      }
+    },
+    {
+      "case": "dense-r",
+      "model": "rs",
+      "points": 100000,
+      "size": [
+        4000,
+        6000
+      ],
+      "full_ms": [
+        6.5493398928811075,
+        6.818526031177802
+      ],
+      "full_speedup": 0.9605213594454524,
+      "gpu_median_ms": [
+        6.009324219121481,
+        5.877406249965134
+      ],
+      "gpu_speedup": 1.022444929539647,
+      "quality_delta": {
+        "psnr": 1.8472690044291085e-10,
+        "ms_ssim": 0.0
+      },
+      "max_abs": 5.364418029785156e-07,
+      "max_batch_error": 5.960464477539062e-07,
+      "batch_dispatches_per_frame": {
+        "baseline": 6.0,
+        "balanced": 6.0
+      }
+    }
+  ],
+  "long_runs": [
+    {
+      "case": "kodak-c",
+      "steps": 20017,
+      "points": 30000,
+      "train_ms_per_step": 0.7982009840103234
+    },
+    {
+      "case": "kodak-r",
+      "steps": 20017,
+      "points": 30000,
+      "train_ms_per_step": 0.8002304552296331
+    },
+    {
+      "case": "div-c",
+      "steps": 20017,
+      "points": 70000,
+      "train_ms_per_step": 1.5480988661676263
+    },
+    {
+      "case": "div-r",
+      "steps": 20017,
+      "points": 50000,
+      "train_ms_per_step": 1.512323775917503
+    },
+    {
+      "case": "large-c",
+      "steps": 6001,
+      "points": 50000,
+      "train_ms_per_step": 9.247202348061727
+    },
+    {
+      "case": "dense-r",
+      "steps": 5001,
+      "points": 100000,
+      "train_ms_per_step": 22.14609316175014
+    }
+  ]
+}

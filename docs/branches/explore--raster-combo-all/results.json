@@ -1,0 +1,22 @@
+{
+  "branch": "explore/raster-combo-all",
+  "documented_source_commit": "7176fa988babf9584e454f6b09f9e95f946d0f9e",
+  "documentation_date": "2026-11-29",
+  "measurement_reexecution": false,
+  "source_inventory": {
+    "branch": "explore/raster-combo-all",
+    "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+    "complete_snapshot": true,
+    "files": 468,
+    "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+    "preset_override": {
+      "raster": 31744
+    },
+    "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+    "commit": "7176fa988babf9584e454f6b09f9e95f946d0f9e",
+    "tree": "26ec3b46a753196cef5215931c38e6f9b7bcd9bb"
+  },
+  "evidence_source": "reports/raster-optimization-20261127.json",
+  "variant": "all",
+  "measurements": []
+}

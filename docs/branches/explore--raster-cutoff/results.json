@@ -1,0 +1,106 @@
+{
+  "branch": "explore/raster-cutoff",
+  "documented_source_commit": "58e48a03337a884585fa6ccf77ab78fc78a0e03e",
+  "documentation_date": "2026-11-29",
+  "measurement_reexecution": false,
+  "source_inventory": {
+    "branch": "explore/raster-cutoff",
+    "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+    "complete_snapshot": true,
+    "files": 468,
+    "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+    "preset_override": {
+      "raster": 16384
+    },
+    "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+    "commit": "58e48a03337a884585fa6ccf77ab78fc78a0e03e",
+    "tree": "05e8312e066600e4bd3bbcf4d35ec778141abd9e"
+  },
+  "evidence_source": "reports/raster-optimization-20261127.json",
+  "variant": "cutoff",
+  "measurements": [
+    {
+      "case": "kodak-c",
+      "variant": "cutoff",
+      "source": "runs/performance/raster-search-20261127/screen/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "cholesky",
+      "points": 30000,
+      "train_ms_per_step": 0.668666087964084,
+      "full_forward_ms": 0.43888857471756637,
+      "psnr": 28.7165669183994,
+      "ms_ssim": 0.9776493906974792
+    },
+    {
+      "case": "kodak-r",
+      "variant": "cutoff",
+      "source": "runs/performance/raster-search-20261127/screen/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "rs",
+      "points": 30000,
+      "train_ms_per_step": 0.6117190420336556,
+      "full_forward_ms": 0.4501791496295482,
+      "psnr": 29.5114799849326,
+      "ms_ssim": 0.9822638034820557
+    },
+    {
+      "case": "div-c",
+      "variant": "cutoff",
+      "source": "runs/performance/raster-search-20261127/screen/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "cholesky",
+      "points": 70000,
+      "train_ms_per_step": 1.5189724151277915,
+      "full_forward_ms": 0.7992718026798684,
+      "psnr": 31.011303849069627,
+      "ms_ssim": 0.9800936579704285
+    },
+    {
+      "case": "div-r",
+      "variant": "cutoff",
+      "source": "runs/performance/raster-search-20261127/screen/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "rs",
+      "points": 50000,
+      "train_ms_per_step": 1.1447594540659338,
+      "full_forward_ms": 0.6026291492162272,
+      "psnr": 28.26796177924741,
+      "ms_ssim": 0.9203293919563293
+    },
+    {
+      "case": "dense-r",
+      "variant": "cutoff",
+      "source": "runs/performance/raster-search-20261127/dense-screen/results.json",
+      "iterations": 200,
+      "seed": 1,
+      "model": "rs",
+      "points": 100000,
+      "train_ms_per_step": 70.68056852993323,
+      "full_forward_ms": 5.718861844798084,
+      "psnr": 33.3108472786989,
+      "ms_ssim": 0.9405309557914734
+    }
+  ],
+  "historical_decision": "reject: modest gain does not justify dense MS-SSIM loss; prototype archive only",
+  "relative_summary": {
+    "train_speedup_mean": 1.0665163732081053,
+    "train_speedup_range": [
+      0.9779523592316858,
+      1.1184662635329243
+    ],
+    "quality_delta_range": {
+      "psnr": [
+        -0.10202425367761236,
+        0.04104850585195763
+      ],
+      "ms_ssim": [
+        -0.0004814267158508301,
+        0.0005910992622375488
+      ]
+    }
+  }
+}

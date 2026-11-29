@@ -1,0 +1,75 @@
+{
+  "branch": "explore/raster-gpu-ellipse",
+  "documented_source_commit": "48aa5d053071595939895e3305adc9643456a5b3",
+  "documentation_date": "2026-11-29",
+  "measurement_reexecution": false,
+  "source_inventory": {
+    "branch": "explore/raster-gpu-ellipse",
+    "source": "runs/performance/raster-search-20261127/experiment-source-v2",
+    "complete_snapshot": true,
+    "files": 468,
+    "source_sha256": "a4899d3ff791ed9a3d6b1a72ac3fe98041954d7d6e1dd0b7d097d533501140f8",
+    "preset_override": {
+      "raster": 3072
+    },
+    "validation": "Historical source preserved; old snapshots are not asserted compatible with later tests. Partial snapshots are evidence only.",
+    "commit": "48aa5d053071595939895e3305adc9643456a5b3",
+    "tree": "5c2d1391d96aa290ea5c003d90c480f20cdc37b5"
+  },
+  "evidence_source": "reports/raster-optimization-20261127.json",
+  "variant": "gpu-ellipse",
+  "measurements": [
+    {
+      "case": "kodak-c",
+      "variant": "gpu-ellipse",
+      "source": "runs/performance/raster-search-20261127/combinations/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "cholesky",
+      "points": 30000,
+      "train_ms_per_step": 0.6812054189213086,
+      "full_forward_ms": 0.4629968520021066,
+      "psnr": 28.75156938237755,
+      "ms_ssim": 0.9778203368186951
+    },
+    {
+      "case": "kodak-r",
+      "variant": "gpu-ellipse",
+      "source": "runs/performance/raster-search-20261127/combinations/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "rs",
+      "points": 30000,
+      "train_ms_per_step": 0.6438514988694806,
+      "full_forward_ms": 0.4864416259806603,
+      "psnr": 29.551573758866883,
+      "ms_ssim": 0.9826247096061707
+    },
+    {
+      "case": "div-c",
+      "variant": "gpu-ellipse",
+      "source": "runs/performance/raster-search-20261127/combinations/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "cholesky",
+      "points": 70000,
+      "train_ms_per_step": 1.457688043010421,
+      "full_forward_ms": 0.8737551717786118,
+      "psnr": 31.106532972638526,
+      "ms_ssim": 0.9804688096046448
+    },
+    {
+      "case": "div-r",
+      "variant": "gpu-ellipse",
+      "source": "runs/performance/raster-search-20261127/combinations/results.json",
+      "iterations": 1000,
+      "seed": 1,
+      "model": "rs",
+      "points": 50000,
+      "train_ms_per_step": 1.1758685818640515,
+      "full_forward_ms": 0.587768651166698,
+      "psnr": 28.23728906373699,
+      "ms_ssim": 0.920054018497467
+    }
+  ]
+}
