@@ -8,7 +8,7 @@ Documentation date: 2026-11-29. Documented source commit: `7176fa988babf9584e454
 
 Combine full GPU summation, ellipse bounds, 16-lane reduction, half staging and aggressive culling; this all preset does not include ballot.
 
-Branch preset override: `{"raster": 31744}`. On this branch balanced selects this candidate; `--metal-raster legacy` / `--metal-forward baseline` disables the respective dimension.
+Branch preset override: `{"raster": 31744}`. On this branch balanced selects this candidate; Set the environment variable `GSPLAT_METAL_RASTER=legacy` to disable this raster candidate; this historical CLI has no `--metal-raster` option.
 
 These sources are historical snapshots. Full summation changes contribution membership relative to mainline first-256 truncation, beyond floating-point order. For individual raster presets, bit 1024 determines gpu_all; forward exploration defaults to a full-sum raster balanced preset. Historical balanced is different from mainline balanced.
 
