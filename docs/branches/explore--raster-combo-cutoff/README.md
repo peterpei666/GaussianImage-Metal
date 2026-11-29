@@ -45,7 +45,7 @@ python -m gaussianimage evaluate photo.png --backend metal \
 .venv/bin/python benchmarks/raster_search.py --variants base aggressive --iterations 1000 --output runs/branch-recheck
 ```
 
-Harnesses hardcode Kodak/DIV2K/24MP paths; forward experiments also require historical checkpoints listed in CASES. Datasets and runs/ artifacts are not included, so complete reproduction requires supplying them. Match native libraries to the source snapshot; later-version tests are not claimed compatible.
+The 24MP checks used unpublished private photographs taken by the project author, solely to validate large-image support. Neither the photographs nor their reconstructions are distributed, so those cases are not a reproducible public benchmark. Historical harnesses contain local Kodak/DIV2K/private-24MP paths; forward experiments also require historical checkpoints listed in CASES. Datasets and runs/ artifacts are not included, so complete reproduction requires supplying them. Match native libraries to the source snapshot; later-version tests are not claimed compatible.
 
 ## Evidence and limitations
 

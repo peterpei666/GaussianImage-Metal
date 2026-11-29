@@ -123,7 +123,7 @@ DIV2K 30K 仅有匹配质量参考，不补造速度对照。内存 RSS 与 Meta
 
 344 份权重各测 fast/unordered、fast/stable、precise/stable，顺序按图片轮换，不重复训练。相对 fast/unordered，stable 的成对速度几何均值为 current 权重 0.9742×、fast-combined 权重 1.0088×；precise/stable 为 0.9265× / 0.9634×。最大 PSNR 绝对差 <1e-6 dB；排序无一致优势，保留 fast/unordered 推理默认。
 
-较早的 [24MP 全尺寸测试](reports/final-results-20261126.md) 覆盖 11 张图、50K/100K/200K 点、20K 步，平均 PSNR 为 30.642/32.970/34.910 dB，同步 FPS 为 166.0/137.3/132.1。100K 存在密集 tile 异常图且仅 10/11 张可测 GPU 批次；这是历史代码与自动选路结果，不代表当前主线。后续 [密集 tile 修复](reports/dense-tiles-20261127.json) 的单 checkpoint 配对短测为训练 127.3→75.1 ms/步、同步推理 12.8→6.5 ms；不能替代整套 24MP 重测。
+另用作者自行拍摄、未公开的 11 张 24MP 照片做过大图支持检查，覆盖 50K/100K/200K Gaussian、20K 步训练及原始分辨率保存、质量计算和渲染。此项仅用于检查大图路径的可用性，不是公开数据集基准，不提供照片或对应重建图，也不承诺外部逐图复现。密集 tile 可能使用兼容排序路径，具体性能取决于覆盖分布、点数和选项。支持范围与历史汇总见 [24MP 支持检查](reports/final-results-20261126.md)。
 
 ### CPU / Metal 移植基线（历史版本）
 

@@ -365,11 +365,11 @@
   },
   "anomalies": [
     {
-      "image": "IMG_0960",
       "points": 100000,
       "step": 20000,
       "sync_fps": 16.180645044337197,
       "reason": "Dense tile path; full GPU batch unavailable"
     }
-  ]
+  ],
+  "large_image_scope": "Unpublished photographs taken by the project author; support validation only, not a public benchmark. No photographs or reconstructions are distributed; per-image identities omitted."
 }

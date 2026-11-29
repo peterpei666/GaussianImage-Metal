@@ -123,7 +123,7 @@ DIV2K 30K has matching quality references only, so no speed reference is invente
 
 Each of 344 checkpoints was evaluated with fast/unordered, fast/stable and precise/stable in rotated order, with no retraining. Against fast/unordered, paired geometric mean speed is 0.9742× / 1.0088× for stable on current / fast-combined weights, and 0.9265× / 0.9634× for precise/stable. Maximum absolute PSNR change is <1e-6 dB. Stable ordering has no consistent advantage; inference retains fast/unordered defaults.
 
-The earlier [full-resolution 24MP study](reports/final-results-20261126.md) used 11 images, 50K/100K/200K points and 20K steps: mean PSNR 30.642/32.970/34.910 dB and synchronous FPS 166.0/137.3/132.1. The 100K set contains a dense-tile outlier and GPU batching was available for 10/11 images. These historical code/automatic-routing results do not represent current mainline. A subsequent [dense-tile fix](reports/dense-tiles-20261127.json) measured one checkpoint in paired short runs: 127.3→75.1 ms/train step and 12.8→6.5 ms synchronous inference; this does not replace a full 24MP rerun.
+Large-image support was also checked on 11 unpublished 24MP photographs taken by the project author, covering 50K/100K/200K Gaussians, 20K training steps, and full-resolution export, quality evaluation and rendering. This is a support check rather than a public dataset benchmark; the photographs and their reconstructions are not distributed, and per-image external reproduction is not claimed. Dense tiles may use compatibility sorting; performance depends on coverage, point count and options. See the [24MP support check](reports/final-results-20261126.md) for scope and historical aggregates.
 
 ### CPU / Metal port baseline (historical version)
 

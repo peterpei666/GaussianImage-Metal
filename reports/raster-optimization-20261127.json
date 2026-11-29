@@ -29,21 +29,21 @@
       "checkpoint_sha256": null
     },
     "dense-r": {
-      "image": "dataset/big_images/IMG_0960.JPG",
+      "image": "dataset/big_images/private-24mp-A",
       "image_sha256": "5b821449818020616f0afd66707af86b319484f75546597ffbdba12c2f2a2b83",
-      "checkpoint": "runs/paper-products-final-20261126/big-images/IMG_0960/100000/step_20000/gaussian_model.pth.tar",
+      "checkpoint": "runs/paper-products-final-20261126/big-images/private-24mp-A/100000/step_20000/gaussian_model.pth.tar",
       "checkpoint_sha256": "28162b1490f3db4dd27735631307db630b12634b4a1674bad8fa555e30e37651"
     },
     "large-c": {
-      "image": "dataset/big_images/8037.JPG",
+      "image": "dataset/big_images/private-24mp-B",
       "image_sha256": "2f6ca94d9b37c4997f2c45fcbbd86e9571229587a8dca0d3780cb54a7364ff3f",
       "checkpoint": null,
       "checkpoint_sha256": null
     },
     "large-r": {
-      "image": "dataset/big_images/8037.JPG",
+      "image": "dataset/big_images/private-24mp-B",
       "image_sha256": "2f6ca94d9b37c4997f2c45fcbbd86e9571229587a8dca0d3780cb54a7364ff3f",
-      "checkpoint": "runs/paper-products-final-20261126/big-images/8037/200000/step_20000/gaussian_model.pth.tar",
+      "checkpoint": "runs/paper-products-final-20261126/big-images/private-24mp-B/200000/step_20000/gaussian_model.pth.tar",
       "checkpoint_sha256": "9cb9af1ad019034c8a61d4f72f8c2e312b36f06060b921711e55af5f863fbfe0"
     }
   },
@@ -3374,5 +3374,6 @@
     "runs/performance/raster-search-20261127/screen/kodak-r-half-s1.json": "c00d45e1f564160c87e022319a5f2953272b45eb3acbdc787c4cabc0eeca66b4",
     "runs/performance/raster-search-20261127/screen/kodak-r-subgroup-s1.json": "ca9e94706398fc6bafb1329cfacba015f7aac9ebe6d52fa07ef56d02abde4b57",
     "runs/performance/raster-search-20261127/screen/results.json": "8458d5b2ca693fcc9d26e645dfd5d55073f52be3d37c6b16bbc94419fb0820d9"
-  }
+  },
+  "private_input_note": "Private photograph path labels anonymized for publication; photographs and reconstructions are not distributed. Original measured files remain unchanged locally."
 }
